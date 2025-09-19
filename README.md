@@ -1,2 +1,6 @@
-# compare-my-ride
-CS 307 Project
+# boilertickets
+- shared Google Drive: https://drive.google.com/drive/folders/1UcyRY7PmJ2leH7LEQ9SsZwnvs8YkRKr7
+
+# activity log:
+- (sep 19) backlog submission due date
+- (sep 19) repo visiblity changed to private
