@@ -3,27 +3,102 @@ info:
   title: BoilerTickets API
   description: TODO
   version: 0.1.0
-servers:
-  - url: http://localhost:8080
+
 paths:
-  /users:
-    get:
-      summary: List all users
+  /signup:
+    post:
+      summary: Create a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserSignup'
+      responses:
+        '201':
+          description: User created successfully
+        '400':
+          description: Invalid input
+  /login:
+    post:
+      summary: Log in a user and create a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLogin'
       responses:
         '200':
-          description: A list of users
+          description: Login successful, session established
+        '401':
+          description: Invalid email or password
+
+  /logout:
+    post:
+      summary: Log out the current user
+      responses:
+        '204':
+          description: Logged out successfully
+
+  /me:
+    get:
+      summary: Get the authenticated user's profile
+      responses:
+        '200':
+          description: Current authenticated user
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/UserPublic'
+        '401':
+          description: Not authenticated
+
 components:
   schemas:
-    User:
+    UserSignup:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+      required:
+        - name
+        - email
+        - password
+
+    UserLogin:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+          pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$'  # example: 1 upper, 1 lower, 1 digit
+      required:
+        - email
+        - password
+
+    UserPublic:
       type: object
       properties:
         id:
-          type: integer
+          type: string
+          format: uuid
         name:
           type: string
+        email:
+          type: string
+          format: email
+      required:
+        - id
+        - name
+        - email
