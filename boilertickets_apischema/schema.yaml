@@ -3,11 +3,16 @@ info:
   title: BoilerTickets API
   description: TODO
   version: 0.1.0
+# Session auth required by default
+security:
+  - SessionCookieAuth: []
+
 
 paths:
   /signup:
     post:
       summary: Create a new user account
+      security: []
       requestBody:
         required: true
         content:
@@ -22,6 +27,7 @@ paths:
   /login:
     post:
       summary: Log in a user and create a session
+      security: []
       requestBody:
         required: true
         content:
@@ -55,6 +61,13 @@ paths:
           description: Not authenticated
 
 components:
+
+  securitySchemes:
+    SessionCookieAuth:
+      type: apiKey
+      in: cookie
+      name: SESSIONID   # whatever cookie your backend sets
+
   schemas:
     UserSignup:
       type: object

@@ -10,4 +10,5 @@ echo $SCRIPT_DIR
 make
 export BOILERTICKETS_API_GENERATED_JAVA=${SCRIPT_DIR}/target/java
 export BOILERTICKETS_API_GENERATED_DART=${SCRIPT_DIR}/target/dart
+export SchemaRoot=${SCRIPT_DIR}
 cd $CURDIR
