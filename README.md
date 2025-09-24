@@ -4,3 +4,4 @@
 # activity log:
 - (sep 19) backlog submission due date
 - (sep 19) repo visiblity changed to private
+- (sep 24) working on sprint and design document (each due next mon, this fri)
