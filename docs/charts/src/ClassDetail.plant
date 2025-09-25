@@ -1,0 +1,109 @@
+@startuml ClassDetail
+!include <C4/C4_Container>
+LAYOUT_LANDSCAPE()
+skinparam monochrome true
+skinparam linetype polyline
+class User {
+    UserId
+    CorporateProfile: Retailer
+    Name: String
+    Username: String
+    Email: String
+    PhoneNumber: String
+    Password: String
+    GoogleLogin: Token
+    ProfilePicture: Image
+    Friends: User[]
+    EventHistory: Event[]
+    Tickets: Ticket[]
+    LikedEvents: Event[]
+    LikedHosts: Host[]
+    LikedOrganizers: Organizer[]
+    SearchHistory: Search[]
+    Chats: Chat[]
+    PreferenceVector: String
+}
+User "*" --> "*" User : "Friends"
+User "1" ---> "*" Ticket : "Bookings"
+User "*" --> "*" Event : "Attended"
+User "*" --> "*" Event : "Liked"
+User "*" --> "*" Host : "Liked"
+User "*" --> "*" Host : "Liked"
+User "1" --> "*" Search: "Searched"
+User "*" <--> "*" Chat: "Member of"
+class Event {
+    Hosts: Host[]
+    Organizer: Organizer[]
+    Tickets: Ticket[]
+    Location: Location
+    DateTime: DateTime
+}
+Event "*" <--> "1.." Host: "Hosted by"
+Event "*" <--> "1.." Organizer: "Featuring"
+Event "*" <-- "1" Location: "At"
+
+class Chat {
+    Members: User[]
+    Messages: Message[]
+}
+
+Chat "1" *- "*" Message: "Contains"
+
+class Message {
+    Sender: User
+    Contents: String
+}
+
+Message "1" --- "1" User: From
+
+class EventFilter{
+    Location: Location
+    Radius: Double
+    TimeRange: DateTime[]
+    PriceRange: Integer[]
+}
+
+class Location {
+    Label: String
+    Latitude: Double
+    Longitude: Double
+}
+
+class Search {
+    Term: String
+    Filters: EventFilter[]
+}
+
+Search "1" --- "*" EventFilter: Filters
+
+class Ticket {
+    Event: Event
+    TicketSecret: String
+    Holder: User
+}
+
+Ticket "*" <-- "1" Event: Issued for
+
+
+class Host {
+    --Implements Retailer--
+}
+
+Host "1" --> "*" Ticket: Holds
+
+class Organizer {
+    --Implements Retailer--
+}
+
+Organizer "1" --> "*" Ticket: Holds
+
+interface Retailer {
+    Name: String
+    Events: Event[]
+    TicketInventory: Ticket[]
+}
+
+
+
+
+@enduml
