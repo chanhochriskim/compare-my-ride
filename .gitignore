@@ -5,6 +5,6 @@
 ### Mac metadata ###
 **/.DS_Store
 
-**/.jar
+**/*.jar
 
 docs/charts/build
