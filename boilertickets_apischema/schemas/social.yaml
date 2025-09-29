@@ -1,0 +1,172 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Users & Social API
+  version: "1.0.0"
+servers:
+  - url: https://api.boilertickets.example.com
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    UserProfile:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        profilePictureUrl:
+          type: string
+          format: uri
+        bio:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    FriendRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    FriendModify:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          $ref: '#/components/schemas/UUID'
+        block:
+          type: boolean
+    SearchFilters:
+      type: object
+      properties:
+        q:
+          type: string
+        location:
+          type: object
+          properties:
+            latitude:
+              type: number
+              format: double
+            longitude:
+              type: number
+              format: double
+        radiusMeters:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+paths:
+  /users/me:
+    get:
+      summary: Get current user's profile
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+    patch:
+      summary: Update profile
+      security:
+        - SessionAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                profilePictureUrl:
+                  type: string
+                  format: uri
+                bio:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+  /users/me/friends:
+    get:
+      summary: List friends
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserProfile'
+    post:
+      summary: Send friend request (by email)
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FriendRequest'
+      responses:
+        '201':
+          description: Request sent
+    delete:
+      summary: Remove or block friend
+      security:
+        - SessionAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FriendModify'
+      responses:
+        '204':
+          description: Done
+  /users/me/searches:
+    get:
+      summary: Get saved searches
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchFilters'
+    post:
+      summary: Save a search entry
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchFilters'
+      responses:
+        '201':
+          description: Saved

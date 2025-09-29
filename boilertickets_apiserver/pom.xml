@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+        xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -21,11 +21,9 @@
         <springdoc.version>2.2.0</springdoc.version>
         <swagger-ui.version>5.3.1</swagger-ui.version>
     </properties>
-   
 
     <build>
         <sourceDirectory>src/main/java</sourceDirectory>
-        <!-- <outputDirectory>target</outputDirectory> -->
 
         <plugins>
             <plugin>
@@ -65,7 +63,7 @@
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <inputSpec>${env.SchemaRoot}/schema.yaml</inputSpec>
+                            <inputSpec>./../boilertickets_apischema/schema.yaml</inputSpec>
                             <generatorName>spring</generatorName>
                             <output>${project.build.directory}/generated-sources/openapi</output>
                             <configOptions>

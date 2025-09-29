@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Search & Recommendations API
+  version: "1.0.0"
+servers:
+  - url: https://search.boilertickets.example.com
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    Location:
+      type: object
+      properties:
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+    SearchFilters:
+      type: object
+      properties:
+        q:
+          type: string
+        location:
+          $ref: '#/components/schemas/Location'
+        radiusMeters:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        minPrice:
+          type: number
+        maxPrice:
+          type: number
+        onlyFriends:
+          type: boolean
+        onlyPublic:
+          type: boolean
+    EventSummary:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        dateTime:
+          type: string
+          format: date-time
+        location:
+          $ref: '#/components/schemas/Location'
+    Recommendation:
+      type: object
+      properties:
+        eventId:
+          $ref: '#/components/schemas/UUID'
+        score:
+          type: number
+paths:
+  /search:
+    post:
+      summary: Execute complex search with filters
+      security:
+        - SessionAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchFilters'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/EventSummary'
+                  hosts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          $ref: '#/components/schemas/UUID'
+                        name:
+                          type: string
+                  organizers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          $ref: '#/components/schemas/UUID'
+                        name:
+                          type: string
+  /recommendations:
+    get:
+      summary: Get personalized recommendations
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: query
+          name: count
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recommendation'
