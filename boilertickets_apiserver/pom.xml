@@ -59,11 +59,12 @@
                 <version>6.6.0</version> <!-- Use a recent version -->
                 <executions>
                     <execution>
+                    <id>auth</id>
                         <goals>
                             <goal>generate</goal>
                         </goals>
                         <configuration>
-                            <inputSpec>./../boilertickets_apischema/schema.yaml</inputSpec>
+                            <inputSpec>./../boilertickets_apischema/schemas/auth.yaml</inputSpec>
                             <generatorName>spring</generatorName>
                             <output>${project.build.directory}/generated-sources/openapi</output>
                             <configOptions>
@@ -73,8 +74,50 @@
                                 <interfaceOnly>true</interfaceOnly>
                                 <skipDefaultInterface>true</skipDefaultInterface>
                                 <generateSupportingFiles>false</generateSupportingFiles>
-                                <apiPackage>com.boilertickets.api</apiPackage>
-                                <modelPackage>com.boilertickets.api.model</modelPackage>
+                                <apiPackage>com.boilertickets.auth.api</apiPackage>
+                                <modelPackage>com.boilertickets.auth.api.model</modelPackage>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>chats</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>./../boilertickets_apischema/schemas/chats.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <output>${project.build.directory}/generated-sources/openapi</output>
+                            <configOptions>
+                                <sourceFolder>src/main/java</sourceFolder>
+                                <configHelp>true</configHelp>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <interfaceOnly>true</interfaceOnly>
+                                <skipDefaultInterface>true</skipDefaultInterface>
+                                <generateSupportingFiles>false</generateSupportingFiles>
+                                <apiPackage>com.boilertickets.chats.api</apiPackage>
+                                <modelPackage>com.boilertickets.chats.api.model</modelPackage>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
+                    <id>events</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>./../boilertickets_apischema/schemas/events.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <output>${project.build.directory}/generated-sources/openapi</output>
+                            <configOptions>
+                                <sourceFolder>src/main/java</sourceFolder>
+                                <configHelp>true</configHelp>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <interfaceOnly>true</interfaceOnly>
+                                <skipDefaultInterface>true</skipDefaultInterface>
+                                <generateSupportingFiles>false</generateSupportingFiles>
+                                <apiPackage>com.boilertickets.events.api</apiPackage>
+                                <modelPackage>com.boilertickets.events.api.model</modelPackage>
                             </configOptions>
                         </configuration>
                     </execution>
