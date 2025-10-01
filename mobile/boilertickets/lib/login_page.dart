@@ -1,6 +1,7 @@
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
+import "package:boilertickets/signup_page.dart";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -17,8 +18,9 @@ void changePassword() {
   developer.log("Password changed");
 }
 
-void login() {
-  developer.log("Login");
+void login(BuildContext context) {
+  //developer.log("Login");
+  Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage()));
 }
 
 void signup() {
@@ -56,7 +58,7 @@ class _LoginPageState extends State<LoginPage> {
               onChanged: (_) => changePassword(),
               isObscured: true,
             ),
-            BoilerTicketsButton(text: "Sign in", onPressed: () => login()),
+            BoilerTicketsButton(text: "Sign in", onPressed: () => login(context)),
             BoilerTicketsButton(text: "Sign in with Google", onPressed: () => signinWithGoogle()),
             SizedBox(width: MediaQuery.of(context).size.width, child: Text("First time with us?", style: TextStyle(fontSize: 12, fontFamily: "Inter"), textAlign: TextAlign.left)),
             BoilerTicketsButton(text: "Register", onPressed: () => signup()),
