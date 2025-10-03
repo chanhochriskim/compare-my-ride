@@ -1,0 +1,165 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Events API
+  version: "1.0.0"
+servers:
+  - url: https://events.boilertickets.example.com
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    Location:
+      type: object
+      properties:
+        label:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+    EventCreate:
+      type: object
+      required: [name, dateTime]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        dateTime:
+          type: string
+          format: date-time
+        location:
+          $ref: '#/components/schemas/Location'
+        hostId:
+          $ref: '#/components/schemas/UUID'
+        organizerId:
+          $ref: '#/components/schemas/UUID'
+        externalOfferings:
+          type: array
+          items:
+            type: object
+            properties:
+              vendor:
+                type: string
+              url:
+                type: string
+                format: uri
+              price:
+                type: number
+    Event:
+      allOf:
+        - $ref: '#/components/schemas/EventCreate'
+        - type: object
+          properties:
+            id:
+              $ref: '#/components/schemas/UUID'
+            createdBy:
+              $ref: '#/components/schemas/UUID'
+            createdAt:
+              type: string
+              format: date-time
+            isExternal:
+              type: boolean
+            ticketsAvailable:
+              type: integer
+paths:
+  /events:
+    post:
+      summary: Create an event
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCreate'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+    get:
+      summary: List/search events via query params
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+        - in: query
+          name: lat
+          schema:
+            type: number
+            format: double
+        - in: query
+          name: lon
+          schema:
+            type: number
+            format: double
+        - in: query
+          name: radiusMeters
+          schema:
+            type: integer
+        - in: query
+          name: startDate
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: endDate
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+  /events/{eventId}:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      summary: Get event
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+    patch:
+      summary: Update event (owner/authorized)
+      security:
+        - SessionAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCreate'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      summary: Cancel/delete event
+      security:
+        - SessionAuth: []
+      responses:
+        '204':
+          description: Deleted

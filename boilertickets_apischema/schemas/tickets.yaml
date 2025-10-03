@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Tickets API
+  version: "1.0.0"
+servers:
+  - url: https://tickets.boilertickets.example.com
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    TicketCreate:
+      type: object
+      required: [eventId, quantity]
+      properties:
+        eventId:
+          $ref: '#/components/schemas/UUID'
+        quantity:
+          type: integer
+          minimum: 1
+        price:
+          type: number
+    Ticket:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        eventId:
+          $ref: '#/components/schemas/UUID'
+        ownerId:
+          $ref: '#/components/schemas/UUID'
+        secret:
+          type: string
+    TicketTransfer:
+      type: object
+      required: [toUserId]
+      properties:
+        toUserId:
+          $ref: '#/components/schemas/UUID'
+    TicketValidate:
+      type: object
+      required: [secret]
+      properties:
+        secret:
+          type: string
+paths:
+  /events/{eventId}/tickets:
+    post:
+      summary: Create/reserve tickets for event (in-app)
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreate'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+    get:
+      summary: List ticket offerings for an event
+      parameters:
+        - in: path
+          name: eventId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+  /tickets/{ticketId}/transfer:
+    post:
+      summary: Transfer ticket to another user
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketTransfer'
+      responses:
+        '200':
+          description: Transferred
+  /tickets/{ticketId}/validate:
+    post:
+      summary: Validate a ticket (event staff)
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketValidate'
+      responses:
+        '200':
+          description: Valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '401':
+          description: Invalid secret

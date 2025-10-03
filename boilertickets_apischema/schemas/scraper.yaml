@@ -1,0 +1,80 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Internal Scraper Ingestion API
+  version: "1.0.0"
+servers:
+  - url: https://internal.boilertickets.example.com
+components:
+  securitySchemes:
+    InternalApiKey:
+      type: apiKey
+      in: header
+      name: X-Internal-Key
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    Location:
+      type: object
+      properties:
+        label:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+    EventCreatePayload:
+      type: object
+      required: [name, dateTime]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        dateTime:
+          type: string
+          format: date-time
+        location:
+          $ref: '#/components/schemas/Location'
+        hostName:
+          type: string
+        organizerName:
+          type: string
+        externalOfferings:
+          type: array
+          items:
+            type: object
+            properties:
+              vendor:
+                type: string
+              url:
+                type: string
+                format: uri
+              price:
+                type: number
+paths:
+  /ingest/events:
+    post:
+      summary: Ingest scraped events (internal)
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [events]
+              properties:
+                source:
+                  type: string
+                events:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EventCreatePayload'
+      responses:
+        '201':
+          description: Ingested
+        '401':
+          description: Unauthorized

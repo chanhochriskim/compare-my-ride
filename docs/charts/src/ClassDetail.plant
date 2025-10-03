@@ -1,109 +1,170 @@
 @startuml ClassDetail
 !include <C4/C4_Container>
-LAYOUT_LANDSCAPE()
 skinparam monochrome true
-skinparam linetype polyline
+
+
+
 class User {
-    UserId
-    CorporateProfile: Retailer
-    Name: String
-    Username: String
-    Email: String
-    PhoneNumber: String
-    Password: String
-    GoogleLogin: Token
-    ProfilePicture: Image
-    Friends: User[]
-    EventHistory: Event[]
-    Tickets: Ticket[]
-    LikedEvents: Event[]
-    LikedHosts: Host[]
-    LikedOrganizers: Organizer[]
-    SearchHistory: Search[]
-    Chats: Chat[]
-    PreferenceVector: String
+  + userId: UUID
+  + username: String
+  + email: String
+  + phoneNumber: String
+  + profilePicture: Image
+  + linkedRetailers: List<Retailer>
+  + friends: List<User>
+  + tickets: List<Ticket>
+  + likedEvents: List<Event>
+  + likedHosts: List<Host>
+  + likedOrganizers: List<Organizer>
+  + chats: List<Chat>
+  + preferenceVector: String
+
+  + register()
+  + login()
+  + logout()
+  + updateProfile(info)
+  + addFriend(user: User)
+  + removeFriend(user: User)
+  + likeEvent(event: Event)
+  + unlikeEvent(event: Event)
+  + search(term: String, filter: EventFilter): List<Event>
+  + bookTicket(event: Event, offering: UUID): Ticket
+  + sendMessage(chat: Chat, content: String): Message
 }
-User "*" --> "*" User : "Friends"
-User "1" ---> "*" Ticket : "Bookings"
-User "*" --> "*" Event : "Attended"
-User "*" --> "*" Event : "Liked"
-User "*" --> "*" Host : "Liked"
-User "*" --> "*" Host : "Liked"
-User "1" --> "*" Search: "Searched"
-User "*" <--> "*" Chat: "Member of"
+
 class Event {
-    Hosts: Host[]
-    Organizer: Organizer[]
-    Tickets: Ticket[]
-    Location: Location
-    DateTime: DateTime
+  + eventId: UUID
+  + name: String
+  + dateTime: DateTime
+  + location: Location
+  + hosts: List<Host>
+  + organizers: List<Organizer>
+  + tickets: List<Ticket>
+  + offerings: List<Offering>
+
+  + publish()
+  + updateDetails(info)
+  + cancel()
+  + getAttendees(): List<User>
+  + addHost(host: Host)
+  + addOrganizer(organizer: Organizer)
+  + isUpcoming(): Boolean
 }
-Event "*" <--> "1.." Host: "Hosted by"
-Event "*" <--> "1.." Organizer: "Featuring"
-Event "*" <-- "1" Location: "At"
+
+
+
+class Ticket {
+  + ticketId: UUID
+  + secret: String
+  + holder: User
+  + event: Event
+
+  + reserve(user: User)
+  + transfer(toUser: User)
+  + validate(secret: String): Boolean
+  + cancel()
+}
+
+class Retailer {
+  + retailerId: UUID
+  + name: String
+  + events: List<Event>
+  + ticketInventory: List<Ticket>
+
+  + createEvent(details)
+  + listTickets(event: Event): List<Ticket>
+  + getSalesReport(event: Event)
+  + updateInventory(ticket: Ticket, qty: int)
+}
+
+class Host {
+  + hostId: UUID
+  + hostedEvents: List<Event>
+
+  + hostEvent(event: Event)
+}
+
+class Organizer {
+  + organizerId: UUID
+  + organizedEvents: List<Event>
+
+  + organizeEvent(event: Event)
+}
 
 class Chat {
-    Members: User[]
-    Messages: Message[]
-}
+  + chatId: UUID
+  + members: List<User>
+  + messages: List<Message>
 
-Chat "1" *- "*" Message: "Contains"
+  + addMessage(user: User, content: String): Message
+  + removeMessage(message: Message)
+  + getHistory(): List<Message>
+  + addMember(user: User)
+  + removeMember(user: User)
+}
 
 class Message {
-    Sender: User
-    Contents: String
-}
-
-Message "1" --- "1" User: From
-
-class EventFilter{
-    Location: Location
-    Radius: Double
-    TimeRange: DateTime[]
-    PriceRange: Integer[]
-}
-
-class Location {
-    Label: String
-    Latitude: Double
-    Longitude: Double
+  + sender: User
+  + contents: String
+  + timestamp: DateTime
 }
 
 class Search {
-    Term: String
-    Filters: EventFilter[]
+  + term: String
+  + filters: EventFilter
+
+  + execute(): List<Event>
+  + applyFilters(filters: EventFilter)
+  + clearFilters()
 }
 
-Search "1" --- "*" EventFilter: Filters
+class EventFilter {
+  + location: Location
+  + radius: Double
+  + timeRange: DateTime[]
+  + priceRange: Integer[]
 
-class Ticket {
-    Event: Event
-    TicketSecret: String
-    Holder: User
+  + matches(event: Event): Boolean
+  + updateRadius(distance: Double)
+  + updateTimeRange(start: DateTime, end: DateTime)
 }
 
-Ticket "*" <-- "1" Event: Issued for
+class Location {
+  + label: String
+  + latitude: Double
+  + longitude: Double
 
-
-class Host {
-    --Implements Retailer--
+  + distanceTo(other: Location): Double
+  + isNearby(other: Location, radius: Double): Boolean
 }
 
-Host "1" --> "*" Ticket: Holds
+' --- Inheritance ---
+Host -|> Retailer
+Organizer -|> Retailer
 
-class Organizer {
-    --Implements Retailer--
+' --- Directional Relationships ---
+User "0..*" --> "0..*" User : friends
+User "1" --> "0..*" Ticket : books
+User "0..*" --> "0..*" Chat : participates in
+Chat "1" --> "0..*" Message : contains
+User "0..*" --> "0..*" Event : likes
+User "0..*" --> "0..*" Host : likes
+User "0..*" --> "0..*" Organizer : likes
+Event "1" --> "0..*" Ticket : issues
+Event "0..*" --> "1..*" Host : hosted by
+Event "0..*" --> "1..*" Organizer : organized by
+Event "1" --> "1" Location : at
+User "0..*" --> "0..*" Search : performs
+Search "1" --> "0..*" EventFilter : applies
+
+class Offering {
+  + OfferingId: UUID
+  + TicketName: String
+  + TicketPrice: Double
+  + Description: String
+  + Link: String
 }
 
-Organizer "1" --> "*" Ticket: Holds
-
-interface Retailer {
-    Name: String
-    Events: Event[]
-    TicketInventory: Ticket[]
-}
-
-
-
+Offering "*" --> "1" Event : Offers
 
 @enduml

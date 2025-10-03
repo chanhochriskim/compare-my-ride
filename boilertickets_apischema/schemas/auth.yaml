@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Auth API
+  version: "1.0.0"
+servers:
+- url: https://auth.boilertickets.example.com
+- url: http://localhost:8080/auth
+
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    UserCreate:
+      type: object
+      required: [ email, password, firstname, lastname, username ]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 32
+        firstname:
+          type: string
+          minLength: 2
+          maxLength: 256
+        lastname:
+          type: string
+          minLength: 2
+          maxLength: 256
+        username:
+          type: string
+    AuthRequest:
+      type: object
+      required: [ email, password ]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        sessionToken:
+          $ref: '#/components/schemas/UUID'
+        userId:
+          $ref: '#/components/schemas/UUID'
+paths:
+  /register:
+    post:
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+  /login:
+    post:
+      summary: Authenticate and receive session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid credentials
+  /me:
+    get:
+      summary: Return the current user's identifier as a string
+      security:
+      - SessionAuth: []
+      responses:
+        '200':
+          description: success
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "user123"

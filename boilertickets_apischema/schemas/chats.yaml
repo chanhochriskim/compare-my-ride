@@ -1,0 +1,185 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Chats & Messages API
+  version: "1.0.0"
+servers:
+  - url: https://chat.boilertickets.example.com
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    ChatCreate:
+      type: object
+      required: [memberIds]
+      properties:
+        name:
+          type: string
+        memberIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+    Chat:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        name:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+    MessageCreate:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+    Message:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        senderId:
+          $ref: '#/components/schemas/UUID'
+        content:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+paths:
+  /chats:
+    post:
+      summary: Create chat (2+ members)
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatCreate'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
+    get:
+      summary: List chats for current user
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Chat'
+  /chats/{chatId}/messages:
+    post:
+      summary: Send message
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: path
+          name: chatId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+    get:
+      summary: Get chat history
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: path
+          name: chatId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+        - in: query
+          name: before
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+  /chats/{chatId}/members:
+    post:
+      summary: Add member
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: path
+          name: chatId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId:
+                  $ref: '#/components/schemas/UUID'
+      responses:
+        '201':
+          description: Member added
+    delete:
+      summary: Remove member / remove self
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: path
+          name: chatId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                userId:
+                  $ref: '#/components/schemas/UUID'
+      responses:
+        '204':
+          description: Removed
