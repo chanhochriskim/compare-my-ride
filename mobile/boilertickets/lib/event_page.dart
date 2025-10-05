@@ -4,7 +4,7 @@ class EventPage extends StatefulWidget {
   const EventPage({super.key});
 
   @override
-  State<EventPage> createState() => _EventPageState();
+  State<EventPage> createState() => _EventPageState(); 
 }
 
 class _EventPageState extends State<EventPage> {
