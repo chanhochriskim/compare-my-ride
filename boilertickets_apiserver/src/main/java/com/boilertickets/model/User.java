@@ -1,0 +1,113 @@
+package com.boilertickets.model;
+
+import java.util.Collection;
+import java.util.List;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+public class User implements UserDetails {
+
+    private java.util.UUID _UserId;
+
+    public java.util.UUID getUserId() {
+        return this._UserId;
+    }
+
+    public void setUserId(java.util.UUID value) {
+        this._UserId = value;
+    }
+
+    private String _UserName;
+
+	@Override
+    public String getUsername() {
+        return this._Email;
+    }
+
+    public String getActualUsername () {
+        return this._UserName;
+    }
+
+    public void setUserName(String value) {
+        this._UserName = value;
+    }
+
+    private String _FirstName;
+
+    public String getFirstName() {
+        return this._FirstName;
+    }
+
+    public void setFirstName(String value) {
+        this._FirstName = value;
+    }
+
+    private String _LastName;
+
+    public String getLastName() {
+        return this._LastName;
+    }
+
+    public void setLastName(String value) {
+        this._LastName = value;
+    }
+
+    private String _Email;
+
+    public String getEmail() {
+        return this._Email;
+    }
+
+    public void setEmail(String value) {
+        this._Email = value;
+    }
+
+    private byte[] _PasswordHash;
+
+    public byte[] getPasswordHash() {
+        return this._PasswordHash;
+    }
+
+    public void setPasswordHash(byte[] value) {
+        this._PasswordHash = value;
+    }
+
+	@Override
+    public String getPassword() {
+        return new String(this._PasswordHash);
+    }
+
+    private byte[] _PasswordSalt;
+
+    public byte[] getPasswordSalt() {
+        return this._PasswordSalt;
+    }
+
+    public void setPasswordSalt(byte[] value) {
+        this._PasswordSalt = value;
+    }
+
+    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, byte[] PasswordHash_, byte[] PasswordSalt_) {
+        this._UserId = UserId_;
+        this._UserName = UserName_;
+        this._FirstName = FirstName_;
+        this._LastName = LastName_;
+        this._Email = Email_;
+        this._PasswordHash = PasswordHash_;
+        this._PasswordSalt = PasswordSalt_;
+    }
+
+
+	/**
+	 * Returns a user's granted authorities
+	 * TODO: Ignoring as RBAC is not MVP
+	 * 
+	 */
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of();
+    }
+
+
+}

@@ -78,6 +78,7 @@ paths:
               $ref: '#/components/schemas/SearchFilters'
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:
@@ -118,6 +119,7 @@ paths:
             default: 10
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:

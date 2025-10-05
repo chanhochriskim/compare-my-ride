@@ -1,0 +1,99 @@
+package com.boilertickets.auth;
+
+import java.util.NoSuchElementException;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.boilertickets.auth.api.LoginApi;
+import com.boilertickets.auth.api.RegisterApi;
+import com.boilertickets.auth.api.model.AuthRequest;
+import com.boilertickets.auth.api.model.AuthResponse;
+import com.boilertickets.auth.api.model.UserCreate;
+import com.boilertickets.auth.services.AuthService;
+import com.boilertickets.auth.services.JwtService;
+import com.boilertickets.model.User;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping(value = "/auth")
+public class AuthApi implements LoginApi, RegisterApi {
+
+    private final Logger l;
+    private final AuthService authService;
+    private final JwtService jwtService;
+
+    public AuthApi(
+            AuthenticationManager authenticationManager,
+            AuthService authService,
+            JwtService jwtService
+    ) {
+        this.l = LoggerFactory.getLogger(AuthApi.class);
+        this.authService = authService;
+        this.jwtService = jwtService;
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<String> authenticatedUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = (User) authentication.getPrincipal();
+        l.info("/auth/me triggered for user " + currentUser.getEmail());
+
+        return ResponseEntity.ok(currentUser.getFirstName() + " " + currentUser.getLastName());
+    }
+    
+    @Override
+    public ResponseEntity<AuthResponse> registerPost(@Valid UserCreate userCreate) {
+        l.debug(userCreate.toString());
+
+        Optional<String> operr = Util.ValidateUserCreate(userCreate);
+        if (!operr.isEmpty()) {
+            l.debug(operr.get());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body((new AuthResponse()).message(operr.get()));
+        }
+
+        try {
+            authService.signup(userCreate);
+        } catch (Exception e) {
+            l.debug(String.format("db user insert failed: %s", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body((new AuthResponse()).message(e.getMessage()));
+        }
+        l.info(String.format("Created user %s", userCreate.getEmail()));
+        return ResponseEntity.ok((new AuthResponse()).message("Success"));
+    }
+
+    @Override
+    public ResponseEntity<AuthResponse> loginPost(@Valid AuthRequest authRequest) {
+
+        Optional<String> operr = Util.ValidateUserLogin(authRequest);
+        if (!operr.isEmpty()) {
+            l.debug(String.format("%s: %s", operr.get(), authRequest));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body((new AuthResponse()).message(operr.get()));
+        }
+
+        User u;
+
+        try {
+            u = authService.authenticate(authRequest);
+        } catch (AuthenticationException | NoSuchElementException e) {
+            l.error(String.format("db session insert failed: %s", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body((new AuthResponse()).message(e.getMessage()));
+        }
+        String jwtToken = jwtService.generateToken(u);
+        l.info(String.format("User %s logged in with jwt [%s]", authRequest.getEmail(), jwtToken));
+        return ResponseEntity.ok(new AuthResponse().message(jwtToken));
+    }
+}

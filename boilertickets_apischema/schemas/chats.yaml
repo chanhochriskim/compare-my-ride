@@ -67,6 +67,7 @@ paths:
               $ref: '#/components/schemas/ChatCreate'
       responses:
         '201':
+          description: Success
           content:
             application/json:
               schema:
@@ -77,6 +78,7 @@ paths:
         - SessionAuth: []
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:
@@ -102,6 +104,7 @@ paths:
               $ref: '#/components/schemas/MessageCreate'
       responses:
         '201':
+          description: Success
           content:
             application/json:
               schema:
@@ -128,6 +131,7 @@ paths:
             format: date-time
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:

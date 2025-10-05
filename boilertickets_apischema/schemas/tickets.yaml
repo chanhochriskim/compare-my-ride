@@ -68,6 +68,7 @@ paths:
               $ref: '#/components/schemas/TicketCreate'
       responses:
         '201':
+          description: Success
           content:
             application/json:
               schema:
@@ -84,6 +85,7 @@ paths:
             $ref: '#/components/schemas/UUID'
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:

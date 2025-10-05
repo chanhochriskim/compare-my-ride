@@ -1,8 +1,9 @@
 create table Users (
-    UserId INT Primary key,
+    UserId UUID Primary key,
+    UserName Varchar(256) Not Null,
     FirstName Varchar(256) Not Null,
     LastName Varchar(256) Not Null,
     Email Varchar(256),
-    PasswordHash Varbinary(32),
-    PasswordSalt Varbinary(32),
+    PasswordHash Bytea(32),
+    PasswordSalt Bytea(32),
 )

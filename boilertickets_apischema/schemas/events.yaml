@@ -83,6 +83,7 @@ paths:
               $ref: '#/components/schemas/EventCreate'
       responses:
         '201':
+          description: Success
           content:
             application/json:
               schema:
@@ -120,6 +121,7 @@ paths:
             format: date-time
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:
@@ -137,6 +139,7 @@ paths:
       summary: Get event
       responses:
         '200':
+          description: Success
           content:
             application/json:
               schema:
