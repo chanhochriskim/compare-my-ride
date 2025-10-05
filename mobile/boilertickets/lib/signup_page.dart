@@ -1,6 +1,8 @@
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
+import 'package:boilertickets/event_page.dart';
 import "dart:developer" as developer;
+
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -29,9 +31,14 @@ void changePassword() {
   developer.log("Password changed");
 }
 
-void signup() {
+void signup(BuildContext context) {
   developer.log("Sign up");
+  Navigator.pushReplacement(
+    context,
+    MaterialPageRoute(builder: (_) => const EventPage()),
+  );
 }
+
 
 class _SignupPageState extends State<SignupPage> {
   final firstNameController = TextEditingController();
@@ -55,7 +62,7 @@ class _SignupPageState extends State<SignupPage> {
             BoilerTicketsTextField(controller: emailController, hintText: "Email", onChanged: (_) => changeEmail(), isObscured: false),
             BoilerTicketsTextField(controller: loginController, hintText: "Login", onChanged: (_) => changeLogin(), isObscured: false),
             BoilerTicketsTextField(controller: passwordController, hintText: "Password", onChanged: (_) => changePassword(), isObscured: true),
-            BoilerTicketsButton(text: "Register", onPressed: () => signup()),
+            BoilerTicketsButton(text: "Register", onPressed: () => signup(context)),
           ],
         ),
       ),
