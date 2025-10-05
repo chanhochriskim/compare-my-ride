@@ -1,7 +1,10 @@
+import "package:boilertickets/api.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
 import "package:boilertickets/signup_page.dart";
+import "package:boilertickets/ui_variables.dart";
+import "dart:async";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,13 +21,17 @@ void changePassword() {
   developer.log("Password changed");
 }
 
-void login(BuildContext context) {
-  //developer.log("Login");
-  Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage()));
+Future<void> login(BuildContext context, String email, String password) async {
+  developer.log("Login");
+
+  final api = DefaultApi();
+  final response = await api.loginPost(AuthRequest(email: email, password: password));
+  developer.log(response.toString());
 }
 
-void signup() {
+void signup(BuildContext context) {
   developer.log("Sign up");
+  Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage()));
 }
 
 void signinWithGoogle() {
@@ -58,10 +65,10 @@ class _LoginPageState extends State<LoginPage> {
               onChanged: (_) => changePassword(),
               isObscured: true,
             ),
-            BoilerTicketsButton(text: "Sign in", onPressed: () => login(context)),
-            BoilerTicketsButton(text: "Sign in with Google", onPressed: () => signinWithGoogle()),
-            SizedBox(width: MediaQuery.of(context).size.width, child: Text("First time with us?", style: TextStyle(fontSize: 12, fontFamily: "Inter"), textAlign: TextAlign.left)),
-            BoilerTicketsButton(text: "Register", onPressed: () => signup()),
+            BoilerTicketsButton(text: "Sign in", onPressed: () => login(context, emailController.text, passwordController.text), bgColor: UIVariables.secondaryButtonColor, textColor: UIVariables.buttonTextColor),
+            BoilerTicketsButton(text: "Sign in with Google", onPressed: () => signinWithGoogle(), bgColor: UIVariables.googleButtonColor, textColor: UIVariables.buttonTextColor),
+            SizedBox(width: MediaQuery.of(context).size.width, child: Text("First time with us?", style: TextStyle(fontSize: 12, fontFamily: "Inter", fontWeight: FontWeight.bold), textAlign: TextAlign.left)),
+            BoilerTicketsButton(text: "Register", onPressed: () => signup(context), bgColor: UIVariables.buttonAccentColor, textColor: UIVariables.buttonTextColor),
             ],
         ),
       ),
