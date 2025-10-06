@@ -1,0 +1,29 @@
+=== Weekly Team Report (Team 5: BoilerTickets) ===
+Week 1 (Scrum master: Benjamin Kaplan)
+9/29  3hr   129e3b4     Created starter code for flutter
+9/30  5hr   06c4954     Corrected api schemas, added support for java build
+10/1  4hr   02673a2     Created UI for signup page, example of navigating between
+                         windows (login button always pushes to register window)
+10/2  12hr  5d5f1ea     Created database schema, and openapi codegen.
+                         Created endpoints for account creation, retrieval, and
+                         login. Added email & password authentication.
+                         (spring boot security was very hard to learn)
+10/5  5hr   26ed8c3     Scraper setup work
+10/5  4hr   ac5d161     More scraper setup work
+10/5  3hr   4fd59a3     User and friendship schemas updated. old user deleted
+10/5  5hr   67498e7     Integrated signup and login ui with api
+10/5  1hr   a98aec7     Created docker image and compose for postgres database
+10/5  10hr  414a937     Landing page (flutter proved hard to set up)
+
+Week 2 Plan (Scrum master: Thomas McCabe)
+[Meetings]
+10/8  Standup
+10/10 Standup
+10/12 Standup (tentative)
+[Individual goals]
+Robert Song:        Build and set up a basic scraper. Further refine what will be retrieved.
+Vladimir Pavlovski: Create user profile page, integrate with backend, setup oauth.
+Thomas McCabe:      Set up private event creation in backend and frontend.
+Minh Tran:          Add ui and api for retrieving and displaying friends' events, add want to attend options
+Benjamin Kaplan:    Set up database. Refine schemas. Add event tracking backend.
+Chris (Chan-ho)     Kim: Add friends (frontend, backend, database if needed)
