@@ -1,6 +1,7 @@
 -- ===========================
 -- HOW TO RUN & TEST
 -- ===========================
+-- for chris: flutter emulators --> pick lite, (save more memory)
 -- 1. Make sure PostgreSQL is running.
 -- 2. Open a terminal in this directory:
 --     cd /Users/chriskim/Desktop/boilertickets/boilertickets_apischema/database
@@ -17,8 +18,18 @@
      WHERE f.user_id = (SELECT user_id FROM users WHERE username = 'chris');
      */
 -- ===========================
+/* flow chart (for my own understanding)
+PostgreSQL (users + friendships)
+   ↓
+FastAPI backend (API endpoint to fetch Chris's friends) --> for testing, assuming my user_id = 1
+   ↓
+Flutter app (ProfilePage → calls API → shows friend names)
 
-
+current:
+schema.sql → creates dummy users + friendships
+FastAPI /friends/{username} → correctly queries DB
+Response → { "username": "chris", "friends": ["ben"] }
+*/
 -- =====================================================
 
 -- dummy reset ones: clear up existing tables if they exist (to avoid conflicts)
