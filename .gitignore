@@ -26,3 +26,5 @@ __pycache__/
 # Ignore Flutter build outputs
 build/
 .dart_tool/
+
+**/.env
