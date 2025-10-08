@@ -35,7 +35,7 @@ public class Event {
         this._EventID = _EventID;
     }
 
-    public EventType() {
+    public EventType getEventType() {
         return eventType;
     }
 
