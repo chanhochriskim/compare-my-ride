@@ -1,6 +1,7 @@
 package com.boilertickets.model;
 import java.util.ArrayList;
 import java.util.UUID;
+import java.time.*;
 
 import org.apache.commons.lang3.event.EventListenerSupport;
 
@@ -11,17 +12,21 @@ public class Event {
     private String name;
     private int nURLS;
     private ArrayList<String> urlList;  // list of urls to ticket pages 
+    private LocalDate eventDate;
+    private LocalTime startTime;
 
-    // if anyone thinks abool would be easier than just do that ig
+    // if anyone thinks a bool would be easier than just do that ig
     public enum EventType {
         PUBLIC,
         PRIVATE;
     }
 
-    public Event(String name, EventType eventType, ArrayList<String> urlList) {
+    public Event(String name, EventType eventType, LocalDate eventDate, LocalTime startTime, ArrayList<String> urlList) {
         this.eventType = eventType;
         this.name = name;
         this.urlList = urlList;
+        this.eventDate = eventDate;
+        this.startTime = startTime;
         this.nURLS = urlList.size();
         _EventID = UUID.randomUUID();
     }
@@ -74,5 +79,21 @@ public class Event {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
+    }
+
+    public LocalDate getEventDate() {
+        return eventDate;
+    }
+
+    public void setEventDate(LocalDate eventDate) {
+        this.eventDate = eventDate;
     }
 }
