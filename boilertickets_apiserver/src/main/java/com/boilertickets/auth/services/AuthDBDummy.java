@@ -1,4 +1,4 @@
-package com.boilertickets.auth;
+package com.boilertickets.auth.services;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +18,7 @@ public class AuthDBDummy implements AuthDBConn {
     ConcurrentHashMap<String, User> authTableByEmailDummy;
     ConcurrentHashMap<UUID, User> authTableByUserIdDummy;
     ConcurrentHashMap<UUID, Session> sessionTableDummy;
+
     public AuthDBDummy() {
         sessionTableDummy = new ConcurrentHashMap<>();
         authTableByUsernameDummy = new ConcurrentHashMap<>();

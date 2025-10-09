@@ -46,7 +46,7 @@ CREATE TABLE users (
     lastName VARCHAR(256) NOT NULL,
     email TEXT UNIQUE,
     password_hash BYTEA,
-    passwordsalt BYTEA,
+    password_salt BYTEA,
     created_at TIMESTAMP DEFAULT NOW()
 );
 -- create lookup indices

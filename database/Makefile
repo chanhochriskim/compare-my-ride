@@ -14,11 +14,15 @@ up:
 down: 
 	docker compose down
 
-init: up
-	PGPASSWORD=$(PGPASSWORD) psql -U $(PGUSER) -d $(PGDATABASE) -a -f init/*.sql  -h 127.0.0.1  > /dev/null
+init:
+	for file in init/*.sql; do \
+		PGPASSWORD=$(PGPASSWORD) psql -U $(PGUSER) -d $(PGDATABASE) -a -f  $$file -h 127.0.0.1  > /dev/null ; \
+	done 
 
-dummy: up
-	PGPASSWORD=$(PGPASSWORD) psql -U $(PGUSER) -d $(PGDATABASE) -a -f dummy/*.sql  -h 127.0.0.1  > /dev/null
+dummy: 
+	for file in dummy/*.sql; do \
+		PGPASSWORD=$(PGPASSWORD) psql -U $(PGUSER) -d $(PGDATABASE) -a -f  $$file -h 127.0.0.1  > /dev/null ; \
+	done
 
 release: init
 
