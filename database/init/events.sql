@@ -1,13 +1,40 @@
 DROP TABLE IF EXISTS events CASCADE;
+DROP TABLE IF EXISTS will_attend_events CASCADE;
+DROP FUNCTION IF EXISTS expire_attended_events();
+DROP TRIGGER IF EXISTS expire_attended_events_trigger ON will_attend_events;
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE TABLE events (
     event_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    event_type boolean NOT NULL,
     event_name TEXT NOT NULL,
+    event_urls TEXT[],
     event_date TIMESTAMP NOT NULL,
-    external_event_utl TEXT,
-    location geometry,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
     description TEXT,
     created_at TIMESTAMP DEFAULT NOW()
-)
+);
+
+Create table will_attend_events (
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    event_id UUID REFERENCES events(event_id) ON DELETE CASCADE,
+    rsvp_status TEXT DEFAULT 'attending',
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW(),
+    PRIMARY KEY (user_id, event_id)
+);
+
+CREATE FUNCTION expire_attended_events() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+        BEGIN
+        DELETE FROM will_attend_events WHERE expires_at < NOW() + INTERVAL '1 minute';
+        RETURN NEW;
+        END;
+    $$;
+
+CREATE TRIGGER expire_attended_events_trigger
+    AFTER INSERT ON will_attend_events
+    EXECUTE FUNCTION expire_attended_events();

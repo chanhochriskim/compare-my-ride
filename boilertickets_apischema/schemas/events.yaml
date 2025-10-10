@@ -38,6 +38,39 @@ components:
           type: integer
     EventCreate:
       type: object
+      required: [name, dateTime, private]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        private:
+          type: boolean
+          description: Whether the event is private (invite-only) or public
+        dateTime:
+          type: string
+          format: date-time
+        location:
+          $ref: '#/components/schemas/Location'
+        hostId:
+          $ref: '#/components/schemas/UUID'
+        organizerId:
+          $ref: '#/components/schemas/UUID'
+        externalOfferings:
+          type: array
+          items:
+            type: object
+            properties:
+              vendor:
+                type: string
+              url:
+                type: string
+                format: uri
+              price:
+                type: number
+    Event:
+      type: object
+      required: [name, description, dateTime, location, hostId, organizerId]
       properties:
         name:
           type: string
@@ -57,9 +90,7 @@ components:
         internalOfferings:
           type: array
           items:
-            type: object
-            properties:
-              $ref: '#/components/schemas/InternalTicket'
+            $ref: '#/components/schemas/InternalTicket'
         externalOfferings:
           type: array
           items:
@@ -72,22 +103,10 @@ components:
                 format: uri
               price:
                 type: number
-    Event:
-      allOf:
-        - $ref: '#/components/schemas/EventCreate'
-        - type: object
-          properties:
-            id:
-              $ref: '#/components/schemas/UUID'
-            createdBy:
-              $ref: '#/components/schemas/UUID'
-            createdAt:
-              type: string
-              format: date-time
-            isExternal:
-              type: boolean
-            ticketsAvailable:
-              type: integer
+    EventList:
+      type: array
+      items:
+        $ref: '#/components/schemas/Event'
 paths:
   /:
     post:
@@ -147,7 +166,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Event'
-  /events/{eventId}:
+  /{eventId}:
     parameters:
       - in: path
         name: eventId
@@ -182,3 +201,17 @@ paths:
       responses:
         '204':
           description: Deleted
+
+  /attending:
+    get:
+      description: 'Get events the current user is attending'
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventList'

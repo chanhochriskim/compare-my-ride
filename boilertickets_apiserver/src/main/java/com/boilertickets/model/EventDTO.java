@@ -1,19 +1,23 @@
 package com.boilertickets.model;
+
 import java.util.ArrayList;
 import java.util.UUID;
+
+import com.boilertickets.events.api.model.EventCreate;
+
 import java.time.*;
 
-import org.apache.commons.lang3.event.EventListenerSupport;
-
-
-public class Event {
-    private java.util.UUID _EventID;    // assigned at creation; should never change
-    private EventType eventType;               // false if public event; true if private event
+public class EventDTO {
+    private java.util.UUID _EventID; // assigned at creation; should never change
+    private EventType eventType; // false if public event; true if private event
     private String name;
     private int nURLS;
-    private ArrayList<String> urlList;  // list of urls to ticket pages 
+    private ArrayList<String> urlList; // list of urls to ticket pages
     private LocalDate eventDate;
     private LocalTime startTime;
+    private double latitude;
+    private double longitude;
+    private String description;
 
     // if anyone thinks a bool would be easier than just do that ig
     public enum EventType {
@@ -21,7 +25,8 @@ public class Event {
         PRIVATE;
     }
 
-    public Event(String name, EventType eventType, LocalDate eventDate, LocalTime startTime, ArrayList<String> urlList) {
+    public EventDTO(String name, EventType eventType, LocalDate eventDate, LocalTime startTime,
+            ArrayList<String> urlList) {
         this.eventType = eventType;
         this.name = name;
         this.urlList = urlList;
@@ -30,7 +35,6 @@ public class Event {
         this.nURLS = urlList.size();
         _EventID = UUID.randomUUID();
     }
-
 
     public java.util.UUID getEventID() {
         return _EventID;
@@ -45,13 +49,13 @@ public class Event {
     }
 
     /*
-     * priv only has two states: usuers can turn private event public, or public event private
+     * priv only has two states: usuers can turn private event public, or public
+     * event private
      */
     public void flipEventType() {
         if (eventType == EventType.PUBLIC) {
             eventType = EventType.PRIVATE;
-        }
-        else {
+        } else {
             eventType = EventType.PUBLIC;
         }
     }
@@ -95,5 +99,16 @@ public class Event {
 
     public void setEventDate(LocalDate eventDate) {
         this.eventDate = eventDate;
+    }
+
+    public EventDTO(EventCreate ec) {
+        this.name = ec.getName();
+        this.description = ec.getDescription();
+        this.eventDate = ec.getDateTime().toLocalDate();
+        this.startTime = ec.getDateTime().toLocalTime();
+        this._EventID = UUID.randomUUID();
+        this.urlList = new ArrayList<String>();
+        this.nURLS = 0;
+        this.eventType = ec.getPrivate() ? EventType.PRIVATE : EventType.PUBLIC;
     }
 }

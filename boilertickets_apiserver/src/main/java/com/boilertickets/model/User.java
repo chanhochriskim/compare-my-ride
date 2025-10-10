@@ -22,6 +22,9 @@ public class User implements UserDetails {
     private String _UserName;
 
 	@Override
+    /*
+     * Username is email for login purposes
+     */
     public String getUsername() {
         return this._Email;
     }
