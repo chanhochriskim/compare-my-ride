@@ -4,7 +4,7 @@ class EventPage extends StatefulWidget {
   const EventPage({super.key});
 
   @override
-  State<EventPage> createState() => _EventPageState(); 
+  State<EventPage> createState() => _EventPageState();
 }
 
 class _EventPageState extends State<EventPage> {
@@ -13,7 +13,7 @@ class _EventPageState extends State<EventPage> {
       "title": "Live Concert Night",
       "date": "Dec 10, 2025",
       "location": "West Lafayette",
-      "description": "Live music",
+      "description": "Join us for an unforgettable night of live music!",
       "seats": 100,
       "createdBy": "John Doe", // sample user
     }

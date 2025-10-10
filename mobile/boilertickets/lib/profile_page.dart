@@ -13,6 +13,12 @@ class _ProfilePageState extends State<ProfilePage> {
   List<String> friends = [];
   bool isLoading = true;
 
+  
+  List<String> attendingEvents = [];
+
+  bool isLoadingFriends = true;
+  bool isLoadingEvents = true;
+
   @override
   void initState() {
     super.initState();
@@ -57,23 +63,52 @@ class _ProfilePageState extends State<ProfilePage> {
               style: TextStyle(fontSize: 18),
             ),
             const SizedBox(height: 20),
+
+            // Friends section
             const Text(
               'Friends:',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
-            if (isLoading)
+            if (isLoadingFriends)
               const Center(child: CircularProgressIndicator())
             else if (friends.isEmpty)
               const Text('No friends found.')
             else
-              Expanded(
+              SizedBox(
+                height: 150, // prevent conflict with the other list
                 child: ListView.builder(
                   itemCount: friends.length,
                   itemBuilder: (context, index) {
                     return Card(
                       child: ListTile(
                         title: Text(friends[index]),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+            const SizedBox(height: 30),
+
+            // Events section
+            const Text(
+              'Will Attend Events:',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            if (isLoadingEvents)
+              const Center(child: CircularProgressIndicator())
+            else if (attendingEvents.isEmpty)
+              const Text('No upcoming events.')
+            else
+              Expanded(
+                child: ListView.builder(
+                  itemCount: attendingEvents.length,
+                  itemBuilder: (context, index) {
+                    return Card(
+                      child: ListTile(
+                        title: Text(attendingEvents[index]),
                       ),
                     );
                   },
