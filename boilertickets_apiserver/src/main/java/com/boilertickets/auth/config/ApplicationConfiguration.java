@@ -1,4 +1,5 @@
 package com.boilertickets.auth.config;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -9,14 +10,15 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
-import com.boilertickets.auth.AuthDBConn;
+import com.boilertickets.auth.services.AuthDBConn;
+import com.boilertickets.auth.services.AuthDBPostgres;
 
 @Configuration
 public class ApplicationConfiguration {
     private final AuthDBConn userRepository;
 
-    public ApplicationConfiguration(AuthDBConn userRepository) {
-        this.userRepository = AuthDBConn.dummy;
+    public ApplicationConfiguration(AuthDBPostgres userRepository) {
+        this.userRepository = userRepository;
     }
 
     @Bean

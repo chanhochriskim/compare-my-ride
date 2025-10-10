@@ -4,6 +4,8 @@ import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
 import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
+import 'package:boilertickets/profile_page.dart';
+
 import "dart:async";
 
 class LoginPage extends StatefulWidget {
@@ -25,13 +27,18 @@ Future<void> login(BuildContext context, String email, String password) async {
   developer.log("Login");
 
   final api = DefaultApi();
-  final response = await api.loginPost(AuthRequest(email: email, password: password));
+  final response = await api.loginPost(
+    AuthRequest(email: email, password: password),
+  );
   developer.log(response.toString());
 }
 
 void signup(BuildContext context) {
   developer.log("Sign up");
-  Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage()));
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (context) => const SignupPage()),
+  );
 }
 
 void signinWithGoogle() {
@@ -51,7 +58,14 @@ class _LoginPageState extends State<LoginPage> {
         child: Column(
           spacing: 16,
           children: [
-            Text("WELCOME BACK TO", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: "Inter"),),
+            Text(
+              "WELCOME BACK TO",
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                fontFamily: "Inter",
+              ),
+            ),
             Image.asset("assets/images/boiler_tickets_log_wide_trimmed.png"),
             BoilerTicketsTextField(
               controller: emailController,
@@ -65,14 +79,51 @@ class _LoginPageState extends State<LoginPage> {
               onChanged: (_) => changePassword(),
               isObscured: true,
             ),
-            BoilerTicketsButton(text: "Sign in", onPressed: () => login(context, emailController.text, passwordController.text), bgColor: UIVariables.secondaryButtonColor, textColor: UIVariables.buttonTextColor),
-            BoilerTicketsButton(text: "Sign in with Google", onPressed: () => signinWithGoogle(), bgColor: UIVariables.googleButtonColor, textColor: UIVariables.buttonTextColor),
-            SizedBox(width: MediaQuery.of(context).size.width, child: Text("First time with us?", style: TextStyle(fontSize: 12, fontFamily: "Inter", fontWeight: FontWeight.bold), textAlign: TextAlign.left)),
-            BoilerTicketsButton(text: "Register", onPressed: () => signup(context), bgColor: UIVariables.buttonAccentColor, textColor: UIVariables.buttonTextColor),
-            ],
+            BoilerTicketsButton(
+              text: "Sign in",
+              onPressed: () =>
+                  login(context, emailController.text, passwordController.text),
+              bgColor: UIVariables.secondaryButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+            BoilerTicketsButton(
+              text: "Sign in with Google",
+              onPressed: () => signinWithGoogle(),
+              bgColor: UIVariables.googleButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+            SizedBox(
+              width: MediaQuery.of(context).size.width,
+              child: Text(
+                "First time with us?",
+                style: TextStyle(
+                  fontSize: 12,
+                  fontFamily: "Inter",
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.left,
+              ),
+            ),
+            BoilerTicketsButton(
+              text: "Register",
+              onPressed: () => signup(context),
+              bgColor: UIVariables.buttonAccentColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+            BoilerTicketsButton(
+              text: "Go to Profile",
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => ProfilePage()),
+                );
+              },
+              bgColor: UIVariables.secondaryButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+          ],
         ),
       ),
-
     );
   }
 }

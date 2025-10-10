@@ -18,3 +18,13 @@ android/app/build/
 ios/build/
 
 **/.vscode/
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+
+# Ignore Flutter build outputs
+build/
+.dart_tool/
+
+**/.env

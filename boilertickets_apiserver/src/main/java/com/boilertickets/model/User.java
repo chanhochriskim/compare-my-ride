@@ -1,5 +1,6 @@
 package com.boilertickets.model;
 
+import java.sql.ResultSet;
 import java.util.Collection;
 import java.util.List;
 
@@ -96,6 +97,16 @@ public class User implements UserDetails {
         this._Email = Email_;
         this._PasswordHash = PasswordHash_;
         this._PasswordSalt = PasswordSalt_;
+    }
+
+    public User(ResultSet results) throws Exception {
+        this._UserId = results.getObject("user_id", java.util.UUID.class);
+        this._UserName = results.getString("username");
+        this._FirstName = results.getString("firstName");
+        this._LastName = results.getString("lastName");
+        this._Email = results.getString("email");
+        this._PasswordHash = results.getBytes("password_hash");
+        this._PasswordSalt = results.getBytes("password_salt");
     }
 
 
