@@ -4,6 +4,7 @@ info:
   version: "1.0.0"
 servers:
   - url: https://events.boilertickets.example.com
+  - url: http://localhost:8080/events
 components:
   securitySchemes:
     SessionAuth:
@@ -24,9 +25,19 @@ components:
           format: double
         longitude:
           type: number
+    InternalTicket:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        count:
+          type: integer
+        price: 
+          type: integer
     EventCreate:
       type: object
-      required: [name, dateTime]
       properties:
         name:
           type: string
@@ -41,6 +52,14 @@ components:
           $ref: '#/components/schemas/UUID'
         organizerId:
           $ref: '#/components/schemas/UUID'
+        internalTicketCount:
+          type: integer
+        internalOfferings:
+          type: array
+          items:
+            type: object
+            properties:
+              $ref: '#/components/schemas/InternalTicket'
         externalOfferings:
           type: array
           items:
@@ -70,7 +89,7 @@ components:
             ticketsAvailable:
               type: integer
 paths:
-  /events:
+  /:
     post:
       summary: Create an event
       security:
