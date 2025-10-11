@@ -7,7 +7,9 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from webdriver_manager.chrome import ChromeDriverManager
 
-def main():
+# this function scrapes studentseats.com for Purdue sports game links
+# output: dictionary {sport: [list of game links]}
+def get_target_list():
     """
     web scraping script
     TODO : main function -> move it 2 scraper_main
@@ -78,6 +80,11 @@ def main():
                     
                     # hrefs
                     href_list = [base_url + link['href'] for link in game_links]
+
+                    # football
+                    if(sport_name == "Football"):
+                        href_list = href_list[:-1]  # remove last link (not a game)
+
                     scraped_links[sport_name] = href_list
                     
                     print(f"{len(href_list)} links for {sport_name}.")
@@ -98,7 +105,7 @@ def main():
         driver.quit()
 
     # output results (XXX remove print)
-    print("\n--- Scraping Complete ---")
+    ''''''
     for sport_name, links in scraped_links.items():
         print(f"\nLinks for {sport_name}:")
         if links:
@@ -107,11 +114,21 @@ def main():
         else:
             print("No links found.")
 
-    print(scraped_links)
+    #print(scraped_links)
     '''
     {'Football': ['https://studentseats.com/Game?forumId=2259', 'https://studentseats.com/Game?forumId=2260', 'https://studentseats.com/Game?forumId=2261', 'https://studentseats.com/Game?forumId=2469'], "Men's Basketball": [], "Women's Basketball": [], 'Volleyball': ['https://studentseats.com/Game?forumId=2479', 'https://studentseats.com/Game?forumId=2480', 'https://studentseats.com/Game?forumId=2481', 'https://studentseats.com/Game?forumId=2482', 'https://studentseats.com/Game?forumId=2483', 'https://studentseats.com/Game?forumId=2484', 'https://studentseats.com/Game?forumId=2485', 'https://studentseats.com/Game?forumId=2486']}
     '''
+    return scraped_links
+    # return for db insertion
 
-if __name__ == "__main__":
-    main()
+#this function receives the output of get_target_list and scrape individual game links
+def scrape():
+    target = get_target_list()
 
+    for sport, links in target.items():
+        print(f"\n=== {sport} ===")
+        for link in links:
+            print(link)
+    
+    return target
+    
