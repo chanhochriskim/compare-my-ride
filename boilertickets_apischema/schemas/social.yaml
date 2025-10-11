@@ -108,6 +108,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserProfile'
+    /users/me/change-account:
+    post:
+      summary: Change user account information (email, name, etc.)
+      description: >
+        Allows the user to update their account information such as
+        email, first name, and last name. (POST request --> sending new data to modify info)
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: newemail@example.com
+                firstName:
+                  type: string
+                  example: Chris
+                lastName:
+                  type: string
+                  example: Kim
+      responses:
+        '200':
+          description: Account information updated successfully
+        '400':
+          description: Invalid input data
+
   /users/me/friends:
     get:
       summary: List friends
