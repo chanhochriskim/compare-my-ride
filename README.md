@@ -36,3 +36,4 @@ source .env
 set +a
 <- this way, we are setting up the enviornment with the following .env
 3. on DB, make run so that it would be properly linked. 
+-> This will load the environment and start Spring Boot with correct DB linkage.
