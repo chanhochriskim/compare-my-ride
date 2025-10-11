@@ -7,13 +7,18 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE TABLE events (
     event_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    event_type boolean NOT NULL,
     event_name TEXT NOT NULL,
-    event_urls TEXT[],
+    description TEXT,
     event_date TIMESTAMP NOT NULL,
     latitude DOUBLE PRECISION,
     longitude DOUBLE PRECISION,
-    description TEXT,
+    event_urls TEXT[],
+    host_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    organizer_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    event_type boolean NOT NULL,
+    internal_ticket_count INTEGER DEFAULT 0,
+    internal_offerings JSONB,
+    external_offerings JSONB,
     created_at TIMESTAMP DEFAULT NOW()
 );
 

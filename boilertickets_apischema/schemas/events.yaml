@@ -25,6 +25,7 @@ components:
           format: double
         longitude:
           type: number
+          format: double
     InternalTicketOffering:
       type: object
       properties:
