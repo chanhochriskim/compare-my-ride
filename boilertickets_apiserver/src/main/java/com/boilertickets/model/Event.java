@@ -74,8 +74,61 @@ public class Event extends EventDTO {
                                                                                                   // deserialization
                 new ArrayList<ExternalTicketOffering>(
                         Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))) // TODO: implement json
-                                                                                                 // deserialization
-        );
+                                                                                                                                                                                                   // deserialization
+                    );
+    }
+                                                                                                 
+    public String getName() {
+        return super.getName();
     }
 
+    public String getDescription() {
+        return super.getDescription();
+    }
+
+    public OffsetDateTime getDateTime() {
+        return super.getDateTime();
+    }
+
+    public Location getLocation() {
+        return super.getLocation();
+    }
+
+    public UUID getHostId() {
+        return super.getHostId();
+    }
+
+    public UUID getOrganizerId() {
+        return super.getOrganizerId();
+    }
+
+    public UUID getEventID() {
+        return super.getEventID();
+    }
+    public EventType getEventType() {
+        return super.eventType();
+    }
+
+    public Integer getInternalTicketCount() {
+        return super.getInternalTicketCount();
+    }
+
+    public String getInternalOfferings() {
+        return Util.internalTicketOfferingToJson(super.getInternalOfferings());
+    }
+
+    public String getExternalOfferings() {
+        return Util.externalTicketOfferingToJson(super.getExternalOfferings());
+    }
+
+    public double getEventLatitude() {
+        return super.getLatitude();
+    }
+
+    public double getEventLongitude() {
+        return super.getLongitude();
+    }
+    public UUID getHostID() {
+        return super.getHostID();
+    }
 }
