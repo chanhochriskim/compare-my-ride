@@ -25,7 +25,7 @@ components:
           format: double
         longitude:
           type: number
-    InternalTicket:
+    InternalTicketOffering:
       type: object
       properties:
         name:
@@ -34,8 +34,18 @@ components:
           type: string
         count:
           type: integer
-        price: 
+        price:
           type: integer
+    ExternalTicketOffering:
+      type: object
+      properties:
+        vendor:
+          type: string
+        url:
+          type: string
+          format: uri
+        price:
+          type: number
     EventCreate:
       type: object
       required: [name, dateTime, private]
@@ -51,27 +61,25 @@ components:
           type: string
           format: date-time
         location:
-          $ref: '#/components/schemas/Location'
+          $ref: "#/components/schemas/Location"
         hostId:
-          $ref: '#/components/schemas/UUID'
+          $ref: "#/components/schemas/UUID"
         organizerId:
-          $ref: '#/components/schemas/UUID'
+          $ref: "#/components/schemas/UUID"
         externalOfferings:
           type: array
           items:
-            type: object
-            properties:
-              vendor:
-                type: string
-              url:
-                type: string
-                format: uri
-              price:
-                type: number
-    Event:
+            $ref: "#/components/schemas/ExternalTicketOffering"
+        internalOfferings:
+          type: array
+          items:
+            $ref: "#/components/schemas/InternalTicketOffering"
+    EventDTO:
       type: object
       required: [name, description, dateTime, location, hostId, organizerId]
       properties:
+        eventId:
+          $ref: "#/components/schemas/UUID"
         name:
           type: string
         description:
@@ -80,33 +88,28 @@ components:
           type: string
           format: date-time
         location:
-          $ref: '#/components/schemas/Location'
+          $ref: "#/components/schemas/Location"
         hostId:
-          $ref: '#/components/schemas/UUID'
+          $ref: "#/components/schemas/UUID"
         organizerId:
-          $ref: '#/components/schemas/UUID'
+          $ref: "#/components/schemas/UUID"
+        private:
+          description: Whether the event is private (invite-only) or public
+          type: boolean
         internalTicketCount:
           type: integer
         internalOfferings:
           type: array
           items:
-            $ref: '#/components/schemas/InternalTicket'
+            $ref: "#/components/schemas/InternalTicketOffering"
         externalOfferings:
           type: array
           items:
-            type: object
-            properties:
-              vendor:
-                type: string
-              url:
-                type: string
-                format: uri
-              price:
-                type: number
+            $ref: "#/components/schemas/ExternalTicketOffering"
     EventList:
       type: array
       items:
-        $ref: '#/components/schemas/Event'
+        $ref: "#/components/schemas/EventDTO"
 paths:
   /:
     post:
@@ -118,14 +121,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EventCreate'
+              $ref: "#/components/schemas/EventCreate"
       responses:
-        '201':
+        "201":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Event'
+                $ref: "#/components/schemas/EventDTO"
     get:
       summary: List/search events via query params
       parameters:
@@ -158,30 +161,30 @@ paths:
             type: string
             format: date-time
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Event'
+                  $ref: "#/components/schemas/EventDTO"
   /{eventId}:
     parameters:
       - in: path
         name: eventId
         required: true
         schema:
-          $ref: '#/components/schemas/UUID'
+          $ref: "#/components/schemas/UUID"
     get:
       summary: Get event
       responses:
-        '200':
+        "200":
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Event'
+                $ref: "#/components/schemas/EventDTO"
     patch:
       summary: Update event (owner/authorized)
       security:
@@ -190,28 +193,92 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EventCreate'
+              $ref: "#/components/schemas/EventCreate"
       responses:
-        '200':
+        "200":
           description: Updated
     delete:
       summary: Cancel/delete event
       security:
         - SessionAuth: []
       responses:
-        '204':
+        "204":
           description: Deleted
-
-  /attending:
+  /friends:
+    summary: Managing friends' events
     get:
-      description: 'Get events the current user is attending'
+      description: "Get events your friends are hosting"
       security:
         - SessionAuth: []
       parameters: []
       responses:
-        '200':
+        "200":
           description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventList'
+                $ref: "#/components/schemas/EventList"
+  /friends/attending:
+    get:
+      description: "Get events your friends are attending"
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+  /friends/attending/{friendId}:
+    parameters:
+      - in: path
+        name: friendId
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+    get:
+      description: "Get events a specific friend is hosting"
+      security:
+        - SessionAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+  /attending:
+    get:
+      description: "Get events the current user is attending"
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"
+    post:
+      description: "RSVP to an event"
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventId:
+                  $ref: "#/components/schemas/UUID"
+                attending:
+                  type: boolean
+                message:
+                  type: string
+      responses:
+        "200":
+          description: RSVP recorded

@@ -7,18 +7,18 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
 import com.boilertickets.model.Session;
-import com.boilertickets.model.User;
+import com.boilertickets.model.UserAuthDetail;
 
 @Repository
-public interface AuthDBConn extends CrudRepository<User, UUID> {
+public interface AuthDBConn extends CrudRepository<UserAuthDetail, UUID> {
 
-    public Optional<User> getUserByEmail(String email);
+    public Optional<UserAuthDetail> getUserByEmail(String email);
 
-    public Optional<User> getUserByUsername(String username);
+    public Optional<UserAuthDetail> getUserByUsername(String username);
 
-    public Optional<User> getUserById(UUID userId);
+    public Optional<UserAuthDetail> getUserById(UUID userId);
 
-    public void putUser(User user) throws Exception;
+    public void putUser(UserAuthDetail user) throws Exception;
 
     public void putSession(UUID userId, UUID sessionId) throws Exception;
 

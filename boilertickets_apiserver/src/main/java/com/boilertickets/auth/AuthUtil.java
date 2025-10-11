@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.UserCreate;
 
-public class Util {
+public class AuthUtil {
 
     private static final Pattern NAMEPATTERN = Pattern.compile("^[a-zA-Z-]{2,}$");
     private static final Pattern PASSWORDPATTERN = Pattern.compile(

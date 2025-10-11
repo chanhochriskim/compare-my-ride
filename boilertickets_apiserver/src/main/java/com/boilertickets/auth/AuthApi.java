@@ -22,7 +22,7 @@ import com.boilertickets.auth.api.model.AuthResponse;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.services.AuthService;
 import com.boilertickets.auth.services.JwtService;
-import com.boilertickets.model.User;
+import com.boilertickets.model.UserAuthDetail;
 
 import jakarta.validation.Valid;
 
@@ -47,7 +47,7 @@ public class AuthApi implements LoginApi, RegisterApi {
     @GetMapping("/me")
     public ResponseEntity<String> authenticatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User currentUser = (User) authentication.getPrincipal();
+        UserAuthDetail currentUser = (UserAuthDetail) authentication.getPrincipal();
         l.info("/auth/me triggered for user " + currentUser.getEmail());
 
         return ResponseEntity.ok(currentUser.getFirstName() + " " + currentUser.getLastName());
@@ -57,7 +57,7 @@ public class AuthApi implements LoginApi, RegisterApi {
     public ResponseEntity<AuthResponse> registerPost(@Valid UserCreate userCreate) {
         l.debug(userCreate.toString());
 
-        Optional<String> operr = Util.ValidateUserCreate(userCreate);
+        Optional<String> operr = AuthUtil.ValidateUserCreate(userCreate);
         if (!operr.isEmpty()) {
             l.debug(operr.get());
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body((new AuthResponse()).message(operr.get()));
@@ -77,13 +77,13 @@ public class AuthApi implements LoginApi, RegisterApi {
     @Override
     public ResponseEntity<AuthResponse> loginPost(@Valid AuthRequest authRequest) {
 
-        Optional<String> operr = Util.ValidateUserLogin(authRequest);
+        Optional<String> operr = AuthUtil.ValidateUserLogin(authRequest);
         if (!operr.isEmpty()) {
             l.debug(String.format("%s: %s", operr.get(), authRequest));
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body((new AuthResponse()).message(operr.get()));
         }
 
-        User u;
+        UserAuthDetail u;
 
         try {
             u = authService.authenticate(authRequest);
