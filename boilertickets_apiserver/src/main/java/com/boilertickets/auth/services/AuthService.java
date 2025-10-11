@@ -8,7 +8,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.boilertickets.Util;
-import com.boilertickets.auth.AuthDBConn;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.model.User;
@@ -21,11 +20,10 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
 
     public AuthService(
-            AuthDBConn userRepo,
+            AuthDBPostgres userRepo,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager
-    ) {
-        this.userRepo = AuthDBConn.dummy;
+            AuthenticationManager authenticationManager) {
+        this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
     }
@@ -38,17 +36,13 @@ public class AuthService {
                 input.getLastname(),
                 input.getEmail(),
                 passwordEncoder.encode(input.getPassword()).getBytes(),
-                Util.convertUUIDToBytes(UUID.randomUUID())
-        );
+                Util.convertUUIDToBytes(UUID.randomUUID()));
         return userRepo.save(user);
     }
 
-
-
     public User authenticate(AuthRequest input) {
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(input.getEmail(), input.getPassword())
-        );
+                new UsernamePasswordAuthenticationToken(input.getEmail(), input.getPassword()));
 
         return userRepo.getUserByEmail(input.getEmail())
                 .orElseThrow();

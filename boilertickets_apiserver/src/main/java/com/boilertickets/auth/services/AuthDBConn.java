@@ -1,4 +1,4 @@
-package com.boilertickets.auth;
+package com.boilertickets.auth.services;
 
 import java.util.UUID;
 import java.util.Optional;
@@ -11,8 +11,6 @@ import com.boilertickets.model.User;
 
 @Repository
 public interface AuthDBConn extends CrudRepository<User, UUID> {
-
-    public static final AuthDBDummy dummy = new AuthDBDummy();
 
     public Optional<User> getUserByEmail(String email);
 
