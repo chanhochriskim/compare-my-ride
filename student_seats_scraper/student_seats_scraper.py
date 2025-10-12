@@ -147,6 +147,9 @@ def scrape_game_data(target_dict):
     service = Service()
 
     options = Options()
+    options.add_experimental_option("excludeSwitches", ["enable-automation"])
+    options.add_experimental_option('useAutomationExtension', False)
+
     options.add_argument("--no-sandbox") # Bypass OS security model
     options.add_argument("--disable-dev-shm-usage") 
     options.add_argument("--disable-gpu") 
@@ -155,6 +158,12 @@ def scrape_game_data(target_dict):
     options.add_argument("--remote-debugging-port=9222") 
 
     driver = webdriver.Chrome(service=service, options=options)
+
+    # script to hide the "webdriver" flag from the browser
+    driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
+        "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined})"
+    })
+
     driver.maximize_window()
 
 
@@ -170,10 +179,13 @@ def scrape_game_data(target_dict):
                 print(f"\nNavigating to: {link}")
                 driver.get(link)
 
+                print("Waiting for game details to load...")
+                time.sleep(3)
                 # Wait for a key element on the game page to load
                 #wait.until(EC.presence_of_element_located((By.CLASS_NAME, "game-details")))
-                wait(3)
-                
+                print("did we get here?")
+                input(">>> Browser is paused for debugging")
+
                 page_source = driver.page_source
                 soup = BeautifulSoup(page_source, 'html.parser')
 
@@ -193,7 +205,7 @@ def scrape_game_data(target_dict):
                 else:
                     print("  - Date header not found.")
 
-                time.sleep(1) # Small delay to avoid overwhelming the server
+                time.sleep(1) # HACK wait little bit to avoid excessive requests
 
     except Exception as e:
         print(f"An error occurred during game page scraping: {e}")
