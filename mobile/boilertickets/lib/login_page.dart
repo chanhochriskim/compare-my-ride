@@ -5,6 +5,7 @@ import "dart:developer" as developer;
 import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:boilertickets/profile_page.dart';
+import 'package:awesome_notifications/awesome_notifications.dart';
 
 import "dart:async";
 
@@ -48,6 +49,11 @@ void signinWithGoogle() {
 class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
+    AwesomeNotifications().isNotificationAllowed().then((isAllowed) {
+    if (!isAllowed) {
+      AwesomeNotifications().requestPermissionToSendNotifications();
+    }
+    });
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     return Scaffold(
