@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 
 class Variables {
   static String firstName = "John";
@@ -6,4 +7,5 @@ class Variables {
   static bool allowFriendsToSeeEvents = true;
   static bool pushNotifications = true;
   static bool notifyAboutEventsNearby = true;
+  static Widget profilePicture = Icon(Icons.person);
 }

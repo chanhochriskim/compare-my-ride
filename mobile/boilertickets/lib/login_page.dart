@@ -6,6 +6,7 @@ import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:boilertickets/profile_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:boilertickets/ticket_page.dart';
 
 import "dart:async";
 
@@ -26,6 +27,10 @@ void changePassword() {
 
 Future<void> login(BuildContext context, String email, String password) async {
   developer.log("Login");
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (context) => const TicketPage()),
+  );
 
   final api = DefaultApi();
   final response = await api.loginPost(
