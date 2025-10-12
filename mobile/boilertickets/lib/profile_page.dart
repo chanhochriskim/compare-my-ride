@@ -11,29 +11,25 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   List<String> friends = [];
+  List<String> pendingRequests = []; // NEW: store incoming requests
   bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
     fetchFriends();
+    fetchPendingRequests(); // NEW: fetch pending requests too
   }
 
   // GET request to /friends/chris.
   Future<void> fetchFriends() async {
     try {
-      // replace localhost with your FastAPI URL (currently testing with mine)
-      // *** currently hard coded GET request ***
       final response = await http.get(
         Uri.parse('http://10.0.2.2:8000/friends/chris'),
       );
 
-      print('Response status: ${response.statusCode}');
-      print('Response body: ${response.body}');
-
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        print('Decoded data: $data'); // debug print 
         setState(() {
           friends = List<String>.from(data['friends']);
           isLoading = false;
@@ -48,7 +44,29 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Send Friend Request Function Part: this request is also currently hard coded ** will be refined once DB set up is completed.
+  // fetch pending friend requests
+  Future<void> fetchPendingRequests() async {
+    try {
+      final response = await http.get(
+        Uri.parse('http://10.0.2.2:8000/friends/pending/chris'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        setState(() {
+          pendingRequests = List<String>.from(data['pending_requests']);
+        });
+      } else {
+        print(
+          'Failed to load pending requests. Status code: ${response.statusCode}',
+        );
+      }
+    } catch (e) {
+      print('Error fetching pending requests: $e');
+    }
+  }
+
+  // Send Friend Request Function
   Future<void> sendFriendRequest(String username) async {
     try {
       final response = await http.post(
@@ -72,6 +90,35 @@ class _ProfilePageState extends State<ProfilePage> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
+  }
+
+  // Respond (accept/deny) to friend request
+  Future<void> respondToRequest(String fromUser, bool accepted) async {
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:8000/friends/respond'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'from_user': fromUser,
+          'to_user': 'chris',
+          'accepted': accepted,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['message'] ?? 'Action complete')),
+        );
+        // Refresh both lists
+        fetchFriends();
+        fetchPendingRequests();
+      } else {
+        print('Failed to respond to request: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Error responding to request: $e');
     }
   }
 
@@ -111,13 +158,53 @@ class _ProfilePageState extends State<ProfilePage> {
                   },
                 ),
               ),
+            const SizedBox(height: 20),
+
+            // Pending Requests
+            const Text(
+              'Pending Requests:',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            if (pendingRequests.isEmpty)
+              const Text('No pending requests.')
+            else
+              Expanded(
+                child: ListView.builder(
+                  itemCount: pendingRequests.length,
+                  itemBuilder: (context, index) {
+                    final sender = pendingRequests[index];
+                    return Card(
+                      child: ListTile(
+                        title: Text('$sender sent you a friend request'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(
+                                Icons.check,
+                                color: Colors.green,
+                              ),
+                              onPressed: () => respondToRequest(sender, true),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close, color: Colors.red),
+                              onPressed: () => respondToRequest(sender, false),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  // Send Request Button Part: dialog to input username and send friend request
+  // Send Request Button Dialog
   void _showFriendRequestDialog() {
     final TextEditingController _controller = TextEditingController();
 

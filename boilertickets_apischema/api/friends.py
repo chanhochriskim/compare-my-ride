@@ -65,3 +65,25 @@ def get_pending_requests(username: str):
     ]
     return {"username": username, "pending_requests": pending}
 
+@router.post("/friends/respond")
+def respond_to_request(data: dict):
+    from_user = data.get("from_user").lower()
+    to_user = data.get("to_user").lower()
+    accepted = data.get("accepted", False)
+
+    # Remove from pending list
+    global friend_requests
+    friend_requests = [
+        req for req in friend_requests
+        if not (req["from_user"] == from_user and req["to_user"] == to_user)
+    ]
+
+    if accepted:
+        # Add to both users' friend lists
+        friendships[from_user].append(to_user)
+        friendships[to_user].append(from_user)
+        print(f"✅ {to_user} accepted {from_user}'s request")
+        return {"message": f"{to_user} accepted {from_user}'s request!"}
+    else:
+        print(f"❌ {to_user} denied {from_user}'s request")
+        return {"message": f"{to_user} denied {from_user}'s request."}
