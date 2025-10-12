@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 #from webdriver_manager.chrome import ChromeDriverManager
@@ -133,23 +134,31 @@ def get_target_list():
 
 # this function receives the output of get_target_list and scrape individual game links
 def scrape_game_data(target_dict):
-    # target_dict = get_target_list()
-    # visit each link in the dictionary and scrape data we need
+    """
+    Receives a dictionary of game links, visits each one, and scrapes its data.
+    """
     if not target_dict:
         print("Critical error: No target links received from get_target_list.")
         return
     
-    # new browser instance 4 scraping the individual pages
     print("\nSetting up a new browser")
 
-    #service = Service(ChromeDriverManager().install())
-    service = Service(executable_path=CHROME_DRIVER_PATH)
+    # chrome driver setup (using new selenium function)
+    service = Service()
 
-    driver = webdriver.Chrome(service=service)
+    options = Options()
+    options.add_argument("--no-sandbox") # Bypass OS security model
+    options.add_argument("--disable-dev-shm-usage") 
+    options.add_argument("--disable-gpu") 
+    options.add_argument("--start-maximized") #maximize window
+    options.add_argument("--disable-extensions") #ad blocker
+    options.add_argument("--remote-debugging-port=9222") 
+
+    driver = webdriver.Chrome(service=service, options=options)
     driver.maximize_window()
 
+
     try:
-        # wait 4 dynamic content
         wait = WebDriverWait(driver, 15)
         for sport, links in target_dict.items():
             print(f"\n=== Scraping Games for {sport} ===")
@@ -161,25 +170,33 @@ def scrape_game_data(target_dict):
                 print(f"\nNavigating to: {link}")
                 driver.get(link)
 
-                # wait 4 page load
-                wait.until(EC.presence_of_element_located((By.CLASS_NAME, "game-details")))
+                # Wait for a key element on the game page to load
+                #wait.until(EC.presence_of_element_located((By.CLASS_NAME, "game-details")))
+                wait(3)
                 
                 page_source = driver.page_source
                 soup = BeautifulSoup(page_source, 'html.parser')
 
-                # scrape data here
+                # --- Scrape the Date ---
+                date_header = soup.find('h4', string='Date')
+                if date_header:
+                    date_container = date_header.find_next_sibling('div')
+                    if date_container:
+                        date_span = date_container.find('span', class_='mx-1')
+                        if date_span:
+                            game_date = date_span.text.strip()
+                            print(f"  - Found Date: {game_date}")
+                        else:
+                            print("  - Date span not found.")
+                    else:
+                        print("  - Date container not found.")
+                else:
+                    print("  - Date header not found.")
 
-
-                # Example: Find the game title
-                # title_element = soup.find('h1', class_='game-title') 
-                # if title_element:
-                #    print(f"Game: {title_element.text.strip()}")
-                
-                time.sleep(1) # HACK wait little bit to avoid excessive requests
+                time.sleep(1) # Small delay to avoid overwhelming the server
 
     except Exception as e:
         print(f"An error occurred during game page scraping: {e}")
     finally:
         print("\nClosing browser for game data scraping.")
         driver.quit()
-    
