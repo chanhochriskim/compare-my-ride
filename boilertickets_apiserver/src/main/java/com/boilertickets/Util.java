@@ -40,4 +40,12 @@ public class Util {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'internalTicketOfferingFromJson'");
     }
+
+    public static String internalTicketOfferingToJson(List<InternalTicketOffering> ticketOfferings) {
+        throw new UnsupportedOperationException("Unimplemented method 'internalTicketOfferintToJson'");
+    }
+
+    public static String externalTicketOfferingToJson(List<ExternalTicketOffering> ticketOfferings) {
+        throw new UnsupportedOperationException("Unimplemented method 'externalTicketOfferintToJson'");
+    }
 }

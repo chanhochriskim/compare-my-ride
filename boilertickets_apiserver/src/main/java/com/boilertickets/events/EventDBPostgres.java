@@ -13,9 +13,11 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 
+import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
 public class EventDBPostgres implements EventDBConn {
+
     Logger l = org.slf4j.LoggerFactory.getLogger(EventDBPostgres.class);
     private static String url = "jdbc:postgresql://localhost:5432";
     private static String database = System.getenv("PGDATABASE");
@@ -31,8 +33,7 @@ public class EventDBPostgres implements EventDBConn {
     private static final String modify_event_description = "UPDATE Events SET description ? WHERE _EventID = ?";
     private static final String modify_event_ticket_count = "UPDATE Events SET internalTicketCount ? WHERE _EventID = ?";
 
-
-    private static final String searchStart = "SELECT * FROM Events WHERE isPrivate = false AND";
+    private static final String searchStart = "SELECT * FROM Events WHERE isPrivate = false";
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
     private static final String filterByLocation = "ST_DWithin(location_geography, ST_MakePoint(?, ?)::geography, ?)";
@@ -46,8 +47,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public Optional<Event> getEventByID(UUID _EventID) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_event_from_id)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_from_id)) {
 
             pstmt.setObject(1, _EventID);
             ResultSet results = pstmt.executeQuery();
@@ -101,34 +101,20 @@ public class EventDBPostgres implements EventDBConn {
     public Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
             java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate) {
         String sqlStatement = searchStart;
-        boolean needsAnd = false;
+        boolean needsAnd = true;
         if (q != null && !q.isEmpty()) {
-
             sqlStatement += and + filterByText;
-            needsAnd = true;
         }
         if (lat != null && lon != null && radiusMeters != null && radiusMeters > 0) {
-            if (needsAnd) {
-                sqlStatement += and;
-            }
-            sqlStatement += filterByLocation;
-            needsAnd = true;
+            sqlStatement += and + filterByLocation;
         }
         if (startDate != null) {
-            if (needsAnd) {
-                sqlStatement += and;
-            }
-            sqlStatement += filterByDateGT;
-            needsAnd = true;
+            sqlStatement += and + filterByDateGT;
         }
         if (endDate != null) {
-            if (needsAnd) {
-                sqlStatement += and;
-            }
-            sqlStatement += filterByDateLT;
+            sqlStatement += and + filterByDateLT;
         }
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(sqlStatement)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sqlStatement)) {
             int paramIndex = 1;
             if (q != null && !q.isEmpty()) {
                 String likeQ = "%" + q + "%";
@@ -167,14 +153,13 @@ public class EventDBPostgres implements EventDBConn {
     public boolean setUserAttending(UUID userId, UUID eventId, boolean attending) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'setUserAttending'");
+    }
     // still need delete, insert, modify
-    
 
     // having this be void seems like a bad idea
     @Override
     public void deleteEventByID(UUID _EventID) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(delete_event_by_id)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(delete_event_by_id)) {
 
             pstmt.setObject(1, _EventID);
             pstmt.executeQuery();
@@ -186,8 +171,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void insertEvent(Event event) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(insert_event)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(insert_event)) {
 
             pstmt.setObject(1, event.getEventID());
             pstmt.setString(2, event.getName());
@@ -199,8 +183,8 @@ public class EventDBPostgres implements EventDBConn {
             pstmt.setObject(7, event.getOrganizerId());
             pstmt.setObject(8, event.getEventType());
             pstmt.setInt(10, event.getInternalTicketCount());
-            pstmt.setString(11, event.getExternalOfferings());
-            pstmt.setString(12, event.getExternalOfferings());
+            pstmt.setString(11, event.getInternalOfferingString());
+            pstmt.setString(12, event.getExternalOfferingString());
 
             pstmt.executeQuery();
         } catch (SQLException e) {
@@ -210,8 +194,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
 
             pstmt.setObject(1, dateTime);
             pstmt.setObject(2, _EventUUID);
@@ -221,11 +204,10 @@ public class EventDBPostgres implements EventDBConn {
             e.printStackTrace();
         }
     }
-   
+
     @Override
     public void modifyEventLocation(UUID _EventUUID, Location location) {
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
 
             pstmt.setObject(1, location);
             pstmt.setObject(2, _EventUUID);
@@ -238,8 +220,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyEventName(UUID _EventUUID, String name) {
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
 
             pstmt.setString(1, name);
             pstmt.setObject(2, _EventUUID);
@@ -252,8 +233,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyDescription(UUID _EventUUID, String desc) {
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
 
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);
@@ -266,8 +246,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyTicketCount(UUID _EventUUID, int count) {
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
 
             pstmt.setInt(1, count);
             pstmt.setObject(2, _EventUUID);

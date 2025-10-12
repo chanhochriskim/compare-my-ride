@@ -103,32 +103,32 @@ public class Event extends EventDTO {
     }
 
     public UUID getEventID() {
-        return super.getEventID();
+        return super.getEventId();
     }
     public EventType getEventType() {
-        return super.eventType();
+        return super.getPrivate() ? EventType.PRIVATE : EventType.PUBLIC;
     }
 
     public Integer getInternalTicketCount() {
         return super.getInternalTicketCount();
     }
 
-    public String getInternalOfferings() {
+    public String getInternalOfferingString() {
         return Util.internalTicketOfferingToJson(super.getInternalOfferings());
     }
 
-    public String getExternalOfferings() {
+    public String getExternalOfferingString() {
         return Util.externalTicketOfferingToJson(super.getExternalOfferings());
     }
 
     public double getEventLatitude() {
-        return super.getLatitude();
+        return super.getLocation().getLatitude();
     }
 
     public double getEventLongitude() {
-        return super.getLongitude();
+        return super.getLocation().getLongitude();
     }
     public UUID getHostID() {
-        return super.getHostID();
+        return super.getHostId();
     }
 }

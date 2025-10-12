@@ -1,6 +1,7 @@
 package com.boilertickets.events;
 import java.util.UUID;
 
+import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
 import java.time.OffsetDateTime;
