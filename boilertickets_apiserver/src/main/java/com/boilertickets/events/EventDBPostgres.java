@@ -4,6 +4,8 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.net.ConnectException;
 import java.sql.Connection;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,7 +20,13 @@ public class EventDBPostgres implements EventDBConn {
     
     private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
     private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
-    private static final String insert_event = "INSERT INTO public.events (_EventID, name, description, dateTime, latitude, longitude, hostId, organizerId, _private, internalTicketCount, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String insert_event = "INSERT INTO Events (_EventID, name, description, dateTime, latitude, longitude, hostId, organizerId, _private, internalTicketCount, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
+    private static final String modify_event_name = "UPDATE Events SET name ? WHERE _EventID = ?";
+    private static final String modify_event_datetime = "UPDATE Events SET dateTime ? WHERE _EventID = ?";
+    private static final String modify_event_description = "UPDATE Events SET description ? WHERE _EventID = ?";
+    private static final String modify_event_ticket_count = "UPDATE Events SET internalTicketCount ? WHERE _EventID = ?";
+
 
     private Connection getConnection() throws SQLException {
         String dbUrl = url + "/" + database;
@@ -41,9 +49,6 @@ public class EventDBPostgres implements EventDBConn {
         }
         return Optional.empty();
     }
-
-    // still need delete, insert, modify
-    
 
     // having this be void seems like a bad idea
     @Override
@@ -76,6 +81,78 @@ public class EventDBPostgres implements EventDBConn {
             pstmt.setInt(10, event.getInternalTicketCount());
             pstmt.setString(11, event.getExternalOfferings());
             pstmt.setString(12, event.getExternalOfferings());
+
+            pstmt.executeQuery();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
+
+            pstmt.setObject(1, dateTime);
+            pstmt.setObject(2, _EventUUID);
+
+            pstmt.executeQuery();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+   
+    @Override
+    public void modifyEventLocation(UUID _EventUUID, Location location) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
+
+            pstmt.setObject(1, location);
+            pstmt.setObject(2, _EventUUID);
+
+            pstmt.executeQuery();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void modifyEventName(UUID _EventUUID, String name) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
+
+            pstmt.setString(1, name);
+            pstmt.setObject(2, _EventUUID);
+
+            pstmt.executeQuery();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void modifyDescription(UUID _EventUUID, String desc) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
+
+            pstmt.setString(1, desc);
+            pstmt.setObject(2, _EventUUID);
+
+            pstmt.executeQuery();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void modifyTicketCount(UUID _EventUUID, int count) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
+
+            pstmt.setInt(1, count);
+            pstmt.setObject(2, _EventUUID);
+
+            pstmt.executeQuery();
         } catch (SQLException e) {
             e.printStackTrace();
         }
