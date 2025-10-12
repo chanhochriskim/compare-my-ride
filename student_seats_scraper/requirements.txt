@@ -1,2 +1,5 @@
+requests
 beautifulsoup4
-selenium>=4.6.0
+selenium>4.60
+webdriver_manager
+pydantic

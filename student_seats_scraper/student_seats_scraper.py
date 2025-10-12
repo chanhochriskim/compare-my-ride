@@ -14,6 +14,26 @@ script_dir = os.path.dirname(os.path.realpath(__file__))
 driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
 CHROME_DRIVER_PATH = driver_path
 
+from pydantic import BaseModel
+from datetime import date
+from typing import Optional
+
+# data model for scraped ticket data
+class TicketStats(BaseModel):
+    count: int
+    min_price: Optional[float] = None
+    avg_price: Optional[float] = None
+
+class GameEvent(BaseModel):
+    game_type: str
+    opponent: str
+    location: str
+    event_date: date
+    tickets_on_sale: int
+    viewers: int
+    listed_tickets: TicketStats
+    sold_tickets: TicketStats
+    scrape_timestamp: str
 
 # this function scrapes studentseats.com for Purdue sports game links
 # output: dictionary {sport: [list of game links]}
@@ -184,7 +204,6 @@ def scrape_game_data(target_dict):
                 # Wait for a key element on the game page to load
                 #wait.until(EC.presence_of_element_located((By.CLASS_NAME, "game-details")))
                 print("did we get here?")
-                input(">>> Browser is paused for debugging")
 
                 page_source = driver.page_source
                 soup = BeautifulSoup(page_source, 'html.parser')
