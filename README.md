@@ -32,7 +32,7 @@ PGDATABASE="boilertickets"
 2. then follow the following steps
 ->
 set -a
-source .env
+source ../database/.env
 set +a
 <- this way, we are setting up the enviornment with the following .env
 3. on DB, make run so that it would be properly linked. 

@@ -19,13 +19,21 @@ class _ProfilePageState extends State<ProfilePage> {
     fetchFriends();
   }
 
+  // GET request to /friends/chris.
   Future<void> fetchFriends() async {
     try {
       // replace localhost with your FastAPI URL (currently testing with mine)
-      final response = await http.get(Uri.parse('http://10.0.2.2:8000/friends/chris'));
+      // *** currently hard coded GET request ***
+      final response = await http.get(
+        Uri.parse('http://10.0.2.2:8000/friends/chris'),
+      );
+
+      print('Response status: ${response.statusCode}');
+      print('Response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
+        print('Decoded data: $data'); // debug print 
         setState(() {
           friends = List<String>.from(data['friends']);
           isLoading = false;
@@ -40,13 +48,37 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  // Send Friend Request Function Part: this request is also currently hard coded ** will be refined once DB set up is completed.
+  Future<void> sendFriendRequest(String username) async {
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:8000/friends/request'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'from_user': 'chris', 'to_user': username}),
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Friend request sent!')));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send request: ${response.statusCode}'),
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profile Section'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Profile Section'), centerTitle: true),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -61,6 +93,10 @@ class _ProfilePageState extends State<ProfilePage> {
               'Friends:',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
+            ElevatedButton(
+              onPressed: _showFriendRequestDialog,
+              child: const Text('Send Request'),
+            ),
             const SizedBox(height: 10),
             if (isLoading)
               const Center(child: CircularProgressIndicator())
@@ -71,16 +107,41 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: ListView.builder(
                   itemCount: friends.length,
                   itemBuilder: (context, index) {
-                    return Card(
-                      child: ListTile(
-                        title: Text(friends[index]),
-                      ),
-                    );
+                    return Card(child: ListTile(title: Text(friends[index])));
                   },
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  // Send Request Button Part: dialog to input username and send friend request
+  void _showFriendRequestDialog() {
+    final TextEditingController _controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Send Friend Request'),
+        content: TextField(
+          controller: _controller,
+          decoration: const InputDecoration(hintText: 'Enter username'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await sendFriendRequest(_controller.text);
+            },
+            child: const Text('Send'),
+          ),
+        ],
       ),
     );
   }
