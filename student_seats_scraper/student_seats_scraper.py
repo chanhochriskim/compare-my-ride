@@ -1,11 +1,18 @@
 import time
+import os
 from bs4 import BeautifulSoup
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from webdriver_manager.chrome import ChromeDriverManager
+#from webdriver_manager.chrome import ChromeDriverManager
+#https://googlechromelabs.github.io/chrome-for-testing/#stable
+#network proxy blocked webdriver-manager -> need to manually download
+script_dir = os.path.dirname(os.path.realpath(__file__))
+driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
+CHROME_DRIVER_PATH = driver_path
+
 
 # this function scrapes studentseats.com for Purdue sports game links
 # output: dictionary {sport: [list of game links]}
@@ -37,8 +44,11 @@ def get_target_list():
     print(f"scrape: {target_url}")
 
     # Setup Selenium WebDriver
-    service = Service(ChromeDriverManager().install())
+    #service = Service(ChromeDriverManager().install())
+    service = Service(executable_path=CHROME_DRIVER_PATH)
+
     driver = webdriver.Chrome(service=service)
+    driver.maximize_window()
 
     # start scraping
     try:
@@ -121,14 +131,55 @@ def get_target_list():
     return scraped_links
     # return for db insertion
 
-#this function receives the output of get_target_list and scrape individual game links
-def scrape():
-    target = get_target_list()
-
-    for sport, links in target.items():
-        print(f"\n=== {sport} ===")
-        for link in links:
-            print(link)
+# this function receives the output of get_target_list and scrape individual game links
+def scrape_game_data(target_dict):
+    # target_dict = get_target_list()
+    # visit each link in the dictionary and scrape data we need
+    if not target_dict:
+        print("Critical error: No target links received from get_target_list.")
+        return
     
-    return target
+    # new browser instance 4 scraping the individual pages
+    print("\nSetting up a new browser")
+
+    #service = Service(ChromeDriverManager().install())
+    service = Service(executable_path=CHROME_DRIVER_PATH)
+
+    driver = webdriver.Chrome(service=service)
+    driver.maximize_window()
+
+    try:
+        # wait 4 dynamic content
+        wait = WebDriverWait(driver, 15)
+        for sport, links in target_dict.items():
+            print(f"\n=== Scraping Games for {sport} ===")
+            if not links:
+                print("No links found for this sport.")
+                continue
+            
+            for link in links:
+                print(f"\nNavigating to: {link}")
+                driver.get(link)
+
+                # wait 4 page load
+                wait.until(EC.presence_of_element_located((By.CLASS_NAME, "game-details")))
+                
+                page_source = driver.page_source
+                soup = BeautifulSoup(page_source, 'html.parser')
+
+                # scrape data here
+
+
+                # Example: Find the game title
+                # title_element = soup.find('h1', class_='game-title') 
+                # if title_element:
+                #    print(f"Game: {title_element.text.strip()}")
+                
+                time.sleep(1) # HACK wait little bit to avoid excessive requests
+
+    except Exception as e:
+        print(f"An error occurred during game page scraping: {e}")
+    finally:
+        print("\nClosing browser for game data scraping.")
+        driver.quit()
     
