@@ -5,14 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
-class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+class FriendSettingsWidget extends StatefulWidget {
+  const FriendSettingsWidget({super.key});
 
   @override
-  State<ProfilePage> createState() => _ProfilePageState();
+  State<FriendSettingsWidget> createState() => _FriendSettingsWidgetState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   List<String> friends = [];
   List<String> pendingRequests = [];
   bool isLoading = true;
@@ -152,19 +152,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile Section'), centerTitle: true),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
+    return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'This is the Profile Section (placeholder)',
-              style: TextStyle(fontSize: 18),
-            ),
-            const SizedBox(height: 20),
-
             // ** friends section **
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -268,9 +258,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
           ],
-        ),
-      ),
-    );
+        );
+
   }
 
   // Friend request dialog

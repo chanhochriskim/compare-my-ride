@@ -2,6 +2,7 @@ import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import "package:boilertickets/settings_slider_box.dart";
+import "package:boilertickets/friend_settings_widget.dart";
 
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
@@ -26,7 +27,7 @@ class _TicketPageState extends State<TicketPage> {
           IconButton(onPressed: () => showSlidingBox(
             context: context,
             box: SlidingBox(
-              body: SettingsSliderBox(),
+              body: Column(children: [SettingsSliderBox(), FriendSettingsWidget()],),
             ),
           ),
             icon: Variables.profilePicture),
