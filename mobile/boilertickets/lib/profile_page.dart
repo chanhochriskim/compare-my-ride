@@ -1,3 +1,6 @@
+// ** DISCLAIMER ** chris, oct 12 2025
+// This is a placeholder Profile Page for demonstration purposes.
+// The page with corresponding actual DB connection will be implemented later with proper user authentication.
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -11,17 +14,18 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   List<String> friends = [];
-  List<String> pendingRequests = []; // NEW: store incoming requests
+  List<String> pendingRequests = [];
   bool isLoading = true;
+  bool isModifying = false; // toggle for modify mode
 
   @override
   void initState() {
     super.initState();
     fetchFriends();
-    fetchPendingRequests(); // NEW: fetch pending requests too
+    fetchPendingRequests();
   }
 
-  // GET request to /friends/chris.
+  // GET request to /friends/chris
   Future<void> fetchFriends() async {
     try {
       final response = await http.get(
@@ -44,7 +48,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // fetch pending friend requests
+  // GET /friends/pending/{username}
   Future<void> fetchPendingRequests() async {
     try {
       final response = await http.get(
@@ -66,7 +70,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Send Friend Request Function
+  // POST /friends/request
   Future<void> sendFriendRequest(String username) async {
     try {
       final response = await http.post(
@@ -93,7 +97,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Respond (accept/deny) to friend request
+  // POST /friends/respond
   Future<void> respondToRequest(String fromUser, bool accepted) async {
     try {
       final response = await http.post(
@@ -111,7 +115,6 @@ class _ProfilePageState extends State<ProfilePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(data['message'] ?? 'Action complete')),
         );
-        // Refresh both lists
         fetchFriends();
         fetchPendingRequests();
       } else {
@@ -119,6 +122,31 @@ class _ProfilePageState extends State<ProfilePage> {
       }
     } catch (e) {
       print('Error responding to request: $e');
+    }
+  }
+
+  // POST /friends/remove --> wonder if this should be DELETE Rest api
+  Future<void> removeFriend(String target) async {
+    try {
+      final response = await http.post(
+        Uri.parse('http://10.0.2.2:8000/friends/remove'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'user': 'chris', 'target': target}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(data['message'])));
+        fetchFriends();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed: ${response.statusCode}')),
+        );
+      }
+    } catch (e) {
+      print('Error removing friend: $e');
     }
   }
 
@@ -136,14 +164,40 @@ class _ProfilePageState extends State<ProfilePage> {
               style: TextStyle(fontSize: 18),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Friends:',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+
+            // ** friends section **
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Friends:',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                Row(
+                  children: [
+                    ElevatedButton(
+                      onPressed: _showFriendRequestDialog,
+                      child: const Text('Send Request'),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          isModifying = !isModifying;
+                        });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isModifying
+                            ? Colors.orange
+                            : Colors.blue,
+                      ),
+                      child: Text(isModifying ? 'Done' : 'Modify'),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            ElevatedButton(
-              onPressed: _showFriendRequestDialog,
-              child: const Text('Send Request'),
-            ),
+
             const SizedBox(height: 10),
             if (isLoading)
               const Center(child: CircularProgressIndicator())
@@ -154,13 +208,28 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: ListView.builder(
                   itemCount: friends.length,
                   itemBuilder: (context, index) {
-                    return Card(child: ListTile(title: Text(friends[index])));
+                    final friend = friends[index];
+                    return Card(
+                      child: ListTile(
+                        title: Text(friend),
+                        trailing: isModifying
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.remove_circle,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () => removeFriend(friend),
+                              )
+                            : null,
+                      ),
+                    );
                   },
                 ),
               ),
+
             const SizedBox(height: 20),
 
-            // Pending Requests
+            // ** pending requests section **
             const Text(
               'Pending Requests:',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -204,7 +273,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // Send Request Button Dialog
+  // Friend request dialog
   void _showFriendRequestDialog() {
     final TextEditingController _controller = TextEditingController();
 

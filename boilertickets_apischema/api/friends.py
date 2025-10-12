@@ -82,8 +82,26 @@ def respond_to_request(data: dict):
         # Add to both users' friend lists
         friendships[from_user].append(to_user)
         friendships[to_user].append(from_user)
-        print(f"✅ {to_user} accepted {from_user}'s request")
+        print(f"{to_user} accepted {from_user}'s request")
         return {"message": f"{to_user} accepted {from_user}'s request!"}
     else:
-        print(f"❌ {to_user} denied {from_user}'s request")
+        print(f"{to_user} denied {from_user}'s request")
         return {"message": f"{to_user} denied {from_user}'s request."}
+
+@router.post("/friends/remove")
+def remove_friend(data: dict):
+    user = data.get("user").lower()
+    target = data.get("target").lower()
+
+    # validate both users exist
+    if user not in users or target not in users:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    # remove from both friend lists if present
+    if target in friendships.get(user, []):
+        friendships[user].remove(target)
+    if user in friendships.get(target, []):
+        friendships[target].remove(user)
+
+    print(f"{user} removed {target} from friends list")
+    return {"message": f"{target} removed successfully from {user}'s friends"}
