@@ -32,7 +32,7 @@ public class EventDBPostgres implements EventDBConn {
     private static final String modify_event_ticket_count = "UPDATE Events SET internalTicketCount ? WHERE _EventID = ?";
 
 
-    private static final String searchStart = "SELECT * FROM Events WHERE ";
+    private static final String searchStart = "SELECT * FROM Events WHERE isPrivate = false AND";
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
     private static final String filterByLocation = "ST_DWithin(location_geography, ST_MakePoint(?, ?)::geography, ?)";
