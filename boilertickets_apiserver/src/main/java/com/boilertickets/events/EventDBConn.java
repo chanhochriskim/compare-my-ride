@@ -8,5 +8,7 @@ import java.util.Optional;
 public interface EventDBConn {
 
     Optional<Event> getEventByID(UUID _EventID);
+    void deleteEventByID(UUID _EventID);
+    void insertEvent(Event event);
 
 }

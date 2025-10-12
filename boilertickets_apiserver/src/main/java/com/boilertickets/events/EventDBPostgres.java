@@ -21,6 +21,8 @@ public class EventDBPostgres implements EventDBConn {
     private static String user = System.getenv("PGUSER");
 
     private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
+    private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
+    private static final String insert_event = "INSERT INTO public.events (_EventID, name, description, dateTime, latitude, longitude, hostId, organizerId, _private, internalTicketCount, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
     private static final String searchStart = "SELECT * FROM Events WHERE ";
     private static final String filterByDateGT = "event_date >= ?";
@@ -157,5 +159,42 @@ public class EventDBPostgres implements EventDBConn {
     public boolean setUserAttending(UUID userId, UUID eventId, boolean attending) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'setUserAttending'");
+    // still need delete, insert, modify
+    
+
+    // having this be void seems like a bad idea
+    @Override
+    public void deleteEventByID(UUID _EventID) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(delete_event_by_id)) {
+
+            pstmt.setObject(1, _EventID);
+            pstmt.executeQuery();
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void insertEvent(Event event) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(insert_event)) {
+
+            pstmt.setObject(1, event.getEventID());
+            pstmt.setString(2, event.getName());
+            pstmt.setString(3, event.getDescription());
+            pstmt.setObject(4, event.getDateTime());
+            pstmt.setDouble(5, event.getEventLatitude());
+            pstmt.setDouble(5, event.getEventLongitude());
+            pstmt.setObject(6, event.getHostID());
+            pstmt.setObject(7, event.getOrganizerId());
+            pstmt.setObject(8, event.getEventType());
+            pstmt.setInt(10, event.getInternalTicketCount());
+            pstmt.setString(11, event.getExternalOfferings());
+            pstmt.setString(12, event.getExternalOfferings());
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 }
