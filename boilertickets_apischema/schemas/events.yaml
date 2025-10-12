@@ -134,10 +134,6 @@ paths:
       summary: List/search events via query params
       parameters:
         - in: query
-          name: q
-          schema:
-            type: string
-        - in: query
           name: lat
           schema:
             type: number
