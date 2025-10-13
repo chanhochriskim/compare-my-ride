@@ -102,11 +102,7 @@ class BoilerticketsApiApplicationTests {
         eventDB.deleteEvent(ownerId, event.getEventId());
 
 
-<<<<<<< HEAD
-        Event retrievedEvent = eventDB.getEventById(event.getEventId()).orElse(null);
-=======
         Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
->>>>>>> 230b19d6fd0c83c3e499d9bc5585d0dc16527016
         assertNull(retrievedEvent);
     }
 
