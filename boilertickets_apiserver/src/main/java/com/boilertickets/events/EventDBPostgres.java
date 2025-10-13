@@ -146,8 +146,13 @@ public class EventDBPostgres implements EventDBConn {
     }
 
     public Optional<Event> createEvent(UUID ownerId, Event toCreate) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'createEvent'");
+        try {
+            insertEvent((Event) toCreate.hostId(ownerId).organizerId(ownerId));
+            return Optional.of(toCreate);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Optional.<Event>empty();
+        }
     }
 
     public boolean setUserAttending(UUID userId, UUID eventId, boolean attending) {
@@ -194,7 +199,8 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
 
             pstmt.setObject(1, dateTime);
             pstmt.setObject(2, _EventUUID);
@@ -207,7 +213,8 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyEventLocation(UUID _EventUUID, Location location) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
 
             pstmt.setObject(1, location);
             pstmt.setObject(2, _EventUUID);
@@ -246,7 +253,8 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyTicketCount(UUID _EventUUID, int count) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
 
             pstmt.setInt(1, count);
             pstmt.setObject(2, _EventUUID);
