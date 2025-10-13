@@ -1,70 +1,60 @@
 package com.boilertickets.events;
 
-import java.lang.StackWalker.Option;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
+import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
-import com.boilertickets.model.UserAuthDetail;
 
 @Repository
-public class EventDB extends EventDBPostgres {
-    public static Optional<EventDB> getConnection() {
-        return Optional.of(new EventDB());
+public abstract class EventDB {
+
+    /**
+     * No default implementation is provided here. Callers should obtain a
+     * concrete EventDB implementation from their DI container or construct one.
+     */
+    public static Optional<EventDB> getInstance() {
+        return Optional.empty();
     }
 
-    public Optional<Boolean> usersAreFriends(UUID userId, UUID friendId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'userIsFriendsWith'");
-    }
+    public abstract Optional<Boolean> usersAreFriends(UUID userId, UUID friendId);
 
-    public Optional<List<Event>> getEventsUserisAttending(UUID friendId) {
-        // public events + private events where user is invited
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getPublicEventsUserisAttending'");
-    }
-    public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getPublicEventsUserisAttending'");
-    }
+    public abstract Optional<List<Event>> getEventsUserisAttending(UUID friendId);
 
-    public Optional<List<Event>> getVisibleEventsHostedByFriends(UUID userId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getEventsHostedByFriends'");
-    }
+    public abstract Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId);
 
-    // TODO: implement data-store interaction methods below
-    public boolean deleteEvent(UUID ownerId, UUID eventId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'deleteEvent'");
-    }
+    public abstract Optional<List<Event>> getVisibleEventsHostedByFriends(UUID userId);
 
-    public Optional<Event> getEventById(UUID eventId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getEventById'");
-    }
+    // Data-store interaction methods (left abstract as TODOs)
+    public abstract boolean deleteEvent(UUID ownerId, UUID eventId);
 
-    public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'updateEvent'");
-    }
+    public abstract boolean updateEvent(UUID ownerId, UUID eventId, Event updated);
 
-    public Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
-            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'searchEvents'");
-    }
+    public abstract Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
+            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate);
 
-    public Optional<Event> createEvent(UUID ownerId, Event toCreate) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'createEvent'");
-    }
+    public abstract Optional<Event> createEvent(UUID ownerId, Event toCreate);
 
-    public boolean setUserAttending(UUID userId, UUID eventId, boolean attending) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'setUserAttending'");
-    }
+    public abstract boolean setUserAttending(UUID userId, UUID eventId, boolean attending);
+
+    public abstract Optional<Event> getEventByID(UUID _EventID);
+
+    public abstract void deleteEventByID(UUID _EventID);
+
+    public abstract void insertEvent(Event event);
+
+    public abstract void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime);
+
+    public abstract void modifyEventLocation(UUID _EventUUID, Location location);
+
+    public abstract void modifyEventName(UUID _EventUUID, String name);
+
+    public abstract void modifyDescription(UUID _EventUUID, String desc);
+
+    public abstract void modifyTicketCount(UUID _EventUUID, int count);
+
 }
