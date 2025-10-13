@@ -22,6 +22,9 @@ class EventPage extends StatefulWidget {
 class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
   // State to track which filter is currently selected in the Drawer
   EventFilter _currentFilter = EventFilter.allEvents; 
+  
+  // NEW STATE: Set to track events the user is interested in
+  final Set<EventData> _interestedEvents = <EventData>{}; 
 
   // --- MEANINGLESS PLACEHOLDER DATA ---
   final List<EventData> myEvents = [
@@ -72,6 +75,17 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
 
   late final List<EventData> allEvents = [...myEvents, ...friendEvents];
 
+  // NEW FUNCTION: Toggle interest status
+  void _toggleInterested(EventData event) {
+    setState(() {
+      if (_interestedEvents.contains(event)) {
+        _interestedEvents.remove(event);
+      } else {
+        _interestedEvents.add(event);
+      }
+    });
+  }
+
   // Helper function to get the list filtered by the Drawer selection
   List<EventData> _getFilteredEvents() {
     switch (_currentFilter) {
@@ -84,11 +98,9 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
     }
   }
 
-  // Renamed to reflect the new tab name "Attending"
   List<EventData> _getAttendingEvents() {
     final filteredList = _getFilteredEvents();
     // For the dummy data, we'll continue to return all items except the first one 
-    // in the currently selected filter list to simulate a subset.
     return filteredList.length > 1 ? filteredList.sublist(1) : [];
   }
   
@@ -105,12 +117,8 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
   }
 
   void _showEventDetails(EventData event) {
-    // Check if the event is hosted by the current user 
     final bool isMyHostedEvent = event["isHosted"] as bool? ?? false;
-    // Check if the event has an attendee list 
     final bool hasAttendeeList = event.containsKey("attendees"); 
-    
-    // Ticket button is hidden for My Events and Friend Events
     final bool shouldShowTicketButton = false; 
 
     showModalBottomSheet(
@@ -157,7 +165,6 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                     const SizedBox(height: 10),
                     Text("Hosted by: ${event["createdBy"] as String? ?? "Anonymous"}"),
                     
-                    // --- ATTENDEE LIST FOR MY EVENTS AND FRIEND EVENTS ---
                     if (hasAttendeeList)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,9 +291,11 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
     );
   }
 
+  // MODIFIED WIDGET: Added Star IconButton
   Widget buildEventCard(EventData event) {
     final bool isPlaceholder = event["placeholder"] as bool? ?? false;
-    final bool isFriendEvent = event.containsKey("attendees") && (event["isHosted"] == false);
+    // Check if the event is currently in the interested list
+    final bool isInterested = _interestedEvents.contains(event); 
 
     return InkWell(
       onTap: () => _showEventDetails(event),
@@ -297,11 +306,29 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                event["title"] as String? ?? "Event Title Missing",
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              // Event Title and Star Icon Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      event["title"] as String? ?? "Event Title Missing",
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      isInterested ? Icons.star : Icons.star_border,
+                      color: isInterested ? Colors.yellow.shade700 : Colors.grey,
+                    ),
+                    onPressed: () => _toggleInterested(event),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
+              
+              // Date and Location Row
               Row(
                 children: [
                   const Icon(Icons.calendar_today, size: 16),
@@ -314,12 +341,14 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                 ],
               ),
               const SizedBox(height: 8),
+              
+              // Description
               Text(isPlaceholder
                   ? "${event["description"] as String? ?? "No details."} (Friend suggested)"
                   : event["description"] as String? ?? "A brief activity description."),
               const SizedBox(height: 8),
               
-              // Display attendee count for all social/hosted events
+              // Attendance/Tickets Info
               if (event.containsKey("attendees"))
                 Text("Attending: ${(event["attendees"] as List<String>?)?.length ?? 0} people")
               else
@@ -383,6 +412,9 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
 
   // Widget to display the actual list of events based on the filter
   Widget _buildEventList(List<EventData> events) {
+    if (events.isEmpty) {
+      return const Center(child: Text("No events found."));
+    }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: events.length,
@@ -396,30 +428,28 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
   // --- BUILD METHOD ---
   @override
   Widget build(BuildContext context) {
-    // Note: The length is still 2 (All Events + Attending)
+    // UPDATED: Tab length is now 3 (All Events, Attending, Interested)
     return DefaultTabController(
-      length: 2, 
+      length: 3, 
       child: Scaffold(
-        // Set drawer to endDrawer to allow the automatic back button to appear
         endDrawer: _buildDrawer(), 
         appBar: AppBar(
-          // The back arrow will now automatically appear here because it's not the root route
           title: Text(_getAppBarTitle()), 
           bottom: const TabBar(
             tabs: [
               Tab(text: "All Events"),
-              // Updated tab title
               Tab(text: "Attending"), 
+              // NEW TAB
+              Tab(text: "Interested"),
             ],
           ),
-          // Add an explicit action to open the endDrawer (the menu icon)
           actions: <Widget>[
             Builder(
               builder: (context) {
                 return IconButton(
                   icon: const Icon(Icons.menu), 
                   onPressed: () {
-                    Scaffold.of(context).openEndDrawer(); // Opens the side menu
+                    Scaffold.of(context).openEndDrawer(); 
                   },
                 );
               },
@@ -431,14 +461,17 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
           child: const Icon(Icons.add),
           tooltip: "Create a new event",
         ),
-        // TabBarView content: Two separate lists
+        // UPDATED: TabBarView now has 3 children
         body: TabBarView(
           children: [
             // Tab 1: All Events (filtered by Drawer selection)
             _buildEventList(_getFilteredEvents()),
 
-            // Tab 2: Attending Events (filtered by Drawer selection, then sorted/subset)
+            // Tab 2: Attending Events 
             _buildEventList(_getAttendingEvents()),
+            
+            // Tab 3: Interested Events (using the new Set)
+            _buildEventList(_interestedEvents.toList()),
           ],
         ),
       ),
