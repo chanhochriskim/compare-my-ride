@@ -5,7 +5,7 @@ import "dart:developer" as developer;
 import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:boilertickets/profile_page.dart';
-
+import 'package:boilertickets/event_page.dart';
 import "dart:async";
 
 class LoginPage extends StatefulWidget {
@@ -116,6 +116,17 @@ class _LoginPageState extends State<LoginPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => ProfilePage()),
+                );
+              },
+              bgColor: UIVariables.secondaryButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+            BoilerTicketsButton(
+              text: "Go to Events",
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => EventPage()),
                 );
               },
               bgColor: UIVariables.secondaryButtonColor,
