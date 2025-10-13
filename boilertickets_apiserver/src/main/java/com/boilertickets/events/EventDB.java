@@ -11,7 +11,7 @@ import com.boilertickets.model.Event;
 import com.boilertickets.model.UserAuthDetail;
 
 @Repository
-public class EventDB {
+public class EventDB extends EventDBPostgres {
     public static Optional<EventDB> getConnection() {
         return Optional.of(new EventDB());
     }
