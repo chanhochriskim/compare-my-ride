@@ -6,6 +6,7 @@ import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:boilertickets/ticket_page.dart';
+import 'package:boilertickets/event_page.dart';
 
 import "dart:async";
 
@@ -118,6 +119,17 @@ class _LoginPageState extends State<LoginPage> {
               text: "Register",
               onPressed: () => signup(context),
               bgColor: UIVariables.buttonAccentColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+            BoilerTicketsButton(
+              text: "Go to Events",
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => EventPage()),
+                );
+              },
+              bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
           ],
