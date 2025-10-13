@@ -45,11 +45,10 @@ public class EventDBPostgres implements EventDBConn {
         return DriverManager.getConnection(dbUrl, user, password);
     }
 
-    @Override
-    public Optional<Event> getEventByID(UUID _EventID) {
+    public Optional<Event> getEventByID(UUID eventId) {
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_from_id)) {
 
-            pstmt.setObject(1, _EventID);
+            pstmt.setObject(1, eventId);
             ResultSet results = pstmt.executeQuery();
 
             if (results.next()) {
@@ -88,10 +87,10 @@ public class EventDBPostgres implements EventDBConn {
         throw new UnsupportedOperationException("Unimplemented method 'deleteEvent'");
     }
 
-    public Optional<Event> getEventById(UUID eventId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getEventById'");
-    }
+//    public Optional<Event> getEventById(UUID eventId) {
+//        // TODO Auto-generated method stub
+//        throw new UnsupportedOperationException("Unimplemented method 'getEventById'");
+//    }
 
     public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
         // TODO Auto-generated method stub
@@ -233,7 +232,7 @@ public class EventDBPostgres implements EventDBConn {
 
     @Override
     public void modifyDescription(UUID _EventUUID, String desc) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_name)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
 
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);

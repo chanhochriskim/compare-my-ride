@@ -58,7 +58,7 @@ public class Event extends EventDTO {
     }
 
     public Event(ResultSet rs) throws SQLException {
-        new Event(
+        this(
                 (UUID) rs.getObject("_EventID"),
                 rs.getString("name"),
                 rs.getString("description"),
