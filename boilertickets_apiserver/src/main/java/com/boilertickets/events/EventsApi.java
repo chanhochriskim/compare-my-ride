@@ -41,7 +41,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             u = opUser.get();
         }
         ResponseEntity<List<EventDTO>> response = null;
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isPresent()) {
             EventDB conn = opDb.get();
             Optional<Boolean> opIsFriend = conn.usersAreFriends(u.getUserId(), friendId);
@@ -77,7 +77,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         } else {
             u = opUser.get();
         }
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isPresent()) {
             EventDB conn = opDb.get();
             Optional<List<Event>> opEvents = conn.getVisibleEventsFriendsAreAttending(u.getUserId());
@@ -105,7 +105,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         } else {
             u = opUser.get();
         }
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isPresent()) {
             EventDB conn = opDb.get();
             Optional<List<Event>> opEvents = conn.getVisibleEventsHostedByFriends(u.getUserId());
@@ -132,7 +132,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
         UserAuthDetail u = opUser.get();
 
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
@@ -157,14 +157,14 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.status(501).build();
         }
 
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
         EventDB conn = opDb.get();
 
-        Optional<Event> opEvent = conn.getEventById(eventId);
+        Optional<Event> opEvent = conn.getEventByID(eventId);
         if (opEvent.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -189,7 +189,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.badRequest().build();
         }
 
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
@@ -208,7 +208,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
             @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate) {
         // search for events
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
@@ -240,7 +240,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.badRequest().build();
         }
 
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
@@ -263,7 +263,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
         UserAuthDetail u = opUser.get();
 
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
@@ -287,7 +287,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
         UserAuthDetail u = opUser.get();
 
-        Optional<EventDB> opDb = EventDB.getConnection();
+        Optional<EventDB> opDb = EventDB.getInstance();
         if (opDb.isEmpty()) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();

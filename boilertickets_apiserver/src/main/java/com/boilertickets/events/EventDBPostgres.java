@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.lang.StackWalker.Option;
 import java.net.ConnectException;
 import java.sql.Connection;
 import java.util.List;
@@ -16,7 +17,7 @@ import org.slf4j.Logger;
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
-public class EventDBPostgres implements EventDBConn {
+public class EventDBPostgres extends EventDB {
 
     Logger l = org.slf4j.LoggerFactory.getLogger(EventDBPostgres.class);
     private static String url = "jdbc:postgresql://localhost:5432";
@@ -40,7 +41,16 @@ public class EventDBPostgres implements EventDBConn {
     private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
 
-    private Connection getConnection() throws SQLException {
+    private static EventDBPostgres instance = null;
+
+    public static Optional<EventDB> getInstance() {
+        if (instance == null) {
+            instance = new EventDBPostgres();
+        }
+        return Optional.of(instance);
+    }
+
+    private static Connection getConnection() throws SQLException {
         String dbUrl = url + "/" + database;
         return DriverManager.getConnection(dbUrl, user, password);
     }
@@ -86,11 +96,6 @@ public class EventDBPostgres implements EventDBConn {
     public boolean deleteEvent(UUID ownerId, UUID eventId) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'deleteEvent'");
-    }
-
-    public Optional<Event> getEventById(UUID eventId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getEventById'");
     }
 
     public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
@@ -264,4 +269,6 @@ public class EventDBPostgres implements EventDBConn {
             e.printStackTrace();
         }
     }
+
+
 }
