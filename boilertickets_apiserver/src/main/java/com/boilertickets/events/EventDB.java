@@ -59,4 +59,9 @@ public abstract class EventDB {
 
     public abstract void modifyTicketCount(UUID _EventUUID, int count);
 
+    public abstract String getEventLink(UUID _EventID);
+
+    public abstract void inviteUser(UUID user, UUID event);
+
+    public abstract void markUserAsAttending(UUID user, UUID event);
 }

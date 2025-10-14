@@ -41,8 +41,13 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
 
-    private static final String GET_EVENTS_FRIENDS_ARE_ATTENDING = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
-    private static final String GET_EVENTS_FRIENDS_ARE_INTERESTED_IN = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
+    private static final String get_events_friends_attending = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
+    private static final String get_events_friends_interested = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
+    private static final String get_events_usr_attending = "SELECT e.* FROM Events e JOIN will_attend_events wae ON e._EventID = wae._EventID WHERE wae._UserID = ? AND (e._private = false OR (e._private = true AND e._EventID IN (SELECT _EventID FROM interested_in_event WHERE _UserID = ?)))";
+
+    private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
+    private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
+   private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
 
     private static EventDBPostgres instance = null;
 
@@ -78,17 +83,31 @@ public class EventDBPostgres extends EventDB {
         throw new UnsupportedOperationException("Unimplemented method 'userIsFriendsWith'");
     }
 
-    public Optional<List<Event>> getEventsUserisAttending(UUID friendId) {
-        // public events + private events where user is invited
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getPublicEventsUserisAttending'");
+    public Optional<List<Event>> getEventsUserisAttending(UUID userId) {
+        List<Event> events = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
+
+            pstmt.setObject(1, userId);
+            pstmt.setObject(2, userId);
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                events.add(new Event(results));
+            }
+            return Optional.of(events);
+
+        } catch (SQLException e) {
+            l.error("Error fetching events for user {}", userId, e);
+            return Optional.empty();
+        }
     }
 
     @Override
     public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(GET_EVENTS_FRIENDS_ARE_ATTENDING)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -109,7 +128,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(GET_EVENTS_FRIENDS_ARE_INTERESTED_IN)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -314,5 +333,53 @@ public class EventDBPostgres extends EventDB {
         }
     }
 
+    @Override
+    public String getEventLink(UUID _EventID) {
+        String eventLink = "/invite" + _EventID.toString();
 
+        return eventLink;
+    }
+
+ 
+    // this is the method to mark user as invited to a private event
+    @Override
+    public void inviteUser(UUID user, UUID event) {
+        try (Connection conn = getConnection()) {
+            OffsetDateTime eventDate = null;
+            try (PreparedStatement pstmt1 = conn.prepareStatement(get_event_date)) {
+                pstmt1.setObject(1, event);
+                ResultSet rs = pstmt1.executeQuery();
+                if (rs.next()) {
+                    eventDate = rs.getObject("event_date", OffsetDateTime.class);
+                } else { // we didn't get a date - bad (event dne)
+                    throw new Error("Event does not exist");
+                }
+            }
+
+            OffsetDateTime expiresAt = eventDate.plusDays(1);
+
+            try (PreparedStatement pstmt2 = conn.prepareStatement(insert_interest)) {
+                pstmt2.setObject(1, user);
+                pstmt2.setObject(2, event);
+                pstmt2.setObject(3, expiresAt);
+                pstmt2.executeUpdate();
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();        }
+    }
+
+    @Override
+    public void markUserAsAttending(UUID user, UUID event) {
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(insert_attendance)) {
+
+            pstmt.setObject(1, UUID.randomUUID());
+            pstmt.setObject(2, user);
+            pstmt.setObject(3, event);
+
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
 }
