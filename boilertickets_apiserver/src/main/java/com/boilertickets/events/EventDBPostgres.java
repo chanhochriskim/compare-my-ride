@@ -41,8 +41,8 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
 
-    private static final String GET_EVENTS_FRIENDS_ARE_ATTENDING = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND e.event_id NOT IN (SELECT event_id FROM will_attend_events WHERE user_id = ?)";
-    private static final String GET_EVENTS_FRIENDS_ARE_INTERESTED_IN = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND e.event_id NOT IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)";
+    private static final String GET_EVENTS_FRIENDS_ARE_ATTENDING = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
+    private static final String GET_EVENTS_FRIENDS_ARE_INTERESTED_IN = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
 
     private static EventDBPostgres instance = null;
 
