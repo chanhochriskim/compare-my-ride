@@ -4,7 +4,9 @@ import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
 import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
-import 'package:boilertickets/profile_page.dart';
+import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:boilertickets/ticket_page.dart';
+import 'package:boilertickets/event_page.dart';
 
 import "dart:async";
 
@@ -25,6 +27,10 @@ void changePassword() {
 
 Future<void> login(BuildContext context, String email, String password) async {
   developer.log("Login");
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (context) => const TicketPage()),
+  );
 
   final api = DefaultApi();
   final response = await api.loginPost(
@@ -48,6 +54,11 @@ void signinWithGoogle() {
 class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
+    AwesomeNotifications().isNotificationAllowed().then((isAllowed) {
+    if (!isAllowed) {
+      AwesomeNotifications().requestPermissionToSendNotifications();
+    }
+    });
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     return Scaffold(
@@ -111,11 +122,11 @@ class _LoginPageState extends State<LoginPage> {
               textColor: UIVariables.buttonTextColor,
             ),
             BoilerTicketsButton(
-              text: "Go to Profile",
+              text: "Go to Events",
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => ProfilePage()),
+                  MaterialPageRoute(builder: (context) => EventPage()),
                 );
               },
               bgColor: UIVariables.secondaryButtonColor,

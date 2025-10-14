@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:boilertickets/login_page.dart';
 import 'package:boilertickets/ticket_page.dart';
+import 'package:awesome_notifications/awesome_notifications.dart';
 
 void main() {
   runApp(const MyApp());
+  AwesomeNotifications().initialize(
+    null,
+    [
+      NotificationChannel(channelKey: 'basic_channel', channelName: 'Basic Channel', channelDescription: 'This channel is used for basic notifications.', importance: NotificationImportance.Max, enableLights: true, enableVibration: true, defaultColor: Color(0xFF2196F3), ledColor: Color(0xFFFF0000)),
+    ],
+  );
 }
 
 class MyApp extends StatelessWidget {

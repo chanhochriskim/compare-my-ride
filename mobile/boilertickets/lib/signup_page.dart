@@ -4,6 +4,7 @@ import "package:boilertickets/ui_variables.dart";
 import "dart:developer" as developer;
 import "package:boilertickets/api.dart";
 import "dart:async";
+import 'package:awesome_notifications/awesome_notifications.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -38,6 +39,14 @@ class _SignupPageState extends State<SignupPage> {
   Future<void> signup() async {
     developer.log("Sign up");
     if (firstNameController.text.isEmpty || lastNameController.text.isEmpty || emailController.text.isEmpty || loginController.text.isEmpty || passwordController.text.isEmpty) {
+      AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          channelKey: 'basic_channel',
+          id: 1,
+          title: "Missing fields",
+          body: "No fields can be empty",
+        ),
+      );
       developer.log("Missing fields");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
