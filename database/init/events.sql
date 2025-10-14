@@ -36,7 +36,7 @@ Create table will_attend_events (
 -- this table is where we store who is able to attend private events
 -- aka if a user is allowed to attend a private event, they will be shown
 -- as interested in this table
-Create table interested_in_events (
+Create table interested_in_event (
     user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     event_id UUID REFERENCES events(event_id) ON DELETE CASCADE,
     rsvp_status TEXT DEFAULT 'interested',

@@ -41,6 +41,9 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
 
+    private static final String GET_EVENTS_FRIENDS_ARE_ATTENDING = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND e.event_id NOT IN (SELECT event_id FROM will_attend_events WHERE user_id = ?)";
+    private static final String GET_EVENTS_FRIENDS_ARE_INTERESTED_IN = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND e.event_id NOT IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)";
+
     private static EventDBPostgres instance = null;
 
     public static Optional<EventDB> getInstance() {
@@ -81,9 +84,46 @@ public class EventDBPostgres extends EventDB {
         throw new UnsupportedOperationException("Unimplemented method 'getPublicEventsUserisAttending'");
     }
 
+    @Override
     public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getPublicEventsUserisAttending'");
+        List<Event> events = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(GET_EVENTS_FRIENDS_ARE_ATTENDING)) {
+
+            pstmt.setObject(1, userId);
+            pstmt.setObject(2, userId);
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                events.add(new Event(results));
+            }
+            return Optional.of(events);
+
+        } catch (SQLException e) {
+            l.error("Error fetching events for friends of user {}", userId, e);
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId) {
+        List<Event> events = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(GET_EVENTS_FRIENDS_ARE_INTERESTED_IN)) {
+
+            pstmt.setObject(1, userId);
+            pstmt.setObject(2, userId);
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                events.add(new Event(results));
+            }
+            return Optional.of(events);
+
+        } catch (SQLException e) {
+            l.error("Error fetching events friends are interested in for user {}", userId, e);
+            return Optional.empty();
+        }
     }
 
     public Optional<List<Event>> getVisibleEventsHostedByFriends(UUID userId) {

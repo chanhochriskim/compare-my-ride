@@ -29,6 +29,8 @@ public abstract class EventDB {
 
     public abstract Optional<List<Event>> getVisibleEventsHostedByFriends(UUID userId);
 
+    public abstract Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId);
+
     // Data-store interaction methods (left abstract as TODOs)
     public abstract boolean deleteEvent(UUID ownerId, UUID eventId);
 
