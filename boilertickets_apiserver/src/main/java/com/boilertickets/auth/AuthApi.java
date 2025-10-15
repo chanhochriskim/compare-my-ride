@@ -35,7 +35,6 @@ public class AuthApi implements LoginApi, RegisterApi {
     private final JwtService jwtService;
 
     public AuthApi(
-            AuthenticationManager authenticationManager,
             AuthService authService,
             JwtService jwtService
     ) {

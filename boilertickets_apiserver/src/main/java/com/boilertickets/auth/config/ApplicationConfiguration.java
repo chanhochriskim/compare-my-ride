@@ -15,7 +15,6 @@ import com.boilertickets.auth.services.AuthDBConn;
 import com.boilertickets.auth.services.AuthDBPostgres;
 
 @Configuration
-@Profile(value = { "development", "production" })
 public class ApplicationConfiguration {
     private final AuthDBConn userRepository;
 
