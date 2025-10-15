@@ -25,7 +25,7 @@ class DefaultApi {
   /// * [AuthRequest] authRequest (required):
   Future<Response> loginPostWithHttpInfo(AuthRequest authRequest,) async {
     // ignore: prefer_const_declarations
-    final path = r'/login';
+    final path = r'/auth/login';
 
     // ignore: prefer_final_locals
     Object? postBody = authRequest;
@@ -121,7 +121,7 @@ class DefaultApi {
   /// * [UserCreate] userCreate (required):
   Future<Response> registerPostWithHttpInfo(UserCreate userCreate,) async {
     // ignore: prefer_const_declarations
-    final path = r'/register';
+    final path = r'/auth/register';
 
     // ignore: prefer_final_locals
     Object? postBody = userCreate;
