@@ -24,28 +24,77 @@ class _TicketPageState extends State<TicketPage> {
 
   // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
+
+  // user location (***fixed for now – West Lafayette***)
+  final double userLat = 40.4240;
+  final double userLon = -86.9290;
+
+  // radius filter (default 5000m = 5km)
+  double radiusMeters = 5000;
+
   bool isLoading = true;
 
-  Future<void> fetchEvents({String? startDate, String? endDate}) async {
+  Future<void> fetchEvents({
+    String? startDate,
+    String? endDate,
+    double? lat,
+    double? lon,
+    double? radius,
+  }) async {
     try {
-      String url =
-          'http://10.0.2.2:8000/events'; // base url (*** hard coded ***)
+      // Base URL *** hard coded ***
+      String url = 'http://10.0.2.2:8000/events';
 
-      // if date filters exist, append as query params
+      // Query parameters
+      List<String> params = [];
+
       if (startDate != null && endDate != null) {
-        url += '?startDate=$startDate&endDate=$endDate';
+        params.add('startDate=$startDate');
+        params.add('endDate=$endDate');
       }
+
+      // Always include user location and radius
+      params.add('lat=${lat ?? userLat}');
+      params.add('lon=${lon ?? userLon}');
+      params.add('radiusMeters=${(radius ?? radiusMeters).toInt()}');
+
+      // Combine parameters
+      if (params.isNotEmpty) {
+        url += '?${params.join('&')}';
+      }
+
+      print("Fetching: $url");
+
       final response = await http.get(Uri.parse(url));
+
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final List<dynamic> fetched = data['events'];
 
+        // adds new 'distance' key to each event in the frontend list.
         setState(() {
           events = fetched.map<Map<String, String>>((e) {
             final dateTime = DateTime.parse(e['date']);
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
-            return {"name": e['name'].toString(), "date": formattedDate};
+
+            // convert distanceMeters → readable text
+            double? distanceMeters = e['distanceMeters']?.toDouble();
+            String distanceDisplay;
+            if (distanceMeters == null) {
+              distanceDisplay = "N/A";
+            } else if (distanceMeters < 1000) {
+              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            } else {
+              distanceDisplay =
+                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+            }
+
+            return {
+              "name": e['name'].toString(),
+              "date": formattedDate,
+              "distance": distanceDisplay,
+            };
           }).toList();
           isLoading = false;
         });
@@ -114,9 +163,19 @@ class _TicketPageState extends State<TicketPage> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      subtitle: Text(
-                        event["date"]!,
-                        style: const TextStyle(color: Colors.grey),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event["date"]!,
+                            style: const TextStyle(color: Colors.grey),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            "> ${event["distance"]} away",
+                            style: const TextStyle(color: Colors.blueGrey),
+                          ),
+                        ],
                       ),
                       leading: const Icon(
                         Icons.event,
@@ -134,41 +193,69 @@ class _TicketPageState extends State<TicketPage> {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        String? selectedOption;
-
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          title: const Text('Filter Events'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: const Text('By Date Range'),
-                leading: const Icon(Icons.date_range),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showDateRangePicker(context);
-                },
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
               ),
-              ListTile(
-                title: const Text('Alphabetical Order'),
-                leading: const Icon(Icons.sort_by_alpha),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showAlphabeticalOptions(context);
-                },
+              title: const Text('Filter Events'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    title: const Text('By Date Range'),
+                    leading: const Icon(Icons.date_range),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showDateRangePicker(context);
+                    },
+                  ),
+                  ListTile(
+                    title: const Text('Alphabetical Order'),
+                    leading: const Icon(Icons.sort_by_alpha),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showAlphabeticalOptions(context);
+                    },
+                  ),
+                  const Divider(),
+                  const Text(
+                    "Filter by Radius",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Slider(
+                    value: radiusMeters,
+                    min: 1000,
+                    max: 200000,
+                    divisions: 199,
+                    label:
+                        '${(radiusMeters / 1000).toStringAsFixed(1)} km radius',
+                    onChanged: (value) {
+                      setStateDialog(() {
+                        radiusMeters = value;
+                      });
+                    },
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      Navigator.pop(context);
+                      setState(() => isLoading = true);
+                      await fetchEvents(radius: radiusMeters);
+                    },
+                    child: const Text("Apply Radius Filter"),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
   }
 
   // placeholder for date range picker *** will be refined ***
-  // user picks a data range. convert to ISO string format. call fetchevent. setstate() triggers a rebuild. 
+  // user picks a data range. convert to ISO string format. call fetchevent. setstate() triggers a rebuild.
   void _showDateRangePicker(BuildContext context) async {
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
@@ -176,62 +263,67 @@ class _TicketPageState extends State<TicketPage> {
       lastDate: DateTime(2026, 12),
     );
 
-      if (picked != null) {
-        // convert to ISO-8601 strings
-        final String startIso = picked.start.toIso8601String();
-        final String endIso = picked.end.toIso8601String();
+    if (picked != null) {
+      // convert to ISO-8601 strings
+      final String startIso = picked.start.toIso8601String();
+      final String endIso = picked.end.toIso8601String();
 
-        // re-fetch data from backend with date range applied
-        setState(() {
-          isLoading = true;
-        });
-        await fetchEvents(startDate: startIso, endDate: endIso);
-      }
+      // re-fetch data from backend with date range applied
+      setState(() {
+        isLoading = true;
+      });
+      await fetchEvents(startDate: startIso, endDate: endIso);
+    }
   }
 
   // placeholder for alphabetical options *** will be refined ***
   // sorting is instant (does not need API call) --> setState() to trigger rebuild
   void _showAlphabeticalOptions(BuildContext context) {
-  showDialog(
-    context: context,
-    builder: (BuildContext context) {
-      return SimpleDialog(
-        title: const Text('Sort Alphabetically'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () {
-              Navigator.pop(context);
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return SimpleDialog(
+          title: const Text('Sort Alphabetically'),
+          children: [
+            SimpleDialogOption(
+              onPressed: () {
+                Navigator.pop(context);
 
-              setState(() {
-                events.sort((a, b) =>
-                    a["name"]!.toLowerCase().compareTo(b["name"]!.toLowerCase()));
-              });
+                setState(() {
+                  events.sort(
+                    (a, b) => a["name"]!.toLowerCase().compareTo(
+                      b["name"]!.toLowerCase(),
+                    ),
+                  );
+                });
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Sorted: A → Z')),
-              );
-            },
-            child: const Text('A → Z'),
-          ),
-          SimpleDialogOption(
-            onPressed: () {
-              Navigator.pop(context);
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Sorted: A → Z')));
+              },
+              child: const Text('A → Z'),
+            ),
+            SimpleDialogOption(
+              onPressed: () {
+                Navigator.pop(context);
 
-              setState(() {
-                events.sort((a, b) =>
-                    b["name"]!.toLowerCase().compareTo(a["name"]!.toLowerCase()));
-              });
+                setState(() {
+                  events.sort(
+                    (a, b) => b["name"]!.toLowerCase().compareTo(
+                      a["name"]!.toLowerCase(),
+                    ),
+                  );
+                });
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Sorted: Z → A')),
-              );
-            },
-            child: const Text('Z → A'),
-          ),
-        ],
-      );
-    },
-  );
-}
-
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Sorted: Z → A')));
+              },
+              child: const Text('Z → A'),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
