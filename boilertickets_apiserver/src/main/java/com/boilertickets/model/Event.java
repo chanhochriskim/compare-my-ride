@@ -74,10 +74,10 @@ public class Event extends EventDTO {
                                                                                                   // deserialization
                 new ArrayList<ExternalTicketOffering>(
                         Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))) // TODO: implement json
-                                                                                                                                                                                                   // deserialization
-                    );
+                                                                                                 // deserialization
+        );
     }
-                                                                                                 
+
     public String getName() {
         return super.getName();
     }
@@ -105,6 +105,7 @@ public class Event extends EventDTO {
     public UUID getEventID() {
         return super.getEventId();
     }
+
     public EventType getEventType() {
         return super.getPrivate() ? EventType.PRIVATE : EventType.PUBLIC;
     }
@@ -128,6 +129,7 @@ public class Event extends EventDTO {
     public double getEventLongitude() {
         return super.getLocation().getLongitude();
     }
+
     public UUID getHostID() {
         return super.getHostId();
     }

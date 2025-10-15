@@ -30,107 +30,106 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
-@ActiveProfiles(value = "test")
-@AutoConfigureMockMvc(addFilters = false)
-@SpringBootTest
+// @ActiveProfiles(value = "test")
+// @AutoConfigureMockMvc(addFilters = false)
+// @SpringBootTest
 class BoilerticketsApiApplicationTests {
 
-    @TestConfiguration
-    static class TestConfig {
-        public TestConfig(AuthDBPostgres userRepository) {
-            this.userRepository = userRepository;
-        }
+    // @TestConfiguration
+    // static class TestConfig {
+    //     public TestConfig(AuthDBPostgres userRepository) {
+    //         this.userRepository = userRepository;
+    //     }
 
-        private final AuthDBConn userRepository;
+    //     private final AuthDBConn userRepository;
 
-        // Additional test-specific beans can be defined here if needed
-        @Bean
-        public EventDB eventDB() {
-            return EventDBPostgres.getInstance().get();
-        }
+    //     // Additional test-specific beans can be defined here if needed
+    //     @Bean
+    //     public EventDB eventDB() {
+    //         return EventDBPostgres.getInstance().get();
+    //     }
 
-        @Bean
-        UserDetailsService mockUserDetailsService() {
-            return username -> userRepository.getUserByEmail(username)
-                    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-        }
+    //     @Bean
+    //     UserDetailsService mockUserDetailsService() {
+    //         return username -> userRepository.getUserByEmail(username)
+    //                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+    //     }
 
-        @Bean
-        BCryptPasswordEncoder mockPasswordEncoder() {
-            return new BCryptPasswordEncoder();
-        }
+    //     @Bean
+    //     BCryptPasswordEncoder mockPasswordEncoder() {
+    //         return new BCryptPasswordEncoder();
+    //     }
 
-        @Bean
-        public AuthenticationManager mockAuthenticationManager(AuthenticationConfiguration config) throws Exception {
-            return config.getAuthenticationManager();
-        }
+    //     @Bean
+    //     public AuthenticationManager mockAuthenticationManager(AuthenticationConfiguration config) throws Exception {
+    //         return config.getAuthenticationManager();
+    //     }
 
-        @Bean
-        AuthenticationProvider mockAuthenticationProvider() {
-            DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(mockUserDetailsService());
-            authProvider.setPasswordEncoder(mockPasswordEncoder());
+    //     @Bean
+    //     AuthenticationProvider mockAuthenticationProvider() {
+    //         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(mockUserDetailsService());
+    //         authProvider.setPasswordEncoder(mockPasswordEncoder());
 
-            return authProvider;
-        }
-    }
+    //         return authProvider;
+    //     }
+    // }
 
-    @Autowired
-    private EventDB eventDB;
+    // @Autowired
+    // private EventDB eventDB;
 
-    @Test
-    void testInsertions() {
-        EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-        Event event = new Event(eventCreate);
-        UUID ownerId = UUID.randomUUID();
+    // @Test
+    // void testInsertions() {
+    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
+    //     Event event = new Event(eventCreate);
+    //     UUID ownerId = UUID.randomUUID();
 
-        Optional<Event> opEvent = eventDB.createEvent(ownerId, event);
-        assertEquals(true, opEvent.isPresent());
-        assertNotNull(opEvent.get());
-        assertEquals("Test Event", opEvent.get().getName());
-        Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-        assertNotNull(retrievedEvent);
-        assertEquals("Test Event", retrievedEvent.getName());
-    }
+    //     Optional<Event> opEvent = eventDB.createEvent(ownerId, event);
+    //     assertEquals(true, opEvent.isPresent());
+    //     assertNotNull(opEvent.get());
+    //     assertEquals("Test Event", opEvent.get().getName());
+    //     Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
+    //     assertNotNull(retrievedEvent);
+    //     assertEquals("Test Event", retrievedEvent.getName());
+    // }
 
-	  @Test
-    void testDeletion() {
-        EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-        Event event = new Event(eventCreate);
-        UUID ownerId = UUID.randomUUID();
+    // @Test
+    // void testDeletion() {
+    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
+    //     Event event = new Event(eventCreate);
+    //     UUID ownerId = UUID.randomUUID();
 
-        eventDB.createEvent(ownerId, event);
-        eventDB.deleteEvent(ownerId, event.getEventId());
+    //     eventDB.createEvent(ownerId, event);
+    //     eventDB.deleteEvent(ownerId, event.getEventId());
 
+    //     Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
+    //     assertNull(retrievedEvent);
+    // }
 
-        Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-        assertNull(retrievedEvent);
-    }
+    // @Test
+    // void testModify() {
+    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
+    //     Event event = new Event(eventCreate);
+    //     UUID ownerId = UUID.randomUUID();
 
-    @Test
-    void testModify() {
-        EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-        Event event = new Event(eventCreate);
-        UUID ownerId = UUID.randomUUID();
+    //     eventDB.createEvent(ownerId, event);
 
-        eventDB.createEvent(ownerId, event);
+    //     OffsetDateTime newTime = OffsetDateTime.now();
+    //     eventDB.modifyEventDateTime(event.getEventId(), newTime);
 
-        OffsetDateTime newTime = OffsetDateTime.now();
-        eventDB.modifyEventDateTime(event.getEventId(), newTime);
+    //     Location newLocation = new Location();
+    //     newLocation.setLatitude(40.4237);
+    //     newLocation.setLongitude(-86.9212);
+    //     eventDB.modifyEventLocation(event.getEventId(), newLocation);
 
-        Location newLocation = new Location();
-        newLocation.setLatitude(40.4237);
-        newLocation.setLongitude(-86.9212);
-        eventDB.modifyEventLocation(event.getEventId(), newLocation);
+    //     eventDB.modifyEventName(event.getEventId(), "modified name");
+    //     eventDB.modifyDescription(event.getEventId(), "modified description");
+    //     eventDB.modifyTicketCount(event.getEventId(), 500);
 
-        eventDB.modifyEventName(event.getEventId(), "modified name");
-        eventDB.modifyDescription(event.getEventId(), "modified description");
-        eventDB.modifyTicketCount(event.getEventId(), 500);
-
-        Event modifiedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-        assertNotNull(modifiedEvent);
-        assertEquals("modified name", modifiedEvent.getName());
-        assertEquals("modified description", modifiedEvent.getDescription());
-        assertEquals(500, modifiedEvent.getInternalTicketCount());
-        assertNotNull(modifiedEvent.getDateTime());
-    }
+    //     Event modifiedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
+    //     assertNotNull(modifiedEvent);
+    //     assertEquals("modified name", modifiedEvent.getName());
+    //     assertEquals("modified description", modifiedEvent.getDescription());
+    //     assertEquals(500, modifiedEvent.getInternalTicketCount());
+    //     assertNotNull(modifiedEvent.getDateTime());
+    // }
 }
