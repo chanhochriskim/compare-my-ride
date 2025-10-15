@@ -49,7 +49,7 @@ Future<void> login(BuildContext context, String email, String password) async {
             Icon(Icons.error, color: Colors.white),
             SizedBox(width: 8),
             Text(
-              "Login failed. Please check your credentials.",
+              "Incorrect login or password",
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white,
@@ -129,11 +129,29 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
-            BoilerTicketsButton(
+            /*BoilerTicketsButton(
               text: "Sign in with Google",
               onPressed: () => signinWithGoogle(),
               bgColor: UIVariables.googleButtonColor,
               textColor: UIVariables.buttonTextColor,
+            ),
+            */
+            TextButton(
+              onPressed: () => signinWithGoogle(),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(width: MediaQuery.of(context).textScaler.scale(20) * 2, height: MediaQuery.of(context).textScaler.scale(20) * 2, child: Image.asset("assets/images/google_icon_transparent_white.png")),
+                  Text("Sign in with Google", style: TextStyle(fontSize: 20, fontFamily: "Inter", fontWeight: FontWeight.bold),)
+                  ],
+                ),
+              style: TextButton.styleFrom(
+                backgroundColor: UIVariables.googleButtonColor,
+                foregroundColor: UIVariables.buttonTextColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
             SizedBox(
               width: MediaQuery.of(context).size.width,
