@@ -15,7 +15,7 @@ import java.util.stream.StreamSupport;
 import org.springframework.stereotype.Repository;
 
 import com.boilertickets.model.Session;
-import com.boilertickets.model.User;
+import com.boilertickets.model.UserAuthDetail;
 
 @Repository
 public class AuthDBPostgres implements AuthDBConn {
@@ -55,7 +55,7 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public <S extends User> S save(S entity) {
+    public <S extends UserAuthDetail> S save(S entity) {
         try {
             putUser(entity);
         } catch (Exception e) {
@@ -65,7 +65,7 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public <S extends User> Iterable<S> saveAll(Iterable<S> entities) {
+    public <S extends UserAuthDetail> Iterable<S> saveAll(Iterable<S> entities) {
         entities.spliterator().forEachRemaining(entity -> {
             try {
                 putUser(entity);
@@ -78,27 +78,27 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public Optional<User> findById(UUID id) {
+    public Optional<UserAuthDetail> findById(UUID id) {
         return getUserById(id);
 
     }
 
     @Override
     public boolean existsById(UUID id) {
-        Optional<User> u = getUserById(id);
+        Optional<UserAuthDetail> u = getUserById(id);
         return !(u.isEmpty() || u.get() == null);
     }
 
     @Override
-    public Iterable<User> findAll() {
-        ArrayList<User> list = null;
+    public Iterable<UserAuthDetail> findAll() {
+        ArrayList<UserAuthDetail> list = null;
         if (getConnection().isPresent()) {
             try {
 
                 ResultSet results = getConnection().get().createStatement().executeQuery(get_all_users);
                 list = new ArrayList<>();
                 while (results.next()) {
-                    list.add(new User(results));
+                    list.add(new UserAuthDetail(results));
                 }
             } catch (Exception e) {
                 e.printStackTrace();
@@ -109,7 +109,7 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public Iterable<User> findAllById(Iterable<UUID> ids) {
+    public Iterable<UserAuthDetail> findAllById(Iterable<UUID> ids) {
         return StreamSupport.stream(ids.spliterator(), false)
                 .map(this::getUserById)
                 .filter(Optional::isPresent)
@@ -157,7 +157,7 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public void delete(User entity) {
+    public void delete(UserAuthDetail entity) {
         deleteById(entity.getUserId());
     }
 
@@ -168,7 +168,7 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public void deleteAll(Iterable<? extends User> entities) {
+    public void deleteAll(Iterable<? extends UserAuthDetail> entities) {
         StreamSupport.stream(entities.spliterator(), false)
                 .forEach(user -> deleteById(user.getUserId()));
     }
@@ -179,55 +179,55 @@ public class AuthDBPostgres implements AuthDBConn {
     }
 
     @Override
-    public Optional<User> getUserByEmail(String email) {
+    public Optional<UserAuthDetail> getUserByEmail(String email) {
         return getConnection().map(conn -> {
             try {
                 ResultSet results = conn.createStatement().executeQuery(String.format(get_user_by_email, email));
                 if (results.next()) {
-                    return Optional.of(new User(results));
+                    return Optional.of(new UserAuthDetail(results));
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                return Optional.<User>empty();
+                return Optional.<UserAuthDetail>empty();
             }
-            return Optional.<User>empty();
-        }).orElse(Optional.<User>empty());
+            return Optional.<UserAuthDetail>empty();
+        }).orElse(Optional.<UserAuthDetail>empty());
     }
 
     @Override
-    public Optional<User> getUserByUsername(String username) {
+    public Optional<UserAuthDetail> getUserByUsername(String username) {
         return getConnection().map(conn -> {
             try {
                 ResultSet results = conn.createStatement().executeQuery(String.format(get_user_by_username, username));
                 if (results.next()) {
-                    return Optional.of(new User(results));
+                    return Optional.of(new UserAuthDetail(results));
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                return Optional.<User>empty();
+                return Optional.<UserAuthDetail>empty();
             }
-            return Optional.<User>empty();
-        }).orElse(Optional.<User>empty());
+            return Optional.<UserAuthDetail>empty();
+        }).orElse(Optional.<UserAuthDetail>empty());
     }
 
     @Override
-    public Optional<User> getUserById(UUID userId) {
+    public Optional<UserAuthDetail> getUserById(UUID userId) {
         return getConnection().map(conn -> {
             try {
                 ResultSet results = conn.createStatement().executeQuery(String.format(get_user_by_id, userId));
                 if (results.next()) {
-                    return Optional.of(new User(results));
+                    return Optional.of(new UserAuthDetail(results));
                 }
             } catch (Exception e) {
                 e.printStackTrace();
-                return Optional.<User>empty();
+                return Optional.<UserAuthDetail>empty();
             }
-            return Optional.<User>empty();
-        }).orElse(Optional.<User>empty());
+            return Optional.<UserAuthDetail>empty();
+        }).orElse(Optional.<UserAuthDetail>empty());
     }
 
     @Override
-    public void putUser(User user) throws Exception {
+    public void putUser(UserAuthDetail user) throws Exception {
         if (getConnection().isPresent()) {
             PreparedStatement ps = getConnection().get().prepareStatement(put_user);
             ps.setString(1, user.getActualUsername());

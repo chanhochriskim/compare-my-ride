@@ -1,19 +1,24 @@
 package com.boilertickets.model;
+
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collector;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import com.boilertickets.Util;
+import com.boilertickets.events.api.model.EventCreate;
+import com.boilertickets.events.api.model.EventDTO;
+import com.boilertickets.events.api.model.ExternalTicketOffering;
+import com.boilertickets.events.api.model.InternalTicketOffering;
+import com.boilertickets.events.api.model.Location;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.*;
 
-import org.apache.commons.lang3.event.EventListenerSupport;
-
-
-public class Event {
-    private java.util.UUID _EventID;    // assigned at creation; should never change
-    private EventType eventType;               // false if public event; true if private event
-    private String name;
-    private int nURLS;
-    private ArrayList<String> urlList;  // list of urls to ticket pages 
-    private LocalDate eventDate;
-    private LocalTime startTime;
+public class Event extends EventDTO {
 
     // if anyone thinks a bool would be easier than just do that ig
     public enum EventType {
@@ -21,79 +26,111 @@ public class Event {
         PRIVATE;
     }
 
-    public Event(String name, EventType eventType, LocalDate eventDate, LocalTime startTime, ArrayList<String> urlList) {
-        this.eventType = eventType;
-        this.name = name;
-        this.urlList = urlList;
-        this.eventDate = eventDate;
-        this.startTime = startTime;
-        this.nURLS = urlList.size();
-        _EventID = UUID.randomUUID();
+    public Event(EventCreate ec) {
+        super();
+        this.setEventId(UUID.randomUUID());
+        this.setName(ec.getName());
+        this.setDateTime(ec.getDateTime());
+        this.setPrivate(ec.getPrivate());
+        this.setDescription(ec.getDescription());
+        this.setLocation(ec.getLocation());
+        this.location(ec.getLocation());
+        this.setExternalOfferings(ec.getExternalOfferings());
+        this.setInternalOfferings(ec.getInternalOfferings());
     }
 
-
-    public java.util.UUID getEventID() {
-        return _EventID;
+    public Event(UUID eventId, String name, String description, OffsetDateTime dateTime, Location location, UUID hostId,
+            UUID organizerId, EventType eventType,
+            Integer internalTicketCount,
+            List<InternalTicketOffering> internalOfferings,
+            List<ExternalTicketOffering> externalOfferings) {
+        super.setEventId(eventId);
+        super.name(name);
+        super.setDescription(description);
+        super.setDateTime(dateTime);
+        super.setLocation(location);
+        super.setHostId(hostId);
+        super.setOrganizerId(organizerId);
+        super._private(eventType == EventType.PRIVATE);
+        super.setInternalTicketCount(internalTicketCount);
+        super.setInternalOfferings(internalOfferings);
+        super.setExternalOfferings(externalOfferings);
     }
 
-    public void setEventID(java.util.UUID _EventID) {
-        this._EventID = _EventID;
-    }
-
-    public EventType getEventType() {
-        return eventType;
-    }
-
-    /*
-     * priv only has two states: usuers can turn private event public, or public event private
-     */
-    public void flipEventType() {
-        if (eventType == EventType.PUBLIC) {
-            eventType = EventType.PRIVATE;
-        }
-        else {
-            eventType = EventType.PUBLIC;
-        }
-    }
-
-    public ArrayList<String> getURLList() {
-        return urlList;
-    }
-
-    public String getEventURL(int n) {
-        return urlList.get(n);
-    }
-
-    public void addURL(String url) {
-        urlList.add(url);
-        nURLS++;
-    }
-
-    public int getNURLS() {
-        return nURLS;
+    public Event(ResultSet rs) throws SQLException {
+        this(
+                (UUID) rs.getObject("_EventID"),
+                rs.getString("name"),
+                rs.getString("description"),
+                rs.getObject("dateTime", OffsetDateTime.class),
+                new Location().latitude(rs.getDouble("latitude")).longitude(rs.getDouble("longitude")),
+                (UUID) rs.getObject("hostId"),
+                (UUID) rs.getObject("organizerId"),
+                rs.getBoolean("_private") ? EventType.PRIVATE : EventType.PUBLIC,
+                rs.getInt("internalTicketCount"),
+                new ArrayList<InternalTicketOffering>(
+                        Util.internalTicketOfferingFromJson(rs.getString("internal_offerings"))), // TODO: implement
+                                                                                                  // json
+                                                                                                  // deserialization
+                new ArrayList<ExternalTicketOffering>(
+                        Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))) // TODO: implement json
+                                                                                                 // deserialization
+        );
     }
 
     public String getName() {
-        return name;
+        return super.getName();
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public String getDescription() {
+        return super.getDescription();
     }
 
-    public LocalTime getStartTime() {
-        return startTime;
+    public OffsetDateTime getDateTime() {
+        return super.getDateTime();
     }
 
-    public void setStartTime(LocalTime startTime) {
-        this.startTime = startTime;
+    public Location getLocation() {
+        return super.getLocation();
     }
 
-    public LocalDate getEventDate() {
-        return eventDate;
+    public UUID getHostId() {
+        return super.getHostId();
     }
 
-    public void setEventDate(LocalDate eventDate) {
-        this.eventDate = eventDate;
+    public UUID getOrganizerId() {
+        return super.getOrganizerId();
+    }
+
+    public UUID getEventID() {
+        return super.getEventId();
+    }
+
+    public EventType getEventType() {
+        return super.getPrivate() ? EventType.PRIVATE : EventType.PUBLIC;
+    }
+
+    public Integer getInternalTicketCount() {
+        return super.getInternalTicketCount();
+    }
+
+    public String getInternalOfferingString() {
+        return Util.internalTicketOfferingToJson(super.getInternalOfferings());
+    }
+
+    public String getExternalOfferingString() {
+        return Util.externalTicketOfferingToJson(super.getExternalOfferings());
+    }
+
+    public double getEventLatitude() {
+        return super.getLocation().getLatitude();
+    }
+
+    public double getEventLongitude() {
+        return super.getLocation().getLongitude();
+    }
+
+    public UUID getHostID() {
+        return super.getHostId();
     }
 }
