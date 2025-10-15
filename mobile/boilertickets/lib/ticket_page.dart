@@ -3,6 +3,7 @@ import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import "package:boilertickets/settings_slider_box.dart";
 import "package:boilertickets/friend_settings_widget.dart";
+import 'package:boilertickets/api.dart';
 
 // for making HTTP requests & decoding JSON
 import 'package:http/http.dart' as http;
@@ -43,7 +44,7 @@ class _TicketPageState extends State<TicketPage> {
   }) async {
     try {
       // Base URL *** hard coded ***
-      String url = 'http://10.0.2.2:8000/events';
+      String url = 'http://127.0.0.1:8080/events/';
 
       // Query parameters
       List<String> params = [];
@@ -63,9 +64,12 @@ class _TicketPageState extends State<TicketPage> {
         url += '?${params.join('&')}';
       }
 
-      print("Fetching: $url");
+      print("Fetching: $url with authToken=$authToken");
 
-      final response = await http.get(Uri.parse(url));
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {'X-Session-Token': 'Bearer $authToken'},
+      );
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -104,7 +108,7 @@ class _TicketPageState extends State<TicketPage> {
       }
     } catch (e) {
       print("Error fetching events: $e");
-      setState(() => isLoading = false);
+      isLoading = false;
     }
   }
 

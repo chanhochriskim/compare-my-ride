@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.boilertickets.events.api.model.ExternalTicketOffering;
 import com.boilertickets.events.api.model.InternalTicketOffering;
-import com.boilertickets.model.UserAuthDetail;
+import com.boilertickets.model.User;
 
 public class Util {
 
@@ -21,13 +21,13 @@ public class Util {
         return bb.array();
     }
 
-    public static Optional<UserAuthDetail> getCurrentUser() {
+    public static Optional<User> getCurrentUser() {
         try {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            UserAuthDetail user = (UserAuthDetail) authentication.getPrincipal();
+            User user = (User) authentication.getPrincipal();
             return Optional.of(user);
         } catch (Exception e) {
-            return Optional.<UserAuthDetail>empty();
+            return Optional.<User>empty();
         }
     }
 

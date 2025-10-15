@@ -1,6 +1,6 @@
 package com.boilertickets.social;
 
-import com.boilertickets.model.UserAuthDetail;
+import com.boilertickets.model.User;
 import com.boilertickets.social.services.SocialService;
 
 import jakarta.validation.Valid;
@@ -54,7 +54,7 @@ public class SocialController implements UsersApi {
 
             // we already know current user's ID
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-            UserAuthDetail currentUser = (UserAuthDetail) authentication.getPrincipal();
+            User currentUser = (User) authentication.getPrincipal();
             l.info(String.format("Changing userid %s email: %s firstName %s lastName %s", currentUser.getUserId(),
                     email, firstName, lastName));
 

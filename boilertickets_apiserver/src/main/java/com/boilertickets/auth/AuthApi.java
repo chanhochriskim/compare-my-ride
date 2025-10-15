@@ -22,7 +22,7 @@ import com.boilertickets.auth.api.model.AuthResponse;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.services.AuthService;
 import com.boilertickets.auth.services.JwtService;
-import com.boilertickets.model.UserAuthDetail;
+import com.boilertickets.model.User;
 
 import jakarta.validation.Valid;
 
@@ -46,7 +46,7 @@ public class AuthApi implements LoginApi, RegisterApi {
     @GetMapping("/me")
     public ResponseEntity<String> authenticatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        UserAuthDetail currentUser = (UserAuthDetail) authentication.getPrincipal();
+        User currentUser = (User) authentication.getPrincipal();
         l.info("/auth/me triggered for user " + currentUser.getEmail());
 
         return ResponseEntity.ok(currentUser.getFirstName() + " " + currentUser.getLastName());
@@ -82,7 +82,7 @@ public class AuthApi implements LoginApi, RegisterApi {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body((new AuthResponse()).message(operr.get()));
         }
 
-        UserAuthDetail u;
+        User u;
 
         try {
             u = authService.authenticate(authRequest);

@@ -27,16 +27,48 @@ void changePassword() {
 
 Future<void> login(BuildContext context, String email, String password) async {
   developer.log("Login");
-  Navigator.push(
-    context,
-    MaterialPageRoute(builder: (context) => const TicketPage()),
-  );
 
   final api = DefaultApi();
-  final response = await api.loginPost(
-    AuthRequest(email: email, password: password),
-  );
-  developer.log(response.toString());
+  try {
+    final response = await api.loginPost(
+      AuthRequest(email: email, password: password),
+    );
+    developer.log(response.toString());
+    authToken = response!.message!;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TicketPage()),
+    );
+  } catch (e) {
+    developer.log(e.toString());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error, color: Colors.white),
+            SizedBox(width: 8),
+            Text(
+              "Login failed. Please check your credentials.",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontFamily: "Inter",
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: UIVariables.errorColor,
+      ),
+    );
+    return;
+  }
 }
 
 void signup(BuildContext context) {
@@ -55,9 +87,9 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     AwesomeNotifications().isNotificationAllowed().then((isAllowed) {
-    if (!isAllowed) {
-      AwesomeNotifications().requestPermissionToSendNotifications();
-    }
+      if (!isAllowed) {
+        AwesomeNotifications().requestPermissionToSendNotifications();
+      }
     });
     final emailController = TextEditingController();
     final passwordController = TextEditingController();

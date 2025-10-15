@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import com.boilertickets.Util;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.UserCreate;
-import com.boilertickets.model.UserAuthDetail;
+import com.boilertickets.model.User;
 
 @Service
 public class AuthService {
@@ -28,8 +28,8 @@ public class AuthService {
         this.authenticationManager = authenticationManager;
     }
 
-    public UserAuthDetail signup(UserCreate input) {
-        UserAuthDetail user = new UserAuthDetail(
+    public User signup(UserCreate input) {
+        User user = new User(
                 null,
                 input.getUsername(),
                 input.getFirstname(),
@@ -40,7 +40,7 @@ public class AuthService {
         return userRepo.save(user);
     }
 
-    public UserAuthDetail authenticate(AuthRequest input) {
+    public User authenticate(AuthRequest input) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(input.getEmail(), input.getPassword()));
 

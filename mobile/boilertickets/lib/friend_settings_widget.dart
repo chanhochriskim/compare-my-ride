@@ -32,7 +32,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   Future<void> fetchFriends() async {
     try {
       final response = await http.get(
-        Uri.parse('http://10.0.2.2:8000/friends/$currentUser'),
+        Uri.parse('http://127.0.0.1:8080/friends/$currentUser'),
       );
 
       if (response.statusCode == 200) {
@@ -55,7 +55,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   Future<void> fetchPendingRequests() async {
     try {
       final response = await http.get(
-        Uri.parse('http://10.0.2.2:8000/friends/pending/$currentUser'),
+        Uri.parse('http://127.0.0.1:8080/friends/pending/$currentUser'),
       );
 
       if (response.statusCode == 200) {
@@ -84,7 +84,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://10.0.2.2:8000/friends/request'),
+        Uri.parse('http://127.0.0.1:8080/friends/request'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'from_user': currentUser, 'to_user': username}),
       );
@@ -123,7 +123,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   Future<void> respondToRequest(String fromUser, bool accepted) async {
     try {
       final response = await http.post(
-        Uri.parse('http://10.0.2.2:8000/friends/respond'),
+        Uri.parse('http://127.0.0.1:8080/friends/respond'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'from_user': fromUser,
@@ -151,7 +151,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   Future<void> removeFriend(String target) async {
     try {
       final response = await http.post(
-        Uri.parse('http://10.0.2.2:8000/friends/remove'),
+        Uri.parse('http://127.0.0.1:8080/friends/remove'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'user': '$currentUser', 'target': target}),
       );

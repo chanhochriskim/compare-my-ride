@@ -9,14 +9,14 @@ import java.util.stream.StreamSupport;
 import org.springframework.stereotype.Repository;
 
 import com.boilertickets.model.Session;
-import com.boilertickets.model.UserAuthDetail;
+import com.boilertickets.model.User;
 
 @Repository
 public class AuthDBDummy implements AuthDBConn {
 
-    ConcurrentHashMap<String, UserAuthDetail> authTableByUsernameDummy;
-    ConcurrentHashMap<String, UserAuthDetail> authTableByEmailDummy;
-    ConcurrentHashMap<UUID, UserAuthDetail> authTableByUserIdDummy;
+    ConcurrentHashMap<String, User> authTableByUsernameDummy;
+    ConcurrentHashMap<String, User> authTableByEmailDummy;
+    ConcurrentHashMap<UUID, User> authTableByUserIdDummy;
     ConcurrentHashMap<UUID, Session> sessionTableDummy;
 
     public AuthDBDummy() {
@@ -27,22 +27,22 @@ public class AuthDBDummy implements AuthDBConn {
     }
 
     @Override
-    public Optional<UserAuthDetail> getUserByUsername(String username) {
+    public Optional<User> getUserByUsername(String username) {
         return Optional.ofNullable(authTableByEmailDummy.get(username));
     }
 
     @Override
-    public Optional<UserAuthDetail> getUserByEmail(String email) {
+    public Optional<User> getUserByEmail(String email) {
         return Optional.ofNullable(authTableByEmailDummy.get(email));
     }
 
     @Override
-    public Optional<UserAuthDetail> getUserById(UUID userId) {
+    public Optional<User> getUserById(UUID userId) {
         return Optional.ofNullable(authTableByUserIdDummy.get(userId));
     }
 
     @Override
-    public void putUser(UserAuthDetail user) throws Exception {
+    public void putUser(User user) throws Exception {
         if (user.getUsername() == null || user.getFirstName() == null || user.getLastName() == null) {
             throw new Exception("Nonfillable null fields");
         }
@@ -55,7 +55,7 @@ public class AuthDBDummy implements AuthDBConn {
         authTableByUserIdDummy.put(user.getUserId(), user);
     }
 
-    public void deleteUser(UserAuthDetail user) {
+    public void deleteUser(User user) {
         if (authTableByEmailDummy.contains(user.getEmail())
                 && authTableByUsernameDummy.contains(user.getUsername())
                 && authTableByUserIdDummy.contains(user.getUserId())) {
@@ -87,7 +87,7 @@ public class AuthDBDummy implements AuthDBConn {
     }
 
     @Override
-    public <S extends UserAuthDetail> S save(S entity) {
+    public <S extends User> S save(S entity) {
         try {
             putUser(entity);
         } catch (Exception e) {
@@ -97,7 +97,7 @@ public class AuthDBDummy implements AuthDBConn {
     }
 
     @Override
-    public <S extends UserAuthDetail> Iterable<S> saveAll(Iterable<S> entities) {
+    public <S extends User> Iterable<S> saveAll(Iterable<S> entities) {
         entities.spliterator().forEachRemaining(entity -> {
             try {
                 putUser(entity);
@@ -110,23 +110,23 @@ public class AuthDBDummy implements AuthDBConn {
     }
 
     @Override
-    public Optional<UserAuthDetail> findById(UUID id) {
+    public Optional<User> findById(UUID id) {
         return getUserById(id);
     }
 
     @Override
     public boolean existsById(UUID id) {
-        Optional<UserAuthDetail> u = getUserById(id);
+        Optional<User> u = getUserById(id);
         return !(u.isEmpty() || u.get() == null);
     }
 
     @Override
-    public Iterable<UserAuthDetail> findAll() {
+    public Iterable<User> findAll() {
         return authTableByEmailDummy.values();
     }
 
     @Override
-    public Iterable<UserAuthDetail> findAllById(Iterable<UUID> ids) {
+    public Iterable<User> findAllById(Iterable<UUID> ids) {
         return StreamSupport.stream(ids.spliterator(), false)
                 .filter(authTableByUserIdDummy::containsKey)
                 .map(authTableByUserIdDummy::get)
@@ -144,7 +144,7 @@ public class AuthDBDummy implements AuthDBConn {
     }
 
     @Override
-    public void delete(UserAuthDetail entity) {
+    public void delete(User entity) {
         deleteUser(entity);
     }
 
@@ -156,7 +156,7 @@ public class AuthDBDummy implements AuthDBConn {
     }
 
     @Override
-    public void deleteAll(Iterable<? extends UserAuthDetail> entities) {
+    public void deleteAll(Iterable<? extends User> entities) {
         StreamSupport.stream(entities.spliterator(), false)
                 .forEach(user -> delete(user));
 

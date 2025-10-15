@@ -16,7 +16,7 @@ CREATE TABLE events (
     event_urls TEXT[],
     host_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     organizer_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
-    event_type boolean NOT NULL,
+    isPrivate boolean NOT NULL,
     internal_ticket_count INTEGER DEFAULT 0,
     internal_offerings JSONB,
     external_offerings JSONB,

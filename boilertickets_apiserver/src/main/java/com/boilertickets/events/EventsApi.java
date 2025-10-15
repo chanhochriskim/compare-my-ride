@@ -20,7 +20,7 @@ import com.boilertickets.events.api.model.AttendingPostRequest;
 import com.boilertickets.events.api.model.EventCreate;
 import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.model.Event;
-import com.boilertickets.model.UserAuthDetail;
+import com.boilertickets.model.User;
 import com.boilertickets.Util;
 import com.boilertickets.events.EventsUtil;
 import jakarta.validation.Valid;
@@ -29,11 +29,12 @@ import jakarta.validation.Valid;
 @RequestMapping("/events")
 public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsApi {
     Logger l = LoggerFactory.getLogger(EventsApi.class);
+    private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
 
     @Override
     public ResponseEntity<List<EventDTO>> friendsAttendingFriendIdGet(UUID friendId) {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
-        UserAuthDetail u = null;
+        Optional<User> opUser = Util.getCurrentUser();
+        User u = null;
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
@@ -41,15 +42,13 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             u = opUser.get();
         }
         ResponseEntity<List<EventDTO>> response = null;
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isPresent()) {
-            EventDB conn = opDb.get();
-            Optional<Boolean> opIsFriend = conn.usersAreFriends(u.getUserId(), friendId);
+        if (eventDB != null) {
+            Optional<Boolean> opIsFriend = eventDB.usersAreFriends(u.getUserId(), friendId);
             if (opIsFriend.isEmpty() || !opIsFriend.get()) {
                 // users are not friends
                 response = ResponseEntity.status(403).build();
             } else {
-                Optional<List<Event>> opEvents = conn.getEventsUserisAttending(friendId);
+                Optional<List<Event>> opEvents = eventDB.getEventsUserisAttending(friendId);
                 if (opEvents.isPresent()) {
                     {
                         List<Event> events = opEvents.get();
@@ -69,18 +68,16 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<List<EventDTO>> friendsAttendingGet() {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
-        UserAuthDetail u = null;
+        Optional<User> opUser = Util.getCurrentUser();
+        User u = null;
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         } else {
             u = opUser.get();
         }
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isPresent()) {
-            EventDB conn = opDb.get();
-            Optional<List<Event>> opEvents = conn.getVisibleEventsFriendsAreAttending(u.getUserId());
+        if (eventDB != null) {
+            Optional<List<Event>> opEvents = eventDB.getVisibleEventsFriendsAreAttending(u.getUserId());
             if (opEvents.isPresent()) {
                 List<Event> events = opEvents.get();
                 List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
@@ -97,18 +94,16 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<List<EventDTO>> friendsGet() {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
-        UserAuthDetail u = null;
+        Optional<User> opUser = Util.getCurrentUser();
+        User u = null;
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         } else {
             u = opUser.get();
         }
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isPresent()) {
-            EventDB conn = opDb.get();
-            Optional<List<Event>> opEvents = conn.getVisibleEventsHostedByFriends(u.getUserId());
+        if (eventDB != null) {
+            Optional<List<Event>> opEvents = eventDB.getVisibleEventsHostedByFriends(u.getUserId());
             if (opEvents.isPresent()) {
                 List<Event> events = opEvents.get();
                 List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
@@ -125,23 +120,20 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<Void> eventIdDelete(UUID eventId) {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
+        Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         }
-        UserAuthDetail u = opUser.get();
+        User u = opUser.get();
 
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
+        if (eventDB == null) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
 
-        EventDB conn = opDb.get();
-
         // Example intended behavior: only event owner can delete; return 204 on success
-        boolean deleted = conn.deleteEvent(u.getUserId(), eventId);
+        boolean deleted = eventDB.deleteEvent(u.getUserId(), eventId);
         if (deleted) {
             return ResponseEntity.status(204).build();
         } else {
@@ -151,20 +143,13 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<EventDTO> eventIdGet(UUID eventId) {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
+        Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         }
 
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-        EventDB conn = opDb.get();
-
-        Optional<Event> opEvent = conn.getEventByID(eventId);
+        Optional<Event> opEvent = eventDB.getEventByID(eventId);
         if (opEvent.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -174,12 +159,12 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<Void> eventIdPatch(UUID eventId, @Valid EventCreate eventCreate) {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
+        Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         }
-        UserAuthDetail u = opUser.get();
+        User u = opUser.get();
 
         Event validated;
         try {
@@ -188,15 +173,11 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             l.error("Invalid eventCreate: {}", ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
-
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
+        if (eventDB == null) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
-        EventDB conn = opDb.get();
-
-        boolean ok = conn.updateEvent(u.getUserId(), eventId, validated);
+        boolean ok = eventDB.updateEvent(u.getUserId(), eventId, validated);
         if (ok) {
             return ResponseEntity.noContent().build();
         } else {
@@ -208,14 +189,14 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
             @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate) {
         // search for events
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
+        if (eventDB == null) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
-        EventDB conn = opDb.get();
+        l.info("searching for events q=" + q + " lat=" + lat + " lon=" + lon + " radiusMeters=" + radiusMeters
+                + " startDate=" + startDate + " endDate=" + endDate);
 
-        Optional<List<Event>> opEvents = conn.searchEvents(q, lat, lon, radiusMeters, startDate, endDate);
+        Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate);
         if (opEvents.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
@@ -225,12 +206,12 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<EventDTO> rootPost(@Valid EventCreate eventCreate) {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
+        Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         }
-        UserAuthDetail u = opUser.get();
+        User u = opUser.get();
 
         Event validated;
         try {
@@ -239,15 +220,12 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             l.error("Invalid eventCreate: {}", ex.getMessage());
             return ResponseEntity.badRequest().build();
         }
-
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
+        if (eventDB == null) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
-        EventDB conn = opDb.get();
 
-        Optional<Event> created = conn.createEvent(u.getUserId(), validated);
+        Optional<Event> created = eventDB.createEvent(u.getUserId(), validated);
         if (created.isEmpty()) {
             return ResponseEntity.status(500).build();
         }
@@ -256,21 +234,19 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<List<EventDTO>> attendingGet() {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
+        Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         }
-        UserAuthDetail u = opUser.get();
+        User u = opUser.get();
 
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
+        if (eventDB == null) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
-        EventDB conn = opDb.get();
 
-        Optional<List<Event>> opEvents = conn.getEventsUserisAttending(u.getUserId());
+        Optional<List<Event>> opEvents = eventDB.getEventsUserisAttending(u.getUserId());
         if (opEvents.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
@@ -280,24 +256,22 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<Void> attendingPost(@Valid AttendingPostRequest attendingPostRequest) {
-        Optional<UserAuthDetail> opUser = Util.getCurrentUser();
+        Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user");
             return ResponseEntity.status(501).build();
         }
-        UserAuthDetail u = opUser.get();
+        User u = opUser.get();
 
-        Optional<EventDB> opDb = EventDB.getInstance();
-        if (opDb.isEmpty()) {
+        if (eventDB == null) {
             l.error("Could not build db connection");
             return ResponseEntity.status(501).build();
         }
-        EventDB conn = opDb.get();
 
         UUID eventId = attendingPostRequest.getEventId();
         boolean attending = Boolean.TRUE.equals(attendingPostRequest.getAttending());
 
-        boolean ok = conn.setUserAttending(u.getUserId(), eventId, attending);
+        boolean ok = eventDB.setUserAttending(u.getUserId(), eventId, attending);
         if (ok) {
             return ResponseEntity.noContent().build();
         } else {
