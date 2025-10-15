@@ -11,7 +11,7 @@
 part of openapi.api;
 
 class ApiClient {
-  ApiClient({this.basePath = 'https://auth.boilertickets.example.com', this.authentication,});
+  ApiClient({this.basePath = 'http://127.0.0.1:8080', this.authentication,});
 
   final String basePath;
   final Authentication? authentication;
