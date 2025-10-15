@@ -1,10 +1,11 @@
 package com.boilertickets.social.services;
 
-import org.springframework.stereotype.Service;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.util.UUID;
+
+import org.springframework.stereotype.Service;
 
 // calls DB layer & does an actual update with the result. 
 // ex: socialService.updateProfile(userid, email, firstname, lastname())
@@ -14,7 +15,10 @@ import java.util.UUID;
 @Service
 public class SocialService {
 
-    private static final String DB_URL = "jdbc:postgresql://localhost:5432/test";
+    private static final String DB_URL =
+        String.format("jdbc:postgresql://localhost:%s/%s",
+            System.getenv("PGPORT"),
+            System.getenv("PGDATABASE"));
     private static final String DB_USER = System.getenv("PGUSER");
     private static final String DB_PASSWORD = System.getenv("PGPASSWORD");
 
