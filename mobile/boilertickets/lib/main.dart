@@ -2,6 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:boilertickets/login_page.dart';
 import 'package:boilertickets/ticket_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
+import 'dart:async';
+
+
+Future<void> queryUpdates() async {
+  // TODO: check for updates on the server
+  while (true) {
+    await Future.delayed(Duration(seconds: 10)); // every 10 sec
+  }
+}
 
 void main() {
   runApp(const MyApp());
@@ -11,6 +20,7 @@ void main() {
       NotificationChannel(channelKey: 'basic_channel', channelName: 'Basic Channel', channelDescription: 'This channel is used for basic notifications.', importance: NotificationImportance.Max, enableLights: true, enableVibration: true, defaultColor: Color(0xFF2196F3), ledColor: Color(0xFFFF0000)),
     ],
   );
+  queryUpdates();
 }
 
 class MyApp extends StatelessWidget {
