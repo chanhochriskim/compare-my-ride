@@ -47,7 +47,7 @@ public class EventDBPostgres extends EventDB {
 
     private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
-   private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
+    private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
 
     private static EventDBPostgres instance = null;
 
