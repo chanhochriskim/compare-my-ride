@@ -6,12 +6,14 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import org.slf4j.Logger;
 import org.springframework.stereotype.Repository;
 
 import com.boilertickets.model.Session;
@@ -19,7 +21,7 @@ import com.boilertickets.model.User;
 
 @Repository
 public class AuthDBPostgres implements AuthDBConn {
-
+    private static final Logger logger = org.slf4j.LoggerFactory.getLogger(AuthDBPostgres.class);
     private static String url = "jdbc:postgresql://localhost:5432";
     private static String password = System.getenv("PGPASSWORD");
     private static String user = System.getenv("PGUSER");
@@ -27,14 +29,14 @@ public class AuthDBPostgres implements AuthDBConn {
 
     static private Connection conn = null;
 
-    private static final String delete_user_by_id = "DELETE FROM users WHERE user_id = %s;";
-    private static final String get_user_by_id = "Select * FROM users WHERE user_id = %s;";
-    private static final String get_user_by_email = "Select * FROM users WHERE email = '%s';";
-    private static final String get_user_by_username = "Select * FROM users WHERE username = %s;";
-    private static final String get_all_users = "SELECT * FROM users;";
+    private static final String delete_user_by_id = "DELETE FROM users WHERE account_verified AND user_id = %s;";
+    private static final String get_user_by_id = "Select * FROM users WHERE account_verified AND user_id = %s;";
+    private static final String get_user_by_email = "Select * FROM users WHERE account_verified AND email = '%s';";
+    private static final String get_user_by_username = "Select * FROM users WHERE account_verified AND username = %s;";
+    private static final String get_all_users = "SELECT * FROM users WHERE account_verified;";
     private static final String get_num_users = "SELECT COUNT(*) FROM users;";
-    private static final String put_user = "INSERT INTO users (username, firstName, lastName, email, password_hash, password_salt) VALUES (?, ?, ?, ?, ?, ?);";
-
+    private static final String put_user = "INSERT INTO users (account_verified, username, firstName, lastName, email, password_hash, password_salt) VALUES (?, ?, ?, ?, ?, ?, ?);";
+    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;"; 
     ConcurrentHashMap<UUID, Session> sessionTable;
 
     public AuthDBPostgres() {
@@ -59,7 +61,7 @@ public class AuthDBPostgres implements AuthDBConn {
         try {
             putUser(entity);
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error saving user", e);
         }
         return entity;
     }
@@ -70,7 +72,7 @@ public class AuthDBPostgres implements AuthDBConn {
             try {
                 putUser(entity);
             } catch (Exception e) {
-                throw new NullPointerException();
+                logger.error("Error saving user", e);
 
             }
         });
@@ -230,12 +232,14 @@ public class AuthDBPostgres implements AuthDBConn {
     public void putUser(User user) throws Exception {
         if (getConnection().isPresent()) {
             PreparedStatement ps = getConnection().get().prepareStatement(put_user);
-            ps.setString(1, user.getActualUsername());
-            ps.setString(2, user.getFirstName());
-            ps.setString(3, user.getLastName());
-            ps.setString(4, user.getEmail());
-            ps.setBytes(5, user.getPasswordHash());
-            ps.setBytes(6, user.getPasswordSalt());
+            int i = 1;
+            ps.setObject(i++, user.accountVerified);
+            ps.setString(i++, user.getActualUsername());
+            ps.setString(i++, user.getFirstName());
+            ps.setString(i++, user.getLastName());
+            ps.setString(i++, user.getEmail());
+            ps.setBytes(i++, user.getPasswordHash());
+            ps.setBytes(i++, user.getPasswordSalt());
             ps.executeUpdate();
         } else {
             throw new Exception("No database connection");
@@ -261,6 +265,16 @@ public class AuthDBPostgres implements AuthDBConn {
     public void putSession(UUID userId, UUID sessionId) throws Exception {
         Session sess = new Session(userId, sessionId);
         sessionTable.put(sess.sessionId, sess);
+    }
+
+    @Override
+    public void verifyUserByTokenString(String token) {
+        try(PreparedStatement ps = getConnection().get().prepareStatement(verify_user_by_token)) {
+            ps.setObject(1, Base64.getUrlDecoder().decode(token));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            logger.error("Error verifying user by token", e);
+        }
     }
 
 }

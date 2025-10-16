@@ -3,7 +3,7 @@ info:
   title: BoilerTickets - Users & Social API
   version: "1.0.0"
 servers:
-  - url: https://api.boilertickets.example.com
+  - url: https://api.boilertickets.example.com/users
 components:
   securitySchemes:
     SessionAuth:
@@ -20,6 +20,10 @@ components:
         id:
           $ref: '#/components/schemas/UUID'
         username:
+          type: string
+        firstName:
+          type: string
+        lastName:
           type: string
         email:
           type: string
@@ -70,7 +74,7 @@ components:
           type: string
           format: date-time
 paths:
-  /users/me:
+  /me:
     get:
       summary: Get current user's profile
       security:
@@ -108,7 +112,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserProfile'
-  /users/me/change-account:
+  /me/change-account:
     post:
       summary: Change user account information (email, name, etc.)
       description: >
@@ -143,7 +147,7 @@ paths:
         '400':
           description: Invalid input data
 
-  /users/me/friends:
+  /me/friends:
     get:
       summary: List friends
       security:
@@ -182,7 +186,7 @@ paths:
       responses:
         '204':
           description: Done
-  /users/me/searches:
+  /me/searches:
     get:
       summary: Get saved searches
       security:

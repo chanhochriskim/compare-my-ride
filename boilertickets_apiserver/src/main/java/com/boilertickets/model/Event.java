@@ -59,15 +59,15 @@ public class Event extends EventDTO {
 
     public Event(ResultSet rs) throws SQLException {
         this(
-                (UUID) rs.getObject("_EventID"),
-                rs.getString("name"),
+                (UUID) rs.getObject("event_id"),
+                rs.getString("event_name"),
                 rs.getString("description"),
-                rs.getObject("dateTime", OffsetDateTime.class),
+                rs.getObject("event_date", OffsetDateTime.class),
                 new Location().latitude(rs.getDouble("latitude")).longitude(rs.getDouble("longitude")),
-                (UUID) rs.getObject("hostId"),
-                (UUID) rs.getObject("organizerId"),
-                rs.getBoolean("_private") ? EventType.PRIVATE : EventType.PUBLIC,
-                rs.getInt("internalTicketCount"),
+                (UUID) rs.getObject("host_id"),
+                (UUID) rs.getObject("organizer_id"),
+                rs.getBoolean("isPrivate") ? EventType.PRIVATE : EventType.PUBLIC,
+                rs.getInt("internal_ticket_count"),
                 new ArrayList<InternalTicketOffering>(
                         Util.internalTicketOfferingFromJson(rs.getString("internal_offerings"))), // TODO: implement
                                                                                                   // json

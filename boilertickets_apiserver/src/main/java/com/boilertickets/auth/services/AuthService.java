@@ -1,7 +1,9 @@
 package com.boilertickets.auth.services;
 
+import java.util.Base64;
 import java.util.UUID;
 
+import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,10 +31,12 @@ public class AuthService {
     public AuthService(
             AuthDBPostgres userRepo,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager) {
+            AuthenticationManager authenticationManager,
+            JavaMailSender emailSender) {
         this.userRepo = userRepo;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.emailSender = emailSender;
     }
 
     public User signup(UserCreate input) {
@@ -44,11 +48,13 @@ public class AuthService {
                 input.getEmail(),
                 passwordEncoder.encode(input.getPassword()).getBytes(),
                 Util.convertUUIDToBytes(UUID.randomUUID()));
-        sendVerificationEmail(user.getEmail());
+        sendVerificationEmail(user.getEmail(), user.getPasswordHash());
+        user.accountVerified = false;
         return userRepo.save(user);
     }
 
     public User authenticate(AuthRequest input) {
+        LoggerFactory.getLogger(AuthService.class).info("Authenticating user " + input.getEmail());
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(input.getEmail(), input.getPassword()));
 
@@ -64,15 +70,25 @@ public class AuthService {
     private String username;
     @Value("${spring.mail.password}")
     private String password;
-    public void sendVerificationEmail(String email) {
 
-        String token = ""; // TODO: add token generation
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(email);
-        message.setSubject("Verify your email for BoilerTickets");
-        message.setText("Please click the link below to verify your email: " + "http://localhost:8080/verify?token=" + token);
-        // TODO: make sure it's correct website
-        // TODO: make it look better
-        emailSender.send(message);
+    public void sendVerificationEmail(String email, byte[] token) {
+        try {
+            String tokenString = Base64.getUrlEncoder().withoutPadding().encodeToString(token);
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(email);
+            message.setSubject("Verify your email for BoilerTickets");
+            message.setText(
+                    "Please click the link below to verify your email: " + "http://localhost:8080/auth/verify?token="
+                            + tokenString);
+            // TODO: make sure it's correct website
+            // TODO: make it look better
+            emailSender.send(message);
+        } catch (Exception e) {
+            LoggerFactory.getLogger(AuthService.class).error("Failed to send verification email to " + email, e);
+        }
+    }
+
+    public void verifyEmail(String token) {
+        userRepo.verifyUserByTokenString(token);
     }
 }

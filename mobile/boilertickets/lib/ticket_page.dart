@@ -1,13 +1,12 @@
+import "package:boilertickets/api/default_api.dart";
+import "package:boilertickets/auth/http_bearer_auth.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import "package:boilertickets/settings_slider_box.dart";
 import "package:boilertickets/friend_settings_widget.dart";
-import 'package:boilertickets/api.dart';
 
 // for making HTTP requests & decoding JSON
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
@@ -27,9 +26,8 @@ class _TicketPageState extends State<TicketPage> {
   List<Map<String, String>> events = [];
 
   // user location (***fixed for now – West Lafayette***)
-  final double userLat = 40.4240;
-  final double userLon = -86.9290;
-
+  final double userLat = 40.424757517118486;
+  final double userLon = -86.91059763903115;
   // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
 
@@ -43,51 +41,33 @@ class _TicketPageState extends State<TicketPage> {
     double? radius,
   }) async {
     try {
-      // Base URL *** hard coded ***
-      String url = 'http://127.0.0.1:8080/events/';
-
-      // Query parameters
-      List<String> params = [];
-
-      if (startDate != null && endDate != null) {
-        params.add('startDate=$startDate');
-        params.add('endDate=$endDate');
-      }
-
-      // Always include user location and radius
-      params.add('lat=${lat ?? userLat}');
-      params.add('lon=${lon ?? userLon}');
-      params.add('radiusMeters=${(radius ?? radiusMeters).toInt()}');
-
-      // Combine parameters
-      if (params.isNotEmpty) {
-        url += '?${params.join('&')}';
-      }
-
-      print("Fetching: $url with authToken=$authToken");
-
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {'X-Session-Token': 'Bearer $authToken'},
+      final api = DefaultApi();
+      String token = api.apiClient.authentication is HttpBearerAuth
+          ? (api.apiClient.authentication as HttpBearerAuth).accessToken ?? ""
+          : "";
+      print("Fetching events with authToken=$token");
+      final response = await api.rootGet(
+        startDate: DateTime.tryParse(startDate ?? ""),
+        endDate: DateTime.tryParse(endDate ?? ""),
+        lat: lat ?? userLat,
+        lon: lon ?? userLon,
+        radiusMeters: (radius ?? radiusMeters).toInt(),
       );
-
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        final List<dynamic> fetched = data['events'];
-
-        // adds new 'distance' key to each event in the frontend list.
+      if (response == null) {
+        print("Failed to load events: response is null");
+        setState(() => isLoading = false);
+        return;
+      } else {
         setState(() {
-          events = fetched.map<Map<String, String>>((e) {
-            final dateTime = DateTime.parse(e['date']);
+          events = response.map<Map<String, String>>((e) {
+            final dateTime = e.dateTime.toLocal();
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
             // convert distanceMeters → readable text
-            double? distanceMeters = e['distanceMeters']?.toDouble();
-            String distanceDisplay;
-            if (distanceMeters == null) {
-              distanceDisplay = "N/A";
-            } else if (distanceMeters < 1000) {
+            double? distanceMeters = radius ?? radiusMeters;
+            String distanceDisplay = "N/A";
+            if (distanceMeters < 1000) {
               distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
             } else {
               distanceDisplay =
@@ -95,16 +75,13 @@ class _TicketPageState extends State<TicketPage> {
             }
 
             return {
-              "name": e['name'].toString(),
+              "name": e.name,
               "date": formattedDate,
               "distance": distanceDisplay,
             };
           }).toList();
           isLoading = false;
         });
-      } else {
-        print("Failed to load events: ${response.statusCode}");
-        setState(() => isLoading = false);
       }
     } catch (e) {
       print("Error fetching events: $e");

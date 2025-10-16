@@ -168,4 +168,10 @@ public class AuthDBDummy implements AuthDBConn {
         authTableByUserIdDummy.clear();
         authTableByUsernameDummy.clear();
     }
+
+    @Override
+    public void verifyUserByTokenString(String token) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'verifyUserByTokenString'");
+    }
 }
