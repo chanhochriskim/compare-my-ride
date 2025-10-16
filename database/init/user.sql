@@ -48,6 +48,7 @@ CREATE TABLE users (
     password_hash BYTEA,
     password_salt BYTEA,
     created_at TIMESTAMP DEFAULT NOW()
+    notification_time TIMESTAMP DEFAULT (NOW() + INTERVAL '1 day')
 );
 -- create lookup indices
 CREATE UNIQUE INDEX email_lookup ON users (email);
