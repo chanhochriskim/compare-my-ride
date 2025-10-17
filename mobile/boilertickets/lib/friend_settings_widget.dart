@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:boilertickets/variables.dart';
+import 'package:boilertickets/ui_variables.dart';
 
 class FriendSettingsWidget extends StatefulWidget {
   const FriendSettingsWidget({super.key});
@@ -47,6 +49,32 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
       }
     } catch (e) {
       print('Error fetching friends: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error, color: Colors.white),
+            SizedBox(width: 8),
+            Text(
+              "Cannot get list of friends",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontFamily: "Inter",
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.only(bottom: MediaQuery.of(context).size.height - 150, top: 16, left: 16, right: 16),
+        duration: const Duration(seconds: 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: UIVariables.errorColor,
+      ),
+      );
       setState(() => isLoading = false);
     }
   }
