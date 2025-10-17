@@ -215,6 +215,25 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
+                    if (isUserAttending)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              _setReminder(event);
+                              Navigator.pop(context);
+                            },
+                            icon: const Icon(Icons.notification_add),
+                            label: const Text("Remind Me", style: const TextStyle(fontSize: 18)),
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                              backgroundColor: Colors.orange,
+                            ),
+                          ),
+                        ),
+                      ),
                       
                     SizedBox(height: MediaQuery.of(context).padding.bottom + 10),
                   ],
@@ -224,6 +243,12 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
           },
         );
       },
+    );
+  }
+
+  void _setReminder(EventData event) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Reminder set for ${event["title"] as String? ?? 'this event'}!")),
     );
   }
 
