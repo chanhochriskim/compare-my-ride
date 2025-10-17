@@ -1,6 +1,6 @@
 requests
 beautifulsoup4
-selenium>4.60
+selenium
 webdriver_manager
 pydantic
 psycopg2-binary

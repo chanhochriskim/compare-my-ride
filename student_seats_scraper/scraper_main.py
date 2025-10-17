@@ -8,7 +8,7 @@ def main():
     """
 
     testing = False
-    target = "robert" if testing else target = "production"
+    target = "robert" if testing else "production"
     #football testing
     #game_data = {'Football': ['https://studentseats.com/Game?forumId=2259', 'https://studentseats.com/Game?forumId=2260', 'https://studentseats.com/Game?forumId=2261'], "Men's Basketball": [], "Women's Basketball": [], 'Volleyball': []}
 

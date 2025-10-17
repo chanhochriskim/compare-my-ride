@@ -12,6 +12,8 @@ from selenium.webdriver.support import expected_conditions as EC
 #network proxy blocked webdriver-manager -> need to manually download
 script_dir = os.path.dirname(os.path.realpath(__file__))
 driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
+#driver_path = os.path.join(script_dir, 'chromedriver-linux64', 'chromedriver')
+
 CHROME_DRIVER_PATH = driver_path
 
 import re
