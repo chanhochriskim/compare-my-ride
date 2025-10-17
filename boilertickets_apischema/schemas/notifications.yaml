@@ -1,11 +1,12 @@
+
 openapi: 3.0.0
 info:
-  title: Notification API
+  title: BoilerTickets Notifications API
   version: 1.0.0
 paths:
   /notifications:
     get:
-      summary: Get all notifications for a user
+      summary: Get all notifications for the user
       responses:
         '200':
           description: A list of notifications
@@ -15,6 +16,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Notification'
+        '500':
+          description: Internal server error
     post:
       summary: Create a new notification
       requestBody:
@@ -26,6 +29,7 @@ paths:
       responses:
         '201':
           description: Notification created successfully
+
   /notifications/{notificationId}:
     get:
       summary: Get a specific notification
@@ -38,13 +42,15 @@ paths:
             format: uuid
       responses:
         '200':
-          description: The requested notification
+          description: A single notification
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Notification'
+        '404':
+          description: Notification not found
     put:
-      summary: Update a specific notification
+      summary: Update a notification
       parameters:
         - name: notificationId
           in: path
@@ -62,7 +68,7 @@ paths:
         '200':
           description: Notification updated successfully
     delete:
-      summary: Delete a specific notification
+      summary: Delete a notification
       parameters:
         - name: notificationId
           in: path
@@ -73,18 +79,38 @@ paths:
       responses:
         '204':
           description: Notification deleted successfully
+
+  /remind-me:
+    post:
+      summary: Create a new notification for an event reminder
+      parameters:
+        - name: eventId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Notification created successfully
+        '404':
+          description: Event not found
+
 components:
   schemas:
     Notification:
       type: object
       properties:
-        event_id:
+        notificationId:
           type: string
           format: uuid
-        user_id:
+        eventId:
           type: string
           format: uuid
-        send_time:
+        userId:
+          type: string
+          format: uuid
+        sendTime:
           type: string
           format: date-time
         message:
@@ -92,13 +118,13 @@ components:
     NotificationInput:
       type: object
       properties:
-        event_id:
+        eventId:
           type: string
           format: uuid
-        user_id:
+        userId:
           type: string
           format: uuid
-        send_time:
+        sendTime:
           type: string
           format: date-time
         message:
