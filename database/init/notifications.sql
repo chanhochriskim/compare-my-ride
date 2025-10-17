@@ -65,7 +65,7 @@ BEGIN
             NOW(),
             NEW.event_id,
             i.user_id,
-            'The minimum ticket price of an event you''re interested in has changed'
+            "The minimum ticket price of an event you're interested in has changed"
         FROM interested_in_event i
         WHERE i.event_id = NEW.event_id;
     END IF;
