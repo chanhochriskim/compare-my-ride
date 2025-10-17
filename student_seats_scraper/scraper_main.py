@@ -6,6 +6,9 @@ def main():
     """
     Entry point for the student seats scraper.
     """
+
+    testing = False
+    target = "robert" if testing else target = "production"
     #football testing
     #game_data = {'Football': ['https://studentseats.com/Game?forumId=2259', 'https://studentseats.com/Game?forumId=2260', 'https://studentseats.com/Game?forumId=2261'], "Men's Basketball": [], "Women's Basketball": [], 'Volleyball': []}
 
@@ -20,7 +23,7 @@ def main():
     for game in game_data:
         print("Inserting to DB...")
         if game: # null pointer check
-            insert_event(eval(game)) # HACK convert json string back to dict
+            insert_event(eval(game), target) # HACK convert json string back to dict
 
     
 
