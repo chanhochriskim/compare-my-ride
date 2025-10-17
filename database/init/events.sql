@@ -20,6 +20,7 @@ CREATE TABLE events (
     internal_ticket_count INTEGER DEFAULT 0,
     internal_offerings JSONB,
     external_offerings JSONB,
+    minimum_price DOUBLE PRECISION,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
