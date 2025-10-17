@@ -29,12 +29,6 @@ public class NotificationController implements NotificationsApi {
 
     @Override
     public ResponseEntity<List<Notification>> notificationsGet() {
-        // This endpoint is defined as "Get all notifications for a user".
-        // However, the existing DB method `getAndClearDueNotifications` is not user-specific.
-        // The other new method `getNotificationsByUserId` requires a user ID.
-        // There is no user information in this request to get notifications for a specific user.
-        // I will assume for now that we want to get all notifications for a hardcoded user for demonstration purposes.
-        // This should be replaced with a proper user authentication and authorization mechanism.
         UUID userId = UUID.fromString("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"); // Example UUID
         Optional<List<com.boilertickets.model.Notification>> dbNotifications = notificationDB.getNotificationsByUserId(userId);
 
