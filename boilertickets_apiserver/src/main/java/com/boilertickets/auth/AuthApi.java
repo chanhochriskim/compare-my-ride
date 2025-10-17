@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.boilertickets.auth.api.MeApi;
 import com.boilertickets.auth.api.LoginApi;
 import com.boilertickets.auth.api.RegisterApi;
+import com.boilertickets.auth.api.RegisterWithGoogleApi;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.AuthResponse;
 import com.boilertickets.auth.api.model.UserCreate;
@@ -29,7 +31,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping(value = "/auth")
-public class AuthApi implements LoginApi, RegisterApi {
+public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, MeApi {
 
     private final Logger l;
     private final AuthService authService;
@@ -44,15 +46,15 @@ public class AuthApi implements LoginApi, RegisterApi {
         this.jwtService = jwtService;
     }
 
-    @GetMapping("/me")
-    public ResponseEntity<String> authenticatedUser() {
+    @Override
+    public ResponseEntity<String> meGet() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = (User) authentication.getPrincipal();
         l.info("/auth/me triggered for user " + currentUser.getEmail());
 
         return ResponseEntity.ok(currentUser.getFirstName() + " " + currentUser.getLastName());
     }
-    
+
     @Override
     public ResponseEntity<AuthResponse> registerPost(@Valid UserCreate userCreate) {
         l.debug(userCreate.toString());
@@ -101,5 +103,26 @@ public class AuthApi implements LoginApi, RegisterApi {
     public ResponseEntity<String> verifyEmail(@RequestParam(name = "token", required = true) String token) {
         authService.verifyEmail(token);
         return ResponseEntity.ok("Email verified successfully");
+    }
+
+    @Override
+    public ResponseEntity<Void> registerWithGooglePost(@Valid UserCreate userCreate) {
+        l.debug(userCreate.toString());
+
+        Optional<String> operr = AuthUtil.ValidateUserCreate(userCreate);
+        if (!operr.isEmpty()) {
+            l.debug(operr.get());
+            return ResponseEntity.badRequest().build();
+        }
+
+        try {
+            authService.signupWithGoogle(userCreate);
+        } catch (Exception e) {
+            l.debug(String.format("db user insert failed: %s", e.getMessage()));
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .build();
+        }
+        l.info(String.format("Created user %s", userCreate.getEmail()));
+        return ResponseEntity.ok().build();
     }
 }

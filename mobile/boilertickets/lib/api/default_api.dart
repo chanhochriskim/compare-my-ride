@@ -199,6 +199,51 @@ class DefaultApi {
     return false;
   }
 
+
+  /// Register a new user via google auth
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [UserCreate] userCreate (required):
+  Future<Response> registerWithGooglePostWithHttpInfo(UserCreate userCreate,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/registerWithGoogle';
+
+    // ignore: prefer_final_locals
+    Object? postBody = userCreate;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Register a new user via google auth
+  ///
+  /// Parameters:
+  ///
+  /// * [UserCreate] userCreate (required):
+  Future<void> registerWithGooglePost(UserCreate userCreate,) async {
+    final response = await registerWithGooglePostWithHttpInfo(userCreate,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+  }
+
   Future<List<EventDTO>?> attendingGet() async {
     final response = await friendsAttendingGetWithHttpInfo();
     if (response.statusCode >= HttpStatus.badRequest) {
