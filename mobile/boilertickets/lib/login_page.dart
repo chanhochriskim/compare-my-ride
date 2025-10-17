@@ -199,6 +199,17 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
+            BoilerTicketsButton(
+              text: "Go to Ticket Page",
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => TicketPage()),
+                );
+              },
+              bgColor: UIVariables.secondaryButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
           ],
         ),
       ),

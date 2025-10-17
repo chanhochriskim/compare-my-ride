@@ -5,6 +5,8 @@ import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import "package:boilertickets/settings_slider_box.dart";
 import "package:boilertickets/friend_settings_widget.dart";
+import 'package:boilertickets/api.dart';
+import 'package:boilertickets/ui_variables.dart';
 
 // for making HTTP requests & decoding JSON
 
@@ -108,7 +110,10 @@ class _TicketPageState extends State<TicketPage> {
               context: context,
               box: SlidingBox(
                 body: Column(
-                  children: [SettingsSliderBox(), FriendSettingsWidget()],
+                  children: [
+                    SettingsSliderBox(),
+                    FriendSettingsWidget(),
+                  ],
                 ),
               ),
             ),
@@ -116,11 +121,13 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : events.isEmpty
+      body: Row(
+        children: [
+          Padding(  
+            padding: const EdgeInsets.all(16.0),
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : events.isEmpty
             ? const Center(child: Text("No events found."))
             : ListView.builder(
                 itemCount: events.length,
@@ -166,6 +173,8 @@ class _TicketPageState extends State<TicketPage> {
                   );
                 },
               ),
+            ),
+        ],
       ),
     );
   }
