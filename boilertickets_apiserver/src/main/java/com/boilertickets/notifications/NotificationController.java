@@ -12,14 +12,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.boilertickets.auth.services.AuthDBConn;
 import com.boilertickets.events.EventDB;
-import com.boilertickets.events.EventDBPostgres;
-import com.boilertickets.users.UserDB;
-import com.boilertickets.users.UserDBPostgres;
 import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
-import java.time.LocalDateTime;
 import com.boilertickets.notifications.api.RemindMeApi;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -27,6 +28,14 @@ import org.springframework.security.core.context.SecurityContextHolder;
 public class NotificationController implements NotificationsApi, RemindMeApi {
 
     private final NotificationDB notificationDB = NotificationDBPostgres.getInstance();
+    private final EventDB eventDB;
+    private final AuthDBConn userDB;
+
+    @Autowired
+    public NotificationController(EventDB eventDB, AuthDBConn userDB) {
+        this.eventDB = eventDB;
+        this.userDB = userDB;
+    }
 
     private Notification toApiNotification(com.boilertickets.model.Notification dbNotification) {
         Notification apiNotification = new Notification();
@@ -82,21 +91,19 @@ public class NotificationController implements NotificationsApi, RemindMeApi {
 
     @Override
     public ResponseEntity<Void> remindMePost(UUID eventId) {
-        EventDB eventDB = EventDBPostgres.getInstance();
-        UserDB userDB = UserDBPostgres.getInstance();
-
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication.getName();
 
-        Optional<Event> event = eventDB.getEventById(eventId);
+        Optional<Event> event = eventDB.getEventByID(eventId);
         Optional<User> user = userDB.getUserByUsername(username);
 
         if (event.isPresent() && user.isPresent()) {
             Event e = event.get();
             User u = user.get();
 
-            LocalDateTime sendTime = e.getEventDate().minus(u.getNotificationTime());
-            String message = e.getEventName() + " is happening soon!";
+            LocalDateTime localSendTime = e.getDateTime().toLocalDateTime();
+            OffsetDateTime sendTime = localSendTime.atOffset(ZoneOffset.UTC);
+            String message = e.getName() + " is happening soon!";
 
             NotificationInput notificationInput = new NotificationInput();
             notificationInput.setEventId(e.getEventId());
