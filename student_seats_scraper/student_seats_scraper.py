@@ -15,6 +15,10 @@ from selenium.webdriver.support import expected_conditions as EC
 #driver_path = os.path.join(script_dir, 'chromedriver-linux64', 'chromedriver')
 CHROME_DRIVER_PATH = "/usr/bin/chromedriver"
 
+#for user data dir (temp profile) -> linux
+import tempfile
+import shutil
+
 import re
 from pydantic import BaseModel
 from datetime import date
@@ -74,14 +78,24 @@ def get_target_list():
     #service = Service(ChromeDriverManager().install())
     service = Service(executable_path=CHROME_DRIVER_PATH)
 
-    driver = webdriver.Chrome(service=service)
-    driver.maximize_window()
+
+    options = Options()
+    options.add_argument("--headless") 
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--window-size=1920,1080")
+    user_data_dir = tempfile.mkdtemp()
+    options.add_argument(f"--user-data-dir={user_data_dir}")
+
+    driver = None
 
     # start scraping
     try:
         # TODO Proxy / cycle
         # HACK Wait for load (dynamic, might need to adjust later)
-        
+        driver = webdriver.Chrome(service=service, options=options)
+        #driver.maximize_window()
+
         driver.get(target_url)
         #print("Wait 4 dynamic thingys")
         wait = WebDriverWait(driver, 15)
@@ -140,6 +154,15 @@ def get_target_list():
         # cleanup
         print("Closing the browser.")
         driver.quit()
+        
+        # duplicate, but safer
+        if driver:
+            print("Closing the browser.")
+            driver.quit()
+        
+        if user_data_dir and os.path.exists(user_data_dir):
+            print(f"Removing temporary directory: {user_data_dir}")
+            shutil.rmtree(user_data_dir)
 
     # output results (XXX remove print)
     ''''''
@@ -184,18 +207,28 @@ def scrape_game_data(target_dict):
     options.add_argument("--start-maximized") #maximize window
     options.add_argument("--disable-extensions") #ad blocker
     options.add_argument("--remote-debugging-port=9222") 
+    options.add_argument("--headless") 
+    options.add_argument("--window-size=1920,1080")
+    user_data_dir = tempfile.mkdtemp()
+    options.add_argument(f"--user-data-dir={user_data_dir}")
 
-    driver = webdriver.Chrome(service=service, options=options)
 
+    driver = None
+
+   
+
+    '''
     # script to hide the "webdriver" flag from the browser
     driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
         "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined})"
     })
-
-    driver.maximize_window()
+    '''
+    #driver.maximize_window()
 
 
     try:
+        driver = webdriver.Chrome(service=service, options=options)
+
         wait = WebDriverWait(driver, 15)
         for sport, links in target_dict.items():
             print(f"\n=== Scraping Games for {sport} ===")
@@ -424,3 +457,10 @@ def scrape_game_data(target_dict):
     finally:
         print("\nClosing browser for game data scraping.")
         driver.quit()
+        if driver:
+            print("Closing the browser.")
+            driver.quit()
+        
+        if user_data_dir and os.path.exists(user_data_dir):
+            print(f"Removing temporary directory: {user_data_dir}")
+            shutil.rmtree(user_data_dir)
