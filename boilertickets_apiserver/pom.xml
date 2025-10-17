@@ -122,7 +122,7 @@
                             </configOptions>
                         </configuration>
                     </execution>
-                     <execution>
+                    <execution>
                         <id>social</id>
                         <goals>
                             <goal>generate</goal>
@@ -140,6 +140,27 @@
                                 <generateSupportingFiles>false</generateSupportingFiles>
                                 <apiPackage>com.boilertickets.social.api</apiPackage>
                                 <modelPackage>com.boilertickets.social.api.model</modelPackage>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>notifications</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>./../boilertickets_apischema/schemas/notifications.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <output>${project.build.directory}/generated-sources/openapi</output>
+                            <configOptions>
+                                <sourceFolder>src/main/java</sourceFolder>
+                                <configHelp>true</configHelp>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <interfaceOnly>true</interfaceOnly>
+                                <skipDefaultInterface>true</skipDefaultInterface>
+                                <generateSupportingFiles>false</generateSupportingFiles>
+                                <apiPackage>com.boilertickets.notifications.api</apiPackage>
+                                <modelPackage>com.boilertickets.notifications.api.model</modelPackage>
                             </configOptions>
                         </configuration>
                     </execution>
@@ -161,6 +182,10 @@
         <dependency>
             <groupId>org.springframework.data</groupId>
             <artifactId>spring-data-commons</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
         <!--SpringDoc dependencies -->
         <dependency>

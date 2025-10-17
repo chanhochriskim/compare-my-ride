@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -32,20 +33,23 @@ public class Util {
     }
 
     public static List<ExternalTicketOffering> externalTicketOfferingFromJson(String string) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'externalTicketOfferingFromJson'");
+        LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingFromJson not implemented");
+        return List.of();
     }
 
     public static List<InternalTicketOffering> internalTicketOfferingFromJson(String string) {
         // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'internalTicketOfferingFromJson'");
+        LoggerFactory.getLogger(Util.class).warn("internalTicketOfferingFromJson not implemented");
+        return List.of();
     }
 
     public static String internalTicketOfferingToJson(List<InternalTicketOffering> ticketOfferings) {
-        throw new UnsupportedOperationException("Unimplemented method 'internalTicketOfferintToJson'");
+        LoggerFactory.getLogger(Util.class).warn("internalTicketOfferingToJson not implemented");
+        return "{}";
     }
 
     public static String externalTicketOfferingToJson(List<ExternalTicketOffering> ticketOfferings) {
-        throw new UnsupportedOperationException("Unimplemented method 'externalTicketOfferintToJson'");
+        LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingToJson not implemented");
+        return "{}";
     }
 }

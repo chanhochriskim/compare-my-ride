@@ -8,7 +8,10 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-part of openapi.api;
+
+
+import 'package:boilertickets/api_helper.dart';
+import 'authentication.dart';
 
 class ApiKeyAuth implements Authentication {
   ApiKeyAuth(this.location, this.paramName);

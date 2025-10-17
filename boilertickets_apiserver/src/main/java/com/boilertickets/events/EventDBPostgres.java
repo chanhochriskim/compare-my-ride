@@ -37,17 +37,16 @@ public class EventDBPostgres extends EventDB {
     private static final String searchStart = "SELECT * FROM Events WHERE isPrivate = false";
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
-    private static final String filterByLocation = "ST_DWithin(location_geography, ST_MakePoint(?, ?)::geography, ?)";
+    private static final String filterByLocation = "ST_DWithin(location_geography, 'SRID=4326;POINT(%f %f)', ?)";
     private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
-
     private static final String get_events_friends_attending = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_friends_interested = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_usr_attending = "SELECT e.* FROM Events e JOIN will_attend_events wae ON e._EventID = wae._EventID WHERE wae._UserID = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e._EventID IN (SELECT _EventID FROM interested_in_event WHERE _UserID = ?)))";
 
     private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
-   private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
+    private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
 
     private static EventDBPostgres instance = null;
 
@@ -86,7 +85,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getEventsUserisAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
+                PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -107,7 +106,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
+                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -128,7 +127,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
+                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -156,10 +155,11 @@ public class EventDBPostgres extends EventDB {
         throw new UnsupportedOperationException("Unimplemented method 'deleteEvent'");
     }
 
-//    public Optional<Event> getEventById(UUID eventId) {
-//        // TODO Auto-generated method stub
-//        throw new UnsupportedOperationException("Unimplemented method 'getEventById'");
-//    }
+    // public Optional<Event> getEventById(UUID eventId) {
+    // // TODO Auto-generated method stub
+    // throw new UnsupportedOperationException("Unimplemented method
+    // 'getEventById'");
+    // }
 
     public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
         // TODO Auto-generated method stub
@@ -169,17 +169,20 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
             java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate) {
         String sqlStatement = searchStart;
-        boolean needsAnd = true;
         if (q != null && !q.isEmpty()) {
+            l.info("Filtering by string q");
             sqlStatement += and + filterByText;
         }
         if (lat != null && lon != null && radiusMeters != null && radiusMeters > 0) {
-            sqlStatement += and + filterByLocation;
+            l.info("Filtering by location lat/lon/radius" + lat + " " + lon + " " + radiusMeters);
+            sqlStatement += and + String.format(filterByLocation, lat, lon);
         }
         if (startDate != null) {
+            l.info("Filtering by startdate" + startDate.toString());
             sqlStatement += and + filterByDateGT;
         }
         if (endDate != null) {
+            l.info("Filtering by enddate" + endDate.toString());
             sqlStatement += and + filterByDateLT;
         }
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sqlStatement)) {
@@ -190,8 +193,6 @@ public class EventDBPostgres extends EventDB {
                 pstmt.setString(paramIndex++, likeQ);
             }
             if (lat != null && lon != null && radiusMeters != null && radiusMeters > 0) {
-                pstmt.setDouble(paramIndex++, lon);
-                pstmt.setDouble(paramIndex++, lat);
                 pstmt.setInt(paramIndex++, radiusMeters);
             }
             if (startDate != null) {
@@ -200,15 +201,16 @@ public class EventDBPostgres extends EventDB {
             if (endDate != null) {
                 pstmt.setObject(paramIndex++, endDate);
             }
-            l.info(pstmt.toString());
+            l.info("Executing query");
             ResultSet results = pstmt.executeQuery();
             List<Event> events = new java.util.ArrayList<Event>();
             while (results.next()) {
                 events.add(new Event(results));
             }
+            l.info(String.format("Found %d events", events.size()));
             return Optional.of(events);
-        } catch (SQLException e) {
-            e.printStackTrace();
+        } catch (Exception e) {
+            l.error("Error executing sql query", e);
             return Optional.empty();
         }
     }
@@ -308,7 +310,8 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void modifyDescription(UUID _EventUUID, String desc) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
 
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);
@@ -340,7 +343,6 @@ public class EventDBPostgres extends EventDB {
         return eventLink;
     }
 
- 
     // this is the method to mark user as invited to a private event
     @Override
     public void inviteUser(UUID user, UUID event) {
@@ -365,13 +367,14 @@ public class EventDBPostgres extends EventDB {
                 pstmt2.executeUpdate();
             }
         } catch (SQLException e) {
-            e.printStackTrace();        }
+            e.printStackTrace();
+        }
     }
 
     @Override
     public void markUserAsAttending(UUID user, UUID event) {
         try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(insert_attendance)) {
+                PreparedStatement pstmt = conn.prepareStatement(insert_attendance)) {
 
             pstmt.setObject(1, UUID.randomUUID());
             pstmt.setObject(2, user);

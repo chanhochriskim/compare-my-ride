@@ -9,6 +9,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 public class User implements UserDetails {
 
+    public boolean accountVerified = true;
+
     private java.util.UUID _UserId;
 
     public java.util.UUID getUserId() {
@@ -110,6 +112,10 @@ public class User implements UserDetails {
         this._Email = results.getString("email");
         this._PasswordHash = results.getBytes("password_hash");
         this._PasswordSalt = results.getBytes("password_salt");
+    }
+
+    public User() {
+        // empty constructor
     }
 
 

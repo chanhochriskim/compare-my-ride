@@ -1,6 +1,8 @@
 // ** DISCLAIMER ** chris, oct 12 2025
 // This is a placeholder Profile Page for demonstration purposes.
 // The page with corresponding actual DB connection will be implemented later with proper user authentication.
+import 'package:boilertickets/api.dart';
+import 'package:boilertickets/api/default_api.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -33,18 +35,21 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   // GET request to /friends/$currentUser
   Future<void> fetchFriends() async {
     try {
-      final response = await http.get(
-        Uri.parse('http://127.0.0.1:8080/friends/$currentUser'),
-      );
+      final api = DefaultApi();
+      // final response = await http.get(
+      //   Uri.parse('http://localhost:8080/users/me/friends'),
+      //   headers: {'X-Session-Token': 'Bearer $authToken'},
+      // );
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
+      final response = await api.meFriendsGet();
+      if (response != null) {
+
         setState(() {
-          friends = List<String>.from(data['friends']);
+          friends = response.map((friend) => friend.username!).toList();
           isLoading = false;
         });
       } else {
-        print('Failed to load friends. Status code: ${response.statusCode}');
+        print('Failed to load friends');
         setState(() => isLoading = false);
       }
     } catch (e) {
@@ -84,6 +89,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     try {
       final response = await http.get(
         Uri.parse('http://127.0.0.1:8080/friends/pending/$currentUser'),
+        headers: {'X-Session-Token': 'Bearer $authToken'},
       );
 
       if (response.statusCode == 200) {
@@ -113,7 +119,10 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     try {
       final response = await http.post(
         Uri.parse('http://127.0.0.1:8080/friends/request'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-Token': 'Bearer $authToken',
+        },
         body: json.encode({'from_user': currentUser, 'to_user': username}),
       );
 
@@ -152,7 +161,10 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     try {
       final response = await http.post(
         Uri.parse('http://127.0.0.1:8080/friends/respond'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-Token': 'Bearer $authToken',
+        },
         body: json.encode({
           'from_user': fromUser,
           'to_user': '$currentUser',
@@ -180,7 +192,10 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     try {
       final response = await http.post(
         Uri.parse('http://127.0.0.1:8080/friends/remove'),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-Token': 'Bearer $authToken',
+        },
         body: json.encode({'user': '$currentUser', 'target': target}),
       );
 

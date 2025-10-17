@@ -13,6 +13,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.boilertickets.auth.api.LoginApi;
@@ -94,5 +95,11 @@ public class AuthApi implements LoginApi, RegisterApi {
         String jwtToken = jwtService.generateToken(u);
         l.info(String.format("User %s logged in with jwt [%s]", authRequest.getEmail(), jwtToken));
         return ResponseEntity.ok(new AuthResponse().message(jwtToken));
+    }
+
+    @GetMapping("/verify")
+    public ResponseEntity<String> verifyEmail(@RequestParam(name = "token", required = true) String token) {
+        authService.verifyEmail(token);
+        return ResponseEntity.ok("Email verified successfully");
     }
 }
