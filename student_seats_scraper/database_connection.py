@@ -3,10 +3,10 @@ import sys
 import json
 from datetime import datetime
 
-def insert_event_from_json(event_data_json):
+def insert_event_from_json(event_data_json, database_name):
     # DB connection parameters
     DB_HOST = "localhost"
-    DB_NAME = "robert"
+    DB_NAME = database_name
     DB_USER = "robert"
     DB_PASS = "default"
     DB_PORT = "5432"
