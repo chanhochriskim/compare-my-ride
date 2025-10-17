@@ -10,11 +10,10 @@ from selenium.webdriver.support import expected_conditions as EC
 #from webdriver_manager.chrome import ChromeDriverManager
 #https://googlechromelabs.github.io/chrome-for-testing/#stable
 #network proxy blocked webdriver-manager -> need to manually download
-script_dir = os.path.dirname(os.path.realpath(__file__))
-driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
+#script_dir = os.path.dirname(os.path.realpath(__file__))
+#driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
 #driver_path = os.path.join(script_dir, 'chromedriver-linux64', 'chromedriver')
-
-CHROME_DRIVER_PATH = driver_path
+CHROME_DRIVER_PATH = "/usr/bin/chromedriver"
 
 import re
 from pydantic import BaseModel
@@ -173,7 +172,7 @@ def scrape_game_data(target_dict):
     json_list = []
 
     # chrome driver setup (using new selenium function)
-    service = Service()
+    service = Service(executable_path=CHROME_DRIVER_PATH)
 
     options = Options()
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
