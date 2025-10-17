@@ -34,4 +34,5 @@ public interface AuthDBConn extends CrudRepository<User, UUID> {
      */
     public void removeSession(UUID sessionId);
 
+    public void verifyUserByTokenString(String token);
 }

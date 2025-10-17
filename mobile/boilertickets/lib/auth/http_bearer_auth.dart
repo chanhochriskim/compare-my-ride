@@ -8,7 +8,10 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-part of openapi.api;
+
+
+import 'package:boilertickets/api_helper.dart';
+import 'authentication.dart';
 
 typedef HttpBearerAuthProvider = String Function();
 
@@ -43,7 +46,7 @@ class HttpBearerAuth implements Authentication {
     }
 
     if (accessToken.isNotEmpty) {
-      headerParams['Authorization'] = 'Bearer $accessToken';
+      headerParams['X-Session-Token'] = 'Bearer $accessToken';
     }
   }
 }

@@ -12,7 +12,7 @@ CREATE TABLE events (
     event_date TIMESTAMP NOT NULL,
     latitude DOUBLE PRECISION,
     longitude DOUBLE PRECISION,
-    location_geography geography(POINT, 4326) generated always as (ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)) stored,
+    location_geography geography(POINT, 4326) generated always as (ST_SetSRID(ST_MakePoint(latitude, longitude), 4326)) stored,
     event_urls TEXT[],
     host_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     organizer_id UUID REFERENCES users(user_id) ON DELETE CASCADE,

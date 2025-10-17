@@ -5,13 +5,13 @@ import com.boilertickets.social.services.SocialService;
 
 import jakarta.validation.Valid;
 
-import com.boilertickets.social.api.UsersApi;
+import com.boilertickets.social.api.MeApi;
 import com.boilertickets.social.api.model.FriendModify;
 import com.boilertickets.social.api.model.FriendRequest;
+import com.boilertickets.social.api.model.MeChangeAccountPostRequest;
+import com.boilertickets.social.api.model.MePatchRequest;
 import com.boilertickets.social.api.model.SearchFilters;
 import com.boilertickets.social.api.model.UserProfile;
-import com.boilertickets.social.api.model.UsersMeChangeAccountPostRequest;
-import com.boilertickets.social.api.model.UsersMePatchRequest;
 
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +31,8 @@ import java.util.Map;
 // @RequestMapping = base path (all starts with /users/me)
 
 @RestController
-@RequestMapping("/users/me")
-public class SocialController implements UsersApi {
+@RequestMapping("/users")
+public class SocialController implements MeApi {
     Logger l = org.slf4j.LoggerFactory.getLogger(SocialController.class);
     private final SocialService socialService;
 
@@ -42,15 +42,14 @@ public class SocialController implements UsersApi {
     }
 
     // POST /users/me/change-account (matches with social.yaml)
-    @PostMapping("/change-account")
     @Override
-    public ResponseEntity<String> usersMeChangeAccountPost(
-            @Valid UsersMeChangeAccountPostRequest usersMeChangeAccountPostRequest) {
+    public ResponseEntity<String> meChangeAccountPost(
+            @Valid MeChangeAccountPostRequest MeChangeAccountPostRequest) {
         l.error("In changeAccountInfo");
         try {
-            String email = usersMeChangeAccountPostRequest.getEmail();
-            String firstName = usersMeChangeAccountPostRequest.getFirstName();
-            String lastName = usersMeChangeAccountPostRequest.getLastName();
+            String email = MeChangeAccountPostRequest.getEmail();
+            String firstName = MeChangeAccountPostRequest.getFirstName();
+            String lastName = MeChangeAccountPostRequest.getLastName();
 
             // we already know current user's ID
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -77,43 +76,56 @@ public class SocialController implements UsersApi {
     }
 
     @Override
-    public ResponseEntity<Void> usersMeFriendsDelete(@Valid FriendModify friendModify) {
+    public ResponseEntity<Void> meFriendsDelete(@Valid FriendModify friendModify) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'usersMeFriendsDelete'");
     }
 
     @Override
-    public ResponseEntity<List<UserProfile>> usersMeFriendsGet() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'usersMeFriendsGet'");
+    public ResponseEntity<List<UserProfile>> meFriendsGet() {
+        l.info("In GET /users/me/friends");
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = (User) authentication.getPrincipal();
+        l.info(String.format("Getting friends for userid %s", currentUser.getUserId()));
+        List<User> friends = socialService.getFriendsList(currentUser.getUserId());
+        List<UserProfile> friendProfiles = friends.stream().map(friend -> {
+            UserProfile profile = new UserProfile();
+            profile.setId(friend.getUserId());
+            profile.setEmail(friend.getEmail());
+            profile.setUsername(friend.getUsername());
+            profile.setFirstName(friend.getFirstName());
+            profile.setLastName(friend.getLastName());
+            return profile;
+        }).toList();
+        return ResponseEntity.ok(friendProfiles);
     }
 
     @Override
-    public ResponseEntity<Void> usersMeFriendsPost(@Valid FriendRequest friendRequest) {
+    public ResponseEntity<Void> meFriendsPost(@Valid FriendRequest friendRequest) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'usersMeFriendsPost'");
     }
 
     @Override
-    public ResponseEntity<UserProfile> usersMeGet() {
+    public ResponseEntity<UserProfile> meGet() {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'usersMeGet'");
     }
 
     @Override
-    public ResponseEntity<UserProfile> usersMePatch(@Valid UsersMePatchRequest usersMePatchRequest) {
+    public ResponseEntity<UserProfile> mePatch(@Valid MePatchRequest MePatchRequest) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'usersMePatch'");
     }
 
     @Override
-    public ResponseEntity<List<SearchFilters>> usersMeSearchesGet() {
+    public ResponseEntity<List<SearchFilters>> meSearchesGet() {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'usersMeSearchesGet'");
     }
 
     @Override
-    public ResponseEntity<Void> usersMeSearchesPost(@Valid SearchFilters searchFilters) {
+    public ResponseEntity<Void> meSearchesPost(@Valid SearchFilters searchFilters) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'usersMeSearchesPost'");
     }

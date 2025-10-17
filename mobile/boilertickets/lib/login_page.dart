@@ -1,4 +1,7 @@
 import "package:boilertickets/api.dart";
+import "package:boilertickets/auth/http_bearer_auth.dart";
+import "../api/default_api.dart";
+import "package:boilertickets/model/auth_request.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
@@ -35,6 +38,7 @@ Future<void> login(BuildContext context, String email, String password) async {
     );
     developer.log(response.toString());
     authToken = response!.message!;
+    api.apiClient.authentication = HttpBearerAuth()..accessToken = authToken;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),
@@ -141,10 +145,23 @@ class _LoginPageState extends State<LoginPage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(width: MediaQuery.of(context).textScaler.scale(20) * 2, height: MediaQuery.of(context).textScaler.scale(20) * 2, child: Image.asset("assets/images/google_icon_transparent_white.png")),
-                  Text("Sign in with Google", style: TextStyle(fontSize: 20, fontFamily: "Inter", fontWeight: FontWeight.bold),)
-                  ],
-                ),
+                  SizedBox(
+                    width: MediaQuery.of(context).textScaler.scale(20) * 2,
+                    height: MediaQuery.of(context).textScaler.scale(20) * 2,
+                    child: Image.asset(
+                      "assets/images/google_icon_transparent_white.png",
+                    ),
+                  ),
+                  Text(
+                    "Sign in with Google",
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontFamily: "Inter",
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
               style: TextButton.styleFrom(
                 backgroundColor: UIVariables.googleButtonColor,
                 foregroundColor: UIVariables.buttonTextColor,
