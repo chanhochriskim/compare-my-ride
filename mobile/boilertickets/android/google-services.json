@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "1093277190449",
+    "project_id": "boilertickets",
+    "storage_bucket": "boilertickets.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1093277190449:android:e5dd972aa48e06ec014810",
+        "android_client_info": {
+          "package_name": "com.example.boilertickets"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1093277190449-07a2naf4egr3qla9ite06btealcr0tma.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.boilertickets",
+            "certificate_hash": "4b8056f09d60528bd7548fda6cab0aad30f722fa"
+          }
+        },
+        {
+          "client_id": "1093277190449-uqa97hnpn95sc8vvc445vjt5sq1c3l1c.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGJzmmIfPS1k3F9iEnP7ArM3EhYwm87uc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1093277190449-uqa97hnpn95sc8vvc445vjt5sq1c3l1c.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1093277190449-fjqc0rg8q5jo3i3vfpouvtpaktfgs1mn.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.boilertickets"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

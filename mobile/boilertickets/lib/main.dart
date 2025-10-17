@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:boilertickets/login_page.dart';
-import 'package:boilertickets/ticket_page.dart';
+import 'package:boilertickets/pages/login_page.dart';
+import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
+import 'dart:async';
 
 Future<void> queryUpdates() async {
   // TODO: check for updates on the server
@@ -12,14 +15,22 @@ Future<void> queryUpdates() async {
   }
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const MyApp());
-  AwesomeNotifications().initialize(
-    null,
-    [
-      NotificationChannel(channelKey: 'basic_channel', channelName: 'Basic Channel', channelDescription: 'This channel is used for basic notifications.', importance: NotificationImportance.Max, enableLights: true, enableVibration: true, defaultColor: Color(0xFF2196F3), ledColor: Color(0xFFFF0000)),
-    ],
-  );
+  AwesomeNotifications().initialize(null, [
+    NotificationChannel(
+      channelKey: 'basic_channel',
+      channelName: 'Basic Channel',
+      channelDescription: 'This channel is used for basic notifications.',
+      importance: NotificationImportance.Max,
+      enableLights: true,
+      enableVibration: true,
+      defaultColor: Color(0xFF2196F3),
+      ledColor: Color(0xFFFF0000),
+    ),
+  ]);
   queryUpdates();
 }
 
@@ -29,10 +40,7 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      home: const PageWrapper(),
-    );
+    return MaterialApp(title: 'Flutter Demo', home: const PageWrapper());
   }
 }
 

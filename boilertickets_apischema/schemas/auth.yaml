@@ -72,6 +72,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthResponse'
+  /registerWithGoogle:
+    post:
+      summary: Register a new user via google auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Created
+        '401':
+          description: Failed
   /login:
     post:
       summary: Authenticate and receive session token

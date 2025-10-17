@@ -3,8 +3,8 @@ import "package:boilertickets/auth/http_bearer_auth.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
-import "package:boilertickets/settings_slider_box.dart";
-import "package:boilertickets/friend_settings_widget.dart";
+import "package:boilertickets/pages/settings_slider_box.dart";
+import "package:boilertickets/pages/friend_settings_widget.dart";
 
 // for making HTTP requests & decoding JSON
 
