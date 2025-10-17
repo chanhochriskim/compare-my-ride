@@ -10,11 +10,13 @@ from selenium.webdriver.support import expected_conditions as EC
 #from webdriver_manager.chrome import ChromeDriverManager
 #https://googlechromelabs.github.io/chrome-for-testing/#stable
 #network proxy blocked webdriver-manager -> need to manually download
-script_dir = os.path.dirname(os.path.realpath(__file__))
-driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
+
+
+#script_dir = os.path.dirname(os.path.realpath(__file__))
+#driver_path = os.path.join(script_dir, 'chromedriver-win64', 'chromedriver.exe')
 #driver_path = os.path.join(script_dir, 'chromedriver-linux64', 'chromedriver')
 
-CHROME_DRIVER_PATH = driver_path
+#CHROME_DRIVER_PATH = driver_path
 
 import re
 from pydantic import BaseModel
@@ -73,9 +75,13 @@ def get_target_list():
 
     # Setup Selenium WebDriver
     #service = Service(ChromeDriverManager().install())
-    service = Service(executable_path=CHROME_DRIVER_PATH)
+    #service = Service(executable_path=CHROME_DRIVER_PATH)
 
+    #driver = webdriver.Chrome(service=service)
+
+    service = Service()
     driver = webdriver.Chrome(service=service)
+
     driver.maximize_window()
 
     # start scraping
