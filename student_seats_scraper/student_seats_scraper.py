@@ -18,6 +18,7 @@ import re
 from pydantic import BaseModel
 from datetime import date
 from typing import Optional
+import json
 
 # data model for scraped ticket data
 class TicketStats(BaseModel):
@@ -374,6 +375,7 @@ def scrape_game_data(target_dict):
                         "location": "Ross-Ade Stadium",
                         "event_date": "2025-10-25",
                         "tickets_on_sale": 150,
+                        "tickets_sold": 45,
                         "viewers": 78,
                         "listed_tickets": {
                             "count": 35,
@@ -393,6 +395,11 @@ def scrape_game_data(target_dict):
 
                     # convert to JSON
                     clean_data = game.model_dump(mode='json')
+
+                    json_string = json.dumps(clean_data, indent=2)
+
+                    return json_string
+                    # TODO insert to db
                 except Exception as e:
                     print(f"Data validation failed! Error: {e}")
 

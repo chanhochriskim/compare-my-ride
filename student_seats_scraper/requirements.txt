@@ -3,3 +3,4 @@ beautifulsoup4
 selenium>4.60
 webdriver_manager
 pydantic
+psycopg2-binary
