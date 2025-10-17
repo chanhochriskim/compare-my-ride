@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>1093277190449-fjqc0rg8q5jo3i3vfpouvtpaktfgs1mn.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.1093277190449-fjqc0rg8q5jo3i3vfpouvtpaktfgs1mn</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>1093277190449-07a2naf4egr3qla9ite06btealcr0tma.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyAxgKDaQEJLI_ywG0CuYhSe17bv09aUs8A</string>
+	<key>GCM_SENDER_ID</key>
+	<string>1093277190449</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.example.boilertickets</string>
+	<key>PROJECT_ID</key>
+	<string>boilertickets</string>
+	<key>STORAGE_BUCKET</key>
+	<string>boilertickets.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:1093277190449:ios:7a718daac752e99d014810</string>
+</dict>
+</plist>
