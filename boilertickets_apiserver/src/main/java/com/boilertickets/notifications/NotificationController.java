@@ -12,9 +12,19 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import com.boilertickets.events.EventDB;
+import com.boilertickets.events.EventDBPostgres;
+import com.boilertickets.users.UserDB;
+import com.boilertickets.users.UserDBPostgres;
+import com.boilertickets.model.Event;
+import com.boilertickets.model.User;
+import java.time.LocalDateTime;
+import com.boilertickets.notifications.api.RemindMeApi;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestController
-public class NotificationController implements NotificationsApi {
+public class NotificationController implements NotificationsApi, RemindMeApi {
 
     private final NotificationDB notificationDB = NotificationDBPostgres.getInstance();
 
@@ -68,5 +78,37 @@ public class NotificationController implements NotificationsApi {
     public ResponseEntity<Void> notificationsPost(NotificationInput notificationInput) {
         notificationDB.createNotification(notificationInput);
         return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
+
+    @Override
+    public ResponseEntity<Void> remindMePost(UUID eventId) {
+        EventDB eventDB = EventDBPostgres.getInstance();
+        UserDB userDB = UserDBPostgres.getInstance();
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        String username = authentication.getName();
+
+        Optional<Event> event = eventDB.getEventById(eventId);
+        Optional<User> user = userDB.getUserByUsername(username);
+
+        if (event.isPresent() && user.isPresent()) {
+            Event e = event.get();
+            User u = user.get();
+
+            LocalDateTime sendTime = e.getEventDate().minus(u.getNotificationTime());
+            String message = e.getEventName() + " is happening soon!";
+
+            NotificationInput notificationInput = new NotificationInput();
+            notificationInput.setEventId(e.getEventId());
+            notificationInput.setUserId(u.getUserId());
+            notificationInput.setSendTime(sendTime);
+            notificationInput.setMessage(message);
+
+            notificationDB.createNotification(notificationInput);
+
+            return ResponseEntity.status(HttpStatus.CREATED).build();
+        } else {
+            return ResponseEntity.notFound().build();
+        }
     }
 }
