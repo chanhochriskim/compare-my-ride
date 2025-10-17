@@ -250,6 +250,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventList"
+  /interested:
+    post:
+      description: Mark interest in event
+      security:
+        - SessionAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema: 
+              $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+
+              
   /attending:
     get:
       description: "Get events the current user is attending"

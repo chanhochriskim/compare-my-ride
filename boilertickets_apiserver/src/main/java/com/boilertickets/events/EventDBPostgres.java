@@ -47,6 +47,7 @@ public class EventDBPostgres extends EventDB {
     private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
     private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
+    private static final String insert_interest_with_defaults = "Insert into interested_in_events (user_id, event_id, expires_at) Values (?, ?, ?)";
 
     private static EventDBPostgres instance = null;
 
@@ -84,8 +85,7 @@ public class EventDBPostgres extends EventDB {
 
     public Optional<List<Event>> getEventsUserisAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -105,8 +105,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -126,8 +125,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -160,7 +158,6 @@ public class EventDBPostgres extends EventDB {
     // throw new UnsupportedOperationException("Unimplemented method
     // 'getEventById'");
     // }
-
     public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'updateEvent'");
@@ -269,8 +266,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
 
             pstmt.setObject(1, dateTime);
             pstmt.setObject(2, _EventUUID);
@@ -283,8 +279,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void modifyEventLocation(UUID _EventUUID, Location location) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
 
             pstmt.setObject(1, location);
             pstmt.setObject(2, _EventUUID);
@@ -310,8 +305,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void modifyDescription(UUID _EventUUID, String desc) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
 
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);
@@ -324,8 +318,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void modifyTicketCount(UUID _EventUUID, int count) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
 
             pstmt.setInt(1, count);
             pstmt.setObject(2, _EventUUID);
@@ -373,8 +366,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void markUserAsAttending(UUID user, UUID event) {
-        try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(insert_attendance)) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(insert_attendance)) {
 
             pstmt.setObject(1, UUID.randomUUID());
             pstmt.setObject(2, user);
@@ -384,5 +376,30 @@ public class EventDBPostgres extends EventDB {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+    }
+
+    @Override
+    public void markEventAsInterested(UUID user, UUID event) {
+        try (Connection conn = getConnection()) {
+            PreparedStatement datePs = conn.prepareStatement(get_event_date);
+            datePs.setObject(1, event);
+            ResultSet dateRs = datePs.executeQuery();
+            OffsetDateTime eventDate = OffsetDateTime.now();
+            if (dateRs.next()) {
+                eventDate = dateRs.getObject("event_date", OffsetDateTime.class);
+            } else { // we didn't get a date - bad (event dne)
+                throw new Error("Event does not exist");
+            }
+            PreparedStatement interestPs = conn.prepareStatement(insert_interest_with_defaults);
+            int i = 1;
+            interestPs.setObject(i++, user);
+            interestPs.setObject(i++, event);
+            interestPs.setObject(i++, eventDate);
+            interestPs.executeQuery();
+
+        } catch (SQLException e) {
+            l.info("Error marking event as interested", e);
+        }
+
     }
 }

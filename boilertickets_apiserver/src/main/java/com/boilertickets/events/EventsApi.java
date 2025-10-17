@@ -16,18 +16,19 @@ import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
 import com.boilertickets.events.api.EventIdApi;
 import com.boilertickets.events.api.FriendsApi;
+import com.boilertickets.events.api.InterestedApi;
 import com.boilertickets.events.api.model.AttendingPostRequest;
 import com.boilertickets.events.api.model.EventCreate;
 import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
 import com.boilertickets.Util;
-import com.boilertickets.events.EventsUtil;
 import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/events")
-public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsApi {
+public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsApi, InterestedApi {
+
     Logger l = LoggerFactory.getLogger(EventsApi.class);
     private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
 
@@ -277,6 +278,17 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         } else {
             return ResponseEntity.status(403).build();
         }
+    }
+
+    @Override
+    public ResponseEntity<Void> interestedPost(@Valid UUID body) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user");
+            return ResponseEntity.status(501).build();
+        }
+        eventDB.markEventAsInterested(opUser.get().getUserId(), body);
+        return ResponseEntity.ok().build();
     }
 
 }
