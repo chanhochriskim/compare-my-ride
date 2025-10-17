@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import 'package:boilertickets/variables.dart';
+import 'package:boilertickets/ui_variables.dart';
+import 'dart:developer' as developer;
+import 'package:boilertickets/ui_elements.dart';
+
+class SettingsSliderBox extends StatelessWidget {
+
+  const SettingsSliderBox({super.key});
+
+  void selectNewPhoto() {
+    developer.log("Select New Photo");
+  }
+
+  void changeAccountInformation() {
+    developer.log("Change Account Information");
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text("Settings", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SizedBox(height: 16),
+          Row(
+            children: [
+              Text("First Name: "),
+              Text(Variables.firstName),
+            ],
+          ),
+          SizedBox(height: 8),
+          Row(
+            children: [
+              Text("Last Name: "),
+              Text(Variables.lastName),
+            ],
+          ),
+          SizedBox(height: 8),
+          Row(
+            children: [
+              Text("Email: "),
+              Text(Variables.email),
+            ],
+          ),
+          SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: Text("Allow friends to see my events:")),
+              Switch(value: Variables.allowFriendsToSeeEvents, onChanged: (value) => Variables.allowFriendsToSeeEvents = value),
+            ],
+          ),
+          SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: Text("Push Notifications:")),
+              Switch(value: Variables.pushNotifications, onChanged: (value) => Variables.pushNotifications = value),
+            ],
+          ),
+          SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: Text("Notify about events nearby:")),
+              Switch(value: Variables.notifyAboutEventsNearby, onChanged: (value) => Variables.notifyAboutEventsNearby = value),
+            ],
+          ),
+          SizedBox(height: 16),
+          Row(
+            children: [
+              Text("Select New Photo:"),
+              IconButton(
+                onPressed: () => selectNewPhoto(),
+                icon: Icon(Icons.add),
+                color: UIVariables.buttonAccentColor,
+              ),
+            ],
+          ),
+          SizedBox(height: 16),
+          BoilerTicketsButton(
+            text: "Change Account Information",
+            onPressed: () => changeAccountInformation(),
+            bgColor: UIVariables.buttonAccentColor,
+            textColor: UIVariables.buttonTextColor,
+          ),
+        ],
+      ),
+    );
+  }
+}

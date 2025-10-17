@@ -19,7 +19,6 @@ import com.boilertickets.auth.JwtAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
-@Profile(value = {"development", "production"})
 public class SecurityConfiguration {
 
     private final AuthenticationProvider authenticationProvider;

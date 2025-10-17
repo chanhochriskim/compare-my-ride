@@ -4,7 +4,9 @@ import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
 import "package:boilertickets/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
-import 'package:boilertickets/profile_page.dart';
+import 'package:awesome_notifications/awesome_notifications.dart';
+import 'package:boilertickets/ticket_page.dart';
+import 'package:boilertickets/event_page.dart';
 
 import "dart:async";
 
@@ -27,10 +29,46 @@ Future<void> login(BuildContext context, String email, String password) async {
   developer.log("Login");
 
   final api = DefaultApi();
-  final response = await api.loginPost(
-    AuthRequest(email: email, password: password),
-  );
-  developer.log(response.toString());
+  try {
+    final response = await api.loginPost(
+      AuthRequest(email: email, password: password),
+    );
+    developer.log(response.toString());
+    authToken = response!.message!;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TicketPage()),
+    );
+  } catch (e) {
+    developer.log(e.toString());
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error, color: Colors.white),
+            SizedBox(width: 8),
+            Text(
+              "Incorrect login or password",
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontFamily: "Inter",
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: UIVariables.errorColor,
+      ),
+    );
+    return;
+  }
 }
 
 void signup(BuildContext context) {
@@ -48,6 +86,11 @@ void signinWithGoogle() {
 class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
+    AwesomeNotifications().isNotificationAllowed().then((isAllowed) {
+      if (!isAllowed) {
+        AwesomeNotifications().requestPermissionToSendNotifications();
+      }
+    });
     final emailController = TextEditingController();
     final passwordController = TextEditingController();
     return Scaffold(
@@ -86,11 +129,29 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
-            BoilerTicketsButton(
+            /*BoilerTicketsButton(
               text: "Sign in with Google",
               onPressed: () => signinWithGoogle(),
               bgColor: UIVariables.googleButtonColor,
               textColor: UIVariables.buttonTextColor,
+            ),
+            */
+            TextButton(
+              onPressed: () => signinWithGoogle(),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(width: MediaQuery.of(context).textScaler.scale(20) * 2, height: MediaQuery.of(context).textScaler.scale(20) * 2, child: Image.asset("assets/images/google_icon_transparent_white.png")),
+                  Text("Sign in with Google", style: TextStyle(fontSize: 20, fontFamily: "Inter", fontWeight: FontWeight.bold),)
+                  ],
+                ),
+              style: TextButton.styleFrom(
+                backgroundColor: UIVariables.googleButtonColor,
+                foregroundColor: UIVariables.buttonTextColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
             ),
             SizedBox(
               width: MediaQuery.of(context).size.width,
@@ -111,11 +172,11 @@ class _LoginPageState extends State<LoginPage> {
               textColor: UIVariables.buttonTextColor,
             ),
             BoilerTicketsButton(
-              text: "Go to Profile",
+              text: "Go to Events",
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => ProfilePage()),
+                  MaterialPageRoute(builder: (context) => EventPage()),
                 );
               },
               bgColor: UIVariables.secondaryButtonColor,

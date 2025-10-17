@@ -21,3 +21,19 @@ This project has several independent codebases. Each is a subdirectory. Contribu
 - (sep 26) design document due date
 - (sep 27) working on sprint 1 planning, coordinating sprint 1 demo
 - (sep 29) sprint 1 planning due
+
+## Proper way for DB Set Up 
+1. create your own .env file /database/.env 
+ex: 
+PGUSER="testuser"
+PGPASSWORD="Testpassword1234!"
+PGDATABASE="boilertickets"
+
+2. then follow the following steps
+->
+set -a
+source ../database/.env
+set +a
+<- this way, we are setting up the enviornment with the following .env
+3. on DB, make run so that it would be properly linked. 
+-> This will load the environment and start Spring Boot with correct DB linkage.

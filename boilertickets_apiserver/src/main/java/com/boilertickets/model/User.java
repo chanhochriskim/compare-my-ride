@@ -7,7 +7,7 @@ import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-public class UserAuthDetail implements UserDetails {
+public class User implements UserDetails {
 
     private java.util.UUID _UserId;
 
@@ -92,7 +92,7 @@ public class UserAuthDetail implements UserDetails {
         this._PasswordSalt = value;
     }
 
-    public UserAuthDetail(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, byte[] PasswordHash_, byte[] PasswordSalt_) {
+    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, byte[] PasswordHash_, byte[] PasswordSalt_) {
         this._UserId = UserId_;
         this._UserName = UserName_;
         this._FirstName = FirstName_;
@@ -102,7 +102,7 @@ public class UserAuthDetail implements UserDetails {
         this._PasswordSalt = PasswordSalt_;
     }
 
-    public UserAuthDetail(ResultSet results) throws Exception {
+    public User(ResultSet results) throws Exception {
         this._UserId = results.getObject("user_id", java.util.UUID.class);
         this._UserName = results.getString("username");
         this._FirstName = results.getString("firstName");
