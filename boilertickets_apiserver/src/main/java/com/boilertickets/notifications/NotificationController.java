@@ -31,7 +31,7 @@ public class NotificationController implements NotificationsApi, RemindMeApi {
     private final EventDB eventDB;
     private final AuthDBConn userDB;
 
-    @Autowired
+
     public NotificationController(EventDB eventDB, AuthDBConn userDB) {
         this.eventDB = eventDB;
         this.userDB = userDB;

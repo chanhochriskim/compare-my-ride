@@ -808,6 +808,51 @@ class DefaultApi {
     return null;
   }
 
+
+  /// Mark interest in event
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] body:
+  Future<Response> interestedPostWithHttpInfo({ String? body, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/interested';
+
+    // ignore: prefer_final_locals
+    Object? postBody = body;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Mark interest in event
+  ///
+  /// Parameters:
+  ///
+  /// * [String] body:
+  Future<void> interestedPost(String? body) async {
+    final response = await interestedPostWithHttpInfo( body: body, );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+  }
+
   /// Change user account information (email, name, etc.)
   ///
   /// Allows the user to update their account information such as email, first name, and last name. (POST request --> sending new data to modify info)

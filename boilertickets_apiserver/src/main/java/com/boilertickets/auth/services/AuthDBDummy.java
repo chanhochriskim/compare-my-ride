@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository;
 import com.boilertickets.model.Session;
 import com.boilertickets.model.User;
 
-@Repository
 public class AuthDBDummy implements AuthDBConn {
 
     ConcurrentHashMap<String, User> authTableByUsernameDummy;

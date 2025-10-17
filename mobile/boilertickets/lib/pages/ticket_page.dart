@@ -26,7 +26,7 @@ class _TicketPageState extends State<TicketPage> {
 
   // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
-
+  final Set<String> interestedIn = <String>{};
   // user location (***fixed for now – West Lafayette***)
   final double userLat = 40.424757517118486;
   final double userLon = -86.91059763903115;
@@ -77,8 +77,11 @@ class _TicketPageState extends State<TicketPage> {
             }
 
             return {
+              "id": e.eventId!,
               "name": e.name,
               "date": formattedDate,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
             };
           }).toList();
@@ -89,6 +92,65 @@ class _TicketPageState extends State<TicketPage> {
       print("Error fetching events: $e");
       isLoading = false;
     }
+  }
+
+  Widget buildEventCard(Map<String, String> event) {
+    bool isInterested = interestedIn.contains(event["id"]);
+    return InkWell(
+      onTap: () => (),
+      child: Card(
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      event["name"] ?? "Event Name Missing",
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => {
+                      _toggleInterested(event["id"])
+                      },
+                    icon: Icon(
+                      isInterested ? Icons.star : Icons.star_border,
+                      color: isInterested
+                          ? Colors.yellow.shade700
+                          : Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  const Icon(Icons.calendar_today, size: 16),
+                  const SizedBox(width: 4),
+                  Text(event["date"] ?? "Date TBD"),
+                  const SizedBox(width: 16),
+                  const Icon(Icons.location_on, size: 16),
+                  const SizedBox(width: 4),
+                  Text(event["distance"] ?? "Location TBD"),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(event["description"] ?? "No details."),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -110,10 +172,7 @@ class _TicketPageState extends State<TicketPage> {
               context: context,
               box: SlidingBox(
                 body: Column(
-                  children: [
-                    SettingsSliderBox(),
-                    FriendSettingsWidget(),
-                  ],
+                  children: [SettingsSliderBox(), FriendSettingsWidget()],
                 ),
               ),
             ),
@@ -121,60 +180,21 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
-      body: 
-          Padding(  
-            padding: const EdgeInsets.all(16.0),
-            child: isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : events.isEmpty
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : events.isEmpty
             ? const Center(child: Text("No events found."))
             : ListView.builder(
                 itemCount: events.length,
                 itemBuilder: (context, index) {
                   final event = events[index];
-                  return Card(
-                    elevation: 3,
-                    margin: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      title: Text(
-                        event["name"]!,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            event["date"]!,
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            "< ${event["distance"]} away",
-                            style: const TextStyle(color: Colors.blueGrey),
-                          ),
-                        ],
-                      ),
-                      leading: const Icon(
-                        Icons.event,
-                        color: Colors.deepPurple,
-                      ),
-                    ),
-                  );
+                  return buildEventCard(event);
                 },
               ),
-            ),
-
-      );
+      ),
+    );
   }
 
   void _showFilterPopup(BuildContext context) {
@@ -313,5 +333,17 @@ class _TicketPageState extends State<TicketPage> {
         );
       },
     );
+  }
+
+  void _toggleInterested(String? event) {
+    final DefaultApi api = DefaultApi();
+    api.interestedPost(event);
+    setState(() {
+      if(interestedIn.contains(event)){
+        interestedIn.remove(event);
+        } else {
+          interestedIn.add(event!);
+        }
+      });
   }
 }

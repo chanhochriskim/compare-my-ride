@@ -13,10 +13,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
+import org.springframework.stereotype.Repository;
 
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
+@Repository
 public class EventDBPostgres extends EventDB {
 
     Logger l = org.slf4j.LoggerFactory.getLogger(EventDBPostgres.class);
