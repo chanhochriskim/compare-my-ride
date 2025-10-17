@@ -4,6 +4,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS postgis;
 
 CREATE TABLE notifications(
+    notification_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     send_time TIMESTAMP NOT NULL,
     event_id UUID REFERENCES events(event_id) ON DELETE CASCADE,
     user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
@@ -64,7 +65,7 @@ BEGIN
             NOW(),
             NEW.event_id,
             i.user_id,
-            'The minimum ticket price of an event you''re interested in has changed'
+            "The minimum ticket price of an event you're interested in has changed"
         FROM interested_in_event i
         WHERE i.event_id = NEW.event_id;
     END IF;

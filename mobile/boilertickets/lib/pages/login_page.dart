@@ -1,15 +1,18 @@
 import "package:boilertickets/api.dart";
 import "package:boilertickets/auth/http_bearer_auth.dart";
-import "../api/default_api.dart";
+import "package:boilertickets/model/user_create.dart";
+import "package:firebase_auth/firebase_auth.dart";
+import "../../api/default_api.dart";
 import "package:boilertickets/model/auth_request.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
-import "package:boilertickets/signup_page.dart";
+import "package:boilertickets/pages/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:boilertickets/ticket_page.dart';
-import 'package:boilertickets/event_page.dart';
+import 'package:boilertickets/pages/ticket_page.dart';
+import 'package:boilertickets/pages/event_page.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import "dart:async";
 
@@ -26,6 +29,35 @@ void changeEmail() {
 
 void changePassword() {
   developer.log("Password changed");
+}
+
+void showErrorBanner(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.error, color: Colors.white),
+          SizedBox(width: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontFamily: "Inter",
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 5),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      backgroundColor: UIVariables.errorColor,
+    ),
+  );
 }
 
 Future<void> login(BuildContext context, String email, String password) async {
@@ -83,8 +115,53 @@ void signup(BuildContext context) {
   );
 }
 
-void signinWithGoogle() {
-  developer.log("Sign in with Google");
+Future<void> signInWithGoogle(BuildContext context) async {
+  // Trigger the authentication flow
+
+  final GoogleSignInAccount? googleUser = await GoogleSignIn.instance
+      .authenticate();
+
+  // Obtain the auth details from the request
+  final GoogleSignInAuthentication googleAuth = googleUser!.authentication;
+
+  // Create a new credential
+  final credential = GoogleAuthProvider.credential(idToken: googleAuth.idToken);
+
+  // Once signed in, return the UserCredential
+  // await Future.doWhile(() => Firebase.apps.isEmpty);
+  UserCredential userCredential = await FirebaseAuth.instance
+      .signInWithCredential(credential);
+  final api = DefaultApi();
+  try {
+    api.registerWithGooglePost(
+      UserCreate(
+        email: userCredential.user!.email!,
+        password: userCredential.user!.email!,
+        firstname: userCredential.user!.displayName!,
+        lastname: "Google",
+        username: userCredential.user!.displayName!,
+      ),
+    );
+  } catch (error) {
+    developer.log("Error registering with google");
+    showErrorBanner(context, "Error registering with google");
+  }
+  
+  try {
+    final response = await api.loginPost(
+      AuthRequest(email: userCredential.user!.email!, password: userCredential.user!.email!),
+    );
+    developer.log(response.toString());
+    authToken = response!.message!;
+    api.apiClient.authentication = HttpBearerAuth()..accessToken = authToken;
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const TicketPage()),
+    );
+  } catch (error) {
+    developer.log("Error signing in with google");
+    showErrorBanner(context, "Error signing in");
+  }
 }
 
 class _LoginPageState extends State<LoginPage> {
@@ -141,7 +218,7 @@ class _LoginPageState extends State<LoginPage> {
             ),
             */
             TextButton(
-              onPressed: () => signinWithGoogle(),
+              onPressed: () async => await signInWithGoogle(context),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -194,6 +271,17 @@ class _LoginPageState extends State<LoginPage> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (context) => EventPage()),
+                );
+              },
+              bgColor: UIVariables.secondaryButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            ),
+            BoilerTicketsButton(
+              text: "Go to Ticket Page",
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => TicketPage()),
                 );
               },
               bgColor: UIVariables.secondaryButtonColor,

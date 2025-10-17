@@ -64,4 +64,6 @@ public abstract class EventDB {
     public abstract void inviteUser(UUID user, UUID event);
 
     public abstract void markUserAsAttending(UUID user, UUID event);
+
+    public abstract void markEventAsInterested(UUID user, UUID event);
 }

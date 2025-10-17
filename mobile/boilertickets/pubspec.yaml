@@ -40,6 +40,9 @@ dependencies:
   meta: '>=1.1.8 <2.0.0'
   flutter_sliding_box: ^1.1.5
   awesome_notifications: ^0.10.1
+  firebase_auth: ^6.1.1
+  google_sign_in: ^7.2.0
+  firebase_core: ^4.2.0
 
 dev_dependencies:
   flutter_test:

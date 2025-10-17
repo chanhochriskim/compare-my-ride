@@ -1,10 +1,12 @@
 import "package:boilertickets/api/default_api.dart";
 import "package:boilertickets/auth/http_bearer_auth.dart";
+import "package:boilertickets/pages/friend_settings_widget.dart";
+import "package:boilertickets/pages/settings_slider_box.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
-import "package:boilertickets/settings_slider_box.dart";
-import "package:boilertickets/friend_settings_widget.dart";
+import 'package:boilertickets/api.dart';
+import 'package:boilertickets/ui_variables.dart';
 
 // for making HTTP requests & decoding JSON
 
@@ -108,7 +110,10 @@ class _TicketPageState extends State<TicketPage> {
               context: context,
               box: SlidingBox(
                 body: Column(
-                  children: [SettingsSliderBox(), FriendSettingsWidget()],
+                  children: [
+                    SettingsSliderBox(),
+                    FriendSettingsWidget(),
+                  ],
                 ),
               ),
             ),
@@ -116,11 +121,12 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : events.isEmpty
+      body: 
+          Padding(  
+            padding: const EdgeInsets.all(16.0),
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : events.isEmpty
             ? const Center(child: Text("No events found."))
             : ListView.builder(
                 itemCount: events.length,
@@ -153,7 +159,7 @@ class _TicketPageState extends State<TicketPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            "> ${event["distance"]} away",
+                            "< ${event["distance"]} away",
                             style: const TextStyle(color: Colors.blueGrey),
                           ),
                         ],
@@ -166,8 +172,9 @@ class _TicketPageState extends State<TicketPage> {
                   );
                 },
               ),
-      ),
-    );
+            ),
+
+      );
   }
 
   void _showFilterPopup(BuildContext context) {
