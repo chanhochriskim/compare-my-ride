@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from datetime import date
 from typing import Optional
 import json
+from datetime import datetime
 
 # data model for scraped ticket data
 class TicketStats(BaseModel):
@@ -27,6 +28,7 @@ class TicketStats(BaseModel):
     avg_price: Optional[float] = None
 
 class GameEvent(BaseModel):
+    event_url: str
     game_type: str
     opponent: str
     location: str
@@ -166,6 +168,8 @@ def scrape_game_data(target_dict):
     
     print("\nSetting up a new browser")
 
+    json_list = []
+
     # chrome driver setup (using new selenium function)
     service = Service()
 
@@ -221,13 +225,15 @@ def scrape_game_data(target_dict):
                         date_span = date_container.find('span', class_='mx-1')
                         if date_span:
                             game_date = date_span.text.strip()
-                            print(f"  - Found Date: {game_date}")
+                            #print(f"  - Found Date: {game_date}")
                         else:
                             print("  - Date span not found.")
                     else:
                         print("  - Date container not found.")
                 else:
                     print("  - Date header not found.")
+                parsed_datetime_object = datetime.strptime(game_date, '%B %d, %Y')
+                final_date_object = parsed_datetime_object.date()
 
                 # --- Scrape Opponent ---
                 event_label_span = soup.find('span', string='Event')
@@ -238,7 +244,7 @@ def scrape_game_data(target_dict):
                         if " vs. " in full_event_text:
                             try:
                                 opponent = full_event_text.split(" vs. ")[1]
-                                print(f"  - Found Opponent: {opponent}")
+                                #print(f"  - Found Opponent: {opponent}")
                             except IndexError:
                                 print("  - Could not split event text to find opponent.")
                         else:
@@ -256,13 +262,31 @@ def scrape_game_data(target_dict):
                         location_span = location_container.find('span', class_='mx-1')
                         if location_span:
                             location = location_span.text.strip()
-                            print(f"  - Found Location: {location}")
+                            #print(f"  - Found Location: {location}")
                         else:
                             print("  - Location span (class='mx-1') not found.")
                     else:
                         print("  - Location container div not found after header.")
                 else:
                     print("  - 'Location' header not found.")
+
+
+                # --- Scrape the number of traded tickets ---
+                print("Attempting to find traded tickets count...")
+                traded_tickets_strong_tag = soup.find('strong', string=re.compile(r' tickets traded for this event!'))
+
+                if traded_tickets_strong_tag:
+                    full_text = traded_tickets_strong_tag.text.strip()
+                    try:
+                        number_str = full_text.split()[0]
+                        traded_count = int(number_str)
+                        #print(f"  - Found Traded Tickets Count: {traded_count}")
+                    except (ValueError, IndexError):
+                        print(f"  - Found the text, but couldn't parse the number from: '{full_text}'")
+                else:
+                    print("  - Traded tickets count element not found.")
+
+
 
                 # hate to do this but the site is not consistent
                 # use regex to find the span that contains the text pattern i want
@@ -274,112 +298,103 @@ def scrape_game_data(target_dict):
                         number_str = full_text.split()[0]
                         # string -> integer
                         viewers = int(number_str)
-                        print(f"  - Found Viewers: {viewers}")
+                        #print(f"  - Found Viewers: {viewers}")
                     except (ValueError, IndexError):
                         print(f"  - Found the text, but couldn't parse the number: '{full_text}'")
                 else:
                     print("  - Viewer count span not found.")
 
-                # --- Scrape Price Trends ---
-                
-                # ticker-view helper function
-                # converts ticker-view div to float
-                def _extract_ticker_value(element):
-                    if not element:
-                        return None
-                        
-                    ticker_view = element.find('div', class_='ticker-view')
-                    if not ticker_view:
-                        return None
 
-                    # find placeholder spans
-                    digits = [span.text for span in ticker_view.find_all('span', class_='number-placeholder')]
+
+                # this one will be used later for ML
+                '''
+                # --- Scrape Individual Ticket Prices ---
+                print("Attempting to find the first 'buyTickets' section...")
+                first_buy_tickets_div = soup.find('div', id='buyTickets')
+
+                all_prices = []
+
+                if first_buy_tickets_div:
+                    print("  - Found 'buyTickets'. Looking for 'ticketsForSale' inside...")
+                    first_tickets_for_sale_div = first_buy_tickets_div.find('div', id='ticketsForSale')
                     
-                    if not digits:
-                        return None
+                    if first_tickets_for_sale_div:
+                        print("  - Found 'ticketsForSale'. Scraping for price strings...")
+                        
+                        price_strings = first_tickets_for_sale_div.find_all(string=re.compile(r"^\$\d+\.\d{2}$"))
 
-                    # joinnumber string and convert to float
-                    try:
-                        return float("".join(digits))
-                    except (ValueError, TypeError):
-                        return None
-
-                price_trends_header = soup.find('h3', string='Price trends')
-                if price_trends_header:
-                    price_trends_container = price_trends_header.find_parent('div', class_='card-element')
-
-                    if price_trends_container:
-                        # scrape listed tickets
-                        listed_header = price_trends_container.find('h4', string='Tickets listed')
-                        if listed_header:
-                            # count is in the same container as the header (why they did this)
-                            listed_count = _extract_ticker_value(listed_header.parent)
-                            print(f"  - Found Listed Tickets Count: {listed_count}")
-
-                            listed_prices_container = listed_header.parent.find_next_sibling('div', class_='price-trends')
-                            if listed_prices_container:
-                                min_label = listed_prices_container.find('span', string='Minimum')
-                                avg_label = listed_prices_container.find('span', string='Average')
-                                max_label = listed_prices_container.find('span', string='Maximum')
-
-                                listed_min_price = _extract_ticker_value(min_label.parent) if min_label else None
-                                listed_avg_price = _extract_ticker_value(avg_label.parent) if avg_label else None
-                                listed_max_price = _extract_ticker_value(max_label.parent) if max_label else None
-
-                                print(f"  - Listed Min Price: ${listed_min_price}")
-                                print(f"  - Listed Avg Price: ${listed_avg_price}")
-                                print(f"  - Listed Max Price: ${listed_max_price}")
-                            else:
-                                print("  - Could not find the container for listed ticket prices.")
+                        if price_strings:
+                            print(f"    - Found {len(price_strings)} ticket prices.")
+                            for price_text in price_strings:
+                                try:
+                                    clean_price_text = price_text.strip()
+                                    price_value = float(clean_price_text.replace('$', ''))
+                                    all_prices.append(price_value)
+                                    print(f"    - Scraped price: {price_value}")
+                                except ValueError:
+                                    print(f"    - Could not convert text '{price_text}' to a price.")
                         else:
-                            print("  - 'Tickets listed' header not found.")
-
-
-                        # scrape sold tickets
-                        sold_header = price_trends_container.find('h4', string='Tickets sold')
-                        if sold_header:
-                            # count is in the same container as the header (weird)
-                            sold_count = _extract_ticker_value(sold_header.parent)
-                            print(f"  - Found Sold Tickets Count: {sold_count}")
-
-                            sold_prices_container = sold_header.parent.find_next_sibling('div', class_='price-trends')
-                            if sold_prices_container:
-                                min_label = sold_prices_container.find('span', string='Minimum')
-                                avg_label = sold_prices_container.find('span', string='Average')
-                                max_label = sold_prices_container.find('span', string='Maximum')
-
-                                sold_min_price = _extract_ticker_value(min_label.parent) if min_label else None
-                                sold_avg_price = _extract_ticker_value(avg_label.parent) if avg_label else None
-                                sold_max_price = _extract_ticker_value(max_label.parent) if max_label else None
-
-                                print(f"  - Sold Min Price: ${sold_min_price}")
-                                print(f"  - Sold Avg Price: ${sold_avg_price}")
-                                print(f"  - Sold Max Price: ${sold_max_price}")
-                            else:
-                                print("  - Could not find the container for sold ticket prices.")
-                        else:
-                            print("  - 'Tickets sold' header not found.")
+                            print("    - No text matching the price pattern was found.")
                     else:
-                        print("  - Could not find the main price trends container div.")
+                        print("  - 'ticketsForSale' div not found within 'buyTickets'.")
                 else:
-                    print("  - 'Price trends' header not found.")
+                    print("  - The primary 'buyTickets' div was not found.")
+
+                print(f"\nFinal list of scraped prices: {all_prices}")
+                '''
 
 
+                # --- Scrape the first one (lowest) 4 demo ---
+                print("Attempting to find the first 'buyTickets' section...")
+                first_buy_tickets_div = soup.find('div', id='buyTickets')
+                first_price_found = None
+
+                if first_buy_tickets_div:
+                    print("  - Found 'buyTickets'. Looking for 'ticketsForSale' inside...")
+                    first_tickets_for_sale_div = first_buy_tickets_div.find('div', id='ticketsForSale')
+                    
+                    if first_tickets_for_sale_div:
+                        print("  - Found 'ticketsForSale'. Searching for the very first price...")
+                        
+                        price_text = first_tickets_for_sale_div.find(string=re.compile(r"^\$\d+\.\d{2}$"))
+
+                        if price_text:
+                            print("    - Found a price string.")
+                            try:
+                                clean_price_text = price_text.strip()
+                                price_value = float(clean_price_text.replace('$', ''))
+                                first_price_found = price_value # Store single value
+                                print(f"    - Scraped first price: {first_price_found}")
+                            except ValueError:
+                                print(f"    - Could not convert text '{price_text}' to a price.")
+                        else:
+                            print("    - No text matching the price pattern was found.")
+                    else:
+                        print("  - 'ticketsForSale' div not found within 'buyTickets'.")
+                else:
+                    print("  - The primary 'buyTickets' div was not found.")
+
+                print(f"\nFinal result for demo (first price only): {first_price_found}")
+                
+
+
+                
                 time.sleep(1) # HACK wait little bit to avoid excessive requests
 
                 # validate & structure data (pydantic) -> json dump -> db insert
                 try:
                     event_data = {
-                        "game_type": "Football",
-                        "opponent": "Notre Dame",
-                        "location": "Ross-Ade Stadium",
-                        "event_date": "2025-10-25",
-                        "tickets_on_sale": 150,
-                        "tickets_sold": 45,
-                        "viewers": 78,
+                        "event_url": link,
+                        "game_type": sport,
+                        "opponent": opponent,
+                        "location": location, # 40.4344° N, 86.9184° W
+                        "event_date": final_date_object,
+                        "tickets_on_sale": 50,
+                        "tickets_sold": traded_count,
+                        "viewers": viewers,
                         "listed_tickets": {
                             "count": 35,
-                            "min_price": 85.50,
+                            "min_price": first_price_found,
                             "avg_price": 112.75
                         },
                         "sold_tickets": {
@@ -387,7 +402,7 @@ def scrape_game_data(target_dict):
                             "min_price": 90.00,
                             "avg_price": 105.20
                         },
-                        "scrape_timestamp": "2025-10-11T22:08:00Z"
+                        "scrape_timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
                     }
 
                     # Pydantic validating
@@ -397,12 +412,12 @@ def scrape_game_data(target_dict):
                     clean_data = game.model_dump(mode='json')
 
                     json_string = json.dumps(clean_data, indent=2)
-
-                    return json_string
-                    # TODO insert to db
+                    json_list.append(json_string)
                 except Exception as e:
                     print(f"Data validation failed! Error: {e}")
 
+        return json_list
+    
     except Exception as e:
         print(f"An error occurred during game page scraping: {e}")
     finally:
