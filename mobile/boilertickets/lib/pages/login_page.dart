@@ -139,7 +139,7 @@ Future<void> signInWithGoogle(BuildContext context) async {
       userCreate: AuthApi.UserCreate(
         (b) => b
           ..email = userCredential.user!.email!
-          ..password = userCredential.user!.email!
+          ..password = "Googlele"
           ..firstname = userCredential.user!.displayName!
           ..lastname = "Google"
           ..username = userCredential.user!.displayName!,

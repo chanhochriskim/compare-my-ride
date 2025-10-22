@@ -41,6 +41,7 @@ class _TicketPageState extends State<TicketPage> {
     double? radius,
   }) async {
     try {
+      //faulty
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       final response = await api.rootGet(
         startDate: DateTime.tryParse(startDate ?? ""),

@@ -1,9 +1,8 @@
+// Openapi Generator last run: : 2025-10-22T13:02:52.690975
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
 import 'package:notifications_api/notifications_api.dart' as NotificationsApi;
-import 'package:recommendations_api/recommendations_api.dart'
-    as RecommendationsApi;
 import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
 import 'package:openapi_generator_annotations/openapi_generator_annotations.dart';
@@ -15,7 +14,6 @@ class ApiHandler {
   final ChatsApi.ChatsApi ChatsApiHandle;
   final EventsApi.EventsApi EventsApiHandle;
   final NotificationsApi.NotificationsApi NotificationsApiHandle;
-  final RecommendationsApi.RecommendationsApi RecommendationsApiHandle;
   final SocialApi.SocialApi SocialApiHandle;
   final TicketsApi.TicketsApi TicketsApiHandle;
   final String apiUrl;
@@ -27,19 +25,19 @@ class ApiHandler {
       AuthApiHandle = AuthApi.AuthApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiurl + '/auth',
         interceptors: null,
       ),
       ChatsApiHandle = ChatsApi.ChatsApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiurl ,
         interceptors: null,
       ),
       EventsApiHandle = EventsApi.EventsApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiurl + '/events',
         interceptors: null,
       ),
       NotificationsApiHandle = NotificationsApi.NotificationsApi(
@@ -48,16 +46,10 @@ class ApiHandler {
         basePathOverride: apiurl,
         interceptors: null,
       ),
-      RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
-        dio: null,
-        serializers: null,
-        basePathOverride: apiurl,
-        interceptors: null,
-      ),
       SocialApiHandle = SocialApi.SocialApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiurl + '/social',
         interceptors: null,
       ),
       TicketsApiHandle = TicketsApi.TicketsApi(
@@ -73,7 +65,6 @@ class ApiHandler {
     ChatsApiHandle.setBearerAuth("X-Session-Token", token);
     EventsApiHandle.setBearerAuth("X-Session-Token", token);
     NotificationsApiHandle.setBearerAuth("X-Session-Token", token);
-    RecommendationsApiHandle.setBearerAuth("X-Session-Token", token);
     SocialApiHandle.setBearerAuth("X-Session-Token", token);
     TicketsApiHandle.setBearerAuth("X-Session-Token", token);
   }
@@ -120,17 +111,6 @@ class EventsCodeGen {}
   outputDirectory: 'api/notifications_api',
 )
 class NotificationsCodeGen {}
-
-@Openapi(
-  additionalProperties: DioProperties(pubName: 'recommendations_api'),
-  inputSpec: InputSpec(
-    path: '../../boilertickets_apischema/schemas/recommendations.yaml',
-  ),
-  generatorName: Generator.dio,
-  runSourceGenOnOutput: true,
-  outputDirectory: 'api/recommendations_api',
-)
-class RecommendationsCodeGen {}
 
 @Openapi(
   additionalProperties: DioProperties(pubName: 'social_api'),
