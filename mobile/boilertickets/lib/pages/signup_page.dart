@@ -1,5 +1,5 @@
-import "../../api/default_api.dart";
-import "package:boilertickets/model/user_create.dart";
+import "package:auth_api/auth_api.dart" as AuthApi;
+import "package:boilertickets/api_handler.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "package:boilertickets/ui_variables.dart";
@@ -81,14 +81,15 @@ class _SignupPageState extends State<SignupPage> {
       );
       return;
     }
-    final api = DefaultApi();
+    final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
     final response = await api.registerPost(
-      UserCreate(
-        email: emailController.text,
-        password: passwordController.text,
-        firstname: firstNameController.text,
-        lastname: lastNameController.text,
-        username: loginController.text,
+      userCreate: AuthApi.UserCreate(
+        (u) => u
+          ..email = emailController.text
+          ..password = passwordController.text
+          ..firstname = firstNameController.text
+          ..lastname = lastNameController.text
+          ..username = loginController.text,
       ),
     );
     developer.log(response.toString());
