@@ -1,10 +1,9 @@
+import 'package:boilertickets/api_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:boilertickets/pages/login_page.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
 
 import 'dart:async';
 
@@ -18,6 +17,8 @@ Future<void> queryUpdates() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  final String apiUrl = "http://localhost:8080";
+  ApiHandler.instance = ApiHandler(apiUrl);
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [
     NotificationChannel(

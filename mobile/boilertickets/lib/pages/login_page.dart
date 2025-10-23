@@ -1,9 +1,10 @@
-import "package:boilertickets/api.dart";
-import "package:boilertickets/auth/http_bearer_auth.dart";
-import "package:boilertickets/model/user_create.dart";
+
+import 'package:auth_api/auth_api.dart' as AuthApi;
+import 'package:dio/dio.dart';
+import 'package:auth_api/src/serializers.dart' show standardSerializers;
+import 'package:boilertickets/api_handler.dart';
+import 'package:events_api/events_api.dart';
 import "package:firebase_auth/firebase_auth.dart";
-import "../../api/default_api.dart";
-import "package:boilertickets/model/auth_request.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
@@ -63,14 +64,17 @@ void showErrorBanner(BuildContext context, String message) {
 Future<void> login(BuildContext context, String email, String password) async {
   developer.log("Login");
 
-  final api = DefaultApi();
+  final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
   try {
-    final response = await api.loginPost(
-      AuthRequest(email: email, password: password),
+    final authReq = AuthApi.AuthRequest(
+      (b) => b
+        ..email = email
+        ..password = password,
     );
+    final response = await api.loginPost(authRequest: authReq);
     developer.log(response.toString());
-    authToken = response!.message!;
-    api.apiClient.authentication = HttpBearerAuth()..accessToken = authToken;
+    String authToken = response.data!.message!;
+    ApiHandler.instance!.setBearerAuth(authToken);
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),
@@ -131,29 +135,35 @@ Future<void> signInWithGoogle(BuildContext context) async {
   // await Future.doWhile(() => Firebase.apps.isEmpty);
   UserCredential userCredential = await FirebaseAuth.instance
       .signInWithCredential(credential);
-  final api = DefaultApi();
+  final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
   try {
+    final name = userCredential.user!.displayName!.replaceAll(RegExp(r'[^a-zA-Z]'), '');
     api.registerWithGooglePost(
-      UserCreate(
-        email: userCredential.user!.email!,
-        password: userCredential.user!.email!,
-        firstname: userCredential.user!.displayName!,
-        lastname: "Google",
-        username: userCredential.user!.displayName!,
+      userCreate: AuthApi.UserCreate(
+        (b) => b
+          ..email = userCredential.user!.email!
+          ..password = "Googlele"
+          ..firstname = name
+          ..lastname = "Google"
+          ..username = name,
       ),
     );
   } catch (error) {
     developer.log("Error registering with google");
     showErrorBanner(context, "Error registering with google");
   }
-  
+
   try {
     final response = await api.loginPost(
-      AuthRequest(email: userCredential.user!.email!, password: userCredential.user!.email!),
+      authRequest: AuthApi.AuthRequest(
+        (b) => b
+          ..email = userCredential.user!.email!
+          ..password = "Googlele",
+      ),
     );
     developer.log(response.toString());
-    authToken = response!.message!;
-    api.apiClient.authentication = HttpBearerAuth()..accessToken = authToken;
+    String authToken = response.data!.message!;
+    ApiHandler.instance!.setBearerAuth(authToken);
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),

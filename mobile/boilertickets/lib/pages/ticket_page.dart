@@ -1,11 +1,9 @@
-import "package:boilertickets/api/default_api.dart";
-import "package:boilertickets/auth/http_bearer_auth.dart";
+import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
-import 'package:boilertickets/api.dart';
 import 'package:boilertickets/ui_variables.dart';
 
 // for making HTTP requests & decoding JSON
@@ -43,11 +41,9 @@ class _TicketPageState extends State<TicketPage> {
     double? radius,
   }) async {
     try {
-      final api = DefaultApi();
-      String token = api.apiClient.authentication is HttpBearerAuth
-          ? (api.apiClient.authentication as HttpBearerAuth).accessToken ?? ""
-          : "";
-      print("Fetching events with authToken=$token");
+      //faulty
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
       final response = await api.rootGet(
         startDate: DateTime.tryParse(startDate ?? ""),
         endDate: DateTime.tryParse(endDate ?? ""),
@@ -55,13 +51,13 @@ class _TicketPageState extends State<TicketPage> {
         lon: lon ?? userLon,
         radiusMeters: (radius ?? radiusMeters).toInt(),
       );
-      if (response == null) {
+      if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);
         return;
       } else {
         setState(() {
-          events = response.map<Map<String, String>>((e) {
+          events = response.data!.map<Map<String, String>>((e) {
             final dateTime = e.dateTime.toLocal();
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
@@ -120,8 +116,10 @@ class _TicketPageState extends State<TicketPage> {
                   ),
                   IconButton(
                     onPressed: () => {
-                      _toggleInterested(event["id"])
-                      },
+                      event["id"] == null
+                          ? _toggleInterested(event["id"]!)
+                          : null,
+                    },
                     icon: Icon(
                       isInterested ? Icons.star : Icons.star_border,
                       color: isInterested
@@ -335,15 +333,15 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  void _toggleInterested(String? event) {
-    final DefaultApi api = DefaultApi();
-    api.interestedPost(event);
+  void _toggleInterested(String event) {
+    final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+    api.interestedPost(body: event);
     setState(() {
-      if(interestedIn.contains(event)){
+      if (interestedIn.contains(event)) {
         interestedIn.remove(event);
-        } else {
-          interestedIn.add(event!);
-        }
-      });
+      } else {
+        interestedIn.add(event);
+      }
+    });
   }
 }

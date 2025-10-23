@@ -1,8 +1,7 @@
 // ** DISCLAIMER ** chris, oct 12 2025
 // This is a placeholder Profile Page for demonstration purposes.
 // The page with corresponding actual DB connection will be implemented later with proper user authentication.
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api/default_api.dart';
+import 'package:boilertickets/api_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -35,17 +34,14 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   // GET request to /friends/$currentUser
   Future<void> fetchFriends() async {
     try {
-      final api = DefaultApi();
-      // final response = await http.get(
-      //   Uri.parse('http://localhost:8080/users/me/friends'),
-      //   headers: {'X-Session-Token': 'Bearer $authToken'},
-      // );
+      final api = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+
 
       final response = await api.meFriendsGet();
-      if (response != null) {
+      if (response.data != null) {
 
         setState(() {
-          friends = response.map((friend) => friend.username!).toList();
+          friends = response.data!.map((friend) => friend.username!).toList();
           isLoading = false;
         });
       } else {

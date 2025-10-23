@@ -52,6 +52,7 @@ public class AuthService {
         user.accountVerified = false;
         return userRepo.save(user);
     }
+    
     public User signupWithGoogle(UserCreate input) {
                 User user = new User(
                 null,
@@ -61,7 +62,6 @@ public class AuthService {
                 input.getEmail(),
                 passwordEncoder.encode(input.getPassword()).getBytes(),
                 Util.convertUUIDToBytes(UUID.randomUUID()));
-        sendVerificationEmail(user.getEmail(), user.getPasswordHash());
         return userRepo.save(user);
     }
 

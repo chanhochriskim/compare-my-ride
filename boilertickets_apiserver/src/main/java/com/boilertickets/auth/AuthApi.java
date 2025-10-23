@@ -111,7 +111,7 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
 
         Optional<String> operr = AuthUtil.ValidateUserCreate(userCreate);
         if (!operr.isEmpty()) {
-            l.debug(operr.get());
+            l.debug("Failed to validate user create" + operr.get());
             return ResponseEntity.badRequest().build();
         }
 
