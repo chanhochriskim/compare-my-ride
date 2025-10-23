@@ -6,16 +6,17 @@ import 'package:notifications_api/notifications_api.dart' as NotificationsApi;
 import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
 import 'package:openapi_generator_annotations/openapi_generator_annotations.dart';
+import 'package:dio/dio.dart';
 
 String? authToken;
 
 class ApiHandler {
-  final AuthApi.AuthApi AuthApiHandle;
-  final ChatsApi.ChatsApi ChatsApiHandle;
-  final EventsApi.EventsApi EventsApiHandle;
-  final NotificationsApi.NotificationsApi NotificationsApiHandle;
-  final SocialApi.SocialApi SocialApiHandle;
-  final TicketsApi.TicketsApi TicketsApiHandle;
+  AuthApi.AuthApi AuthApiHandle;
+  ChatsApi.ChatsApi ChatsApiHandle;
+  EventsApi.EventsApi EventsApiHandle;
+  NotificationsApi.NotificationsApi NotificationsApiHandle;
+  SocialApi.SocialApi SocialApiHandle;
+  TicketsApi.TicketsApi TicketsApiHandle;
   final String apiUrl;
 
   static ApiHandler? instance;
@@ -31,7 +32,7 @@ class ApiHandler {
       ChatsApiHandle = ChatsApi.ChatsApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl ,
+        basePathOverride: apiurl,
         interceptors: null,
       ),
       EventsApiHandle = EventsApi.EventsApi(
@@ -61,12 +62,85 @@ class ApiHandler {
 
   void setBearerAuth(String token) {
     authToken = token;
-    AuthApiHandle.setBearerAuth("X-Session-Token", token);
-    ChatsApiHandle.setBearerAuth("X-Session-Token", token);
-    EventsApiHandle.setBearerAuth("X-Session-Token", token);
-    NotificationsApiHandle.setBearerAuth("X-Session-Token", token);
-    SocialApiHandle.setBearerAuth("X-Session-Token", token);
-    TicketsApiHandle.setBearerAuth("X-Session-Token", token);
+    this.AuthApiHandle = AuthApi.AuthApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl + '/auth',
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.ChatsApiHandle = ChatsApi.ChatsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.EventsApiHandle = EventsApi.EventsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl + '/events',
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.NotificationsApiHandle = NotificationsApi.NotificationsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.SocialApiHandle = SocialApi.SocialApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl + '/social',
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+
+    this.TicketsApiHandle = TicketsApi.TicketsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
   }
 }
 

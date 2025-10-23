@@ -42,7 +42,13 @@ class _TicketPageState extends State<TicketPage> {
   }) async {
     try {
       //faulty
-      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final apiHandle = ApiHandler.instance!.EventsApiHandle;
+      apiHandle.setApiKey("apikey", authToken ?? "apiKey");
+      apiHandle.setBearerAuth("X-Session-Token", authToken ?? "bearerToken");
+      apiHandle.setBasicAuth("BasicAuthName", "BasicAuthUsername", "BasicAuthPassword");
+      apiHandle.setOAuthToken("OauthToken", authToken??"oauthkey");
+      final api = apiHandle.getDefaultApi();
+
       final response = await api.rootGet(
         startDate: DateTime.tryParse(startDate ?? ""),
         endDate: DateTime.tryParse(endDate ?? ""),

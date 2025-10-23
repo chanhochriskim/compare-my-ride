@@ -1,7 +1,9 @@
+
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:dio/dio.dart';
 import 'package:auth_api/src/serializers.dart' show standardSerializers;
 import 'package:boilertickets/api_handler.dart';
+import 'package:events_api/events_api.dart';
 import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
@@ -135,14 +137,15 @@ Future<void> signInWithGoogle(BuildContext context) async {
       .signInWithCredential(credential);
   final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
   try {
+    final name = userCredential.user!.displayName!.replaceAll(RegExp(r'[^a-zA-Z]'), '');
     api.registerWithGooglePost(
       userCreate: AuthApi.UserCreate(
         (b) => b
           ..email = userCredential.user!.email!
           ..password = "Googlele"
-          ..firstname = userCredential.user!.displayName!
+          ..firstname = name
           ..lastname = "Google"
-          ..username = userCredential.user!.displayName!,
+          ..username = name,
       ),
     );
   } catch (error) {
@@ -155,7 +158,7 @@ Future<void> signInWithGoogle(BuildContext context) async {
       authRequest: AuthApi.AuthRequest(
         (b) => b
           ..email = userCredential.user!.email!
-          ..password = userCredential.user!.email!,
+          ..password = "Googlele",
       ),
     );
     developer.log(response.toString());
