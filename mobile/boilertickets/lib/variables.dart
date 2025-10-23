@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+// to be changed
 class Variables {
   static String firstName = "John";
   static String lastName = "Doe";
