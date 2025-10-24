@@ -2,6 +2,8 @@ DROP TABLE IF EXISTS events CASCADE;
 DROP TABLE IF EXISTS will_attend_events CASCADE;
 DROP FUNCTION IF EXISTS expire_attended_events();
 DROP TRIGGER IF EXISTS expire_attended_events_trigger ON will_attend_events;
+DROP TABLE IF EXISTS interested_in_event CASCADE;
+
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS postgis;
