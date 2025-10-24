@@ -56,7 +56,7 @@ CREATE TRIGGER low_availability_notification_trigger
     FOR EACH ROW
     EXECUTE FUNCTION notify_on_low_availability();
 
-CREATE OR REPLACE FUNCTION notify_on_price_change
+CREATE OR REPLACE FUNCTION notify_on_price_change()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.minimum_price != OLD.minimum_price THEN
