@@ -8,33 +8,11 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-import 'dart:convert';
-import 'dart:developer' as developer;
-import 'dart:io';
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_exception.dart';
-import 'package:boilertickets/api_helper.dart';
-import 'package:boilertickets/model/attending_post_request.dart';
-import 'package:boilertickets/model/auth_request.dart';
-import 'package:boilertickets/model/auth_response.dart';
-import 'package:boilertickets/model/event_create.dart';
-import 'package:boilertickets/model/event_dto.dart';
-import 'package:boilertickets/model/external_ticket_offering.dart';
-import 'package:boilertickets/model/internal_ticket_offering.dart';
-import 'package:boilertickets/model/location.dart';
-import 'package:boilertickets/model/user_create.dart';
-import '../auth/authentication.dart';
-import 'package:boilertickets/model/ticket.dart';
-import 'package:boilertickets/model/ticket_create.dart';
-import 'package:boilertickets/model/ticket_transfer.dart';
-import 'package:boilertickets/model/ticket_validate.dart';
-import 'package:http/http.dart';
+part of openapi.api;
 
 class ApiClient {
   ApiClient({
-    this.basePath = 'http://localhost:8080',
-    this.authentication,
+    this.basePath = 'https://auth.boilertickets.example.com', this.authentication,
   });
 
   final String basePath;
@@ -281,7 +259,7 @@ class ApiClient {
         default:
           dynamic match;
           if (value is List &&
-              (match = regList.firstMatch(targetType)?.group(1)) != null) {
+              (match = _regList.firstMatch(targetType)?.group(1)) != null) {
             return value
                 .map<dynamic>((dynamic v) => fromJson(
                       v,
@@ -291,7 +269,7 @@ class ApiClient {
                 .toList(growable: growable);
           }
           if (value is Set &&
-              (match = regSet.firstMatch(targetType)?.group(1)) != null) {
+              (match = _regSet.firstMatch(targetType)?.group(1)) != null) {
             return value
                 .map<dynamic>((dynamic v) => fromJson(
                       v,
@@ -301,7 +279,7 @@ class ApiClient {
                 .toSet();
           }
           if (value is Map &&
-              (match = regMap.firstMatch(targetType)?.group(1)) != null) {
+              (match = _regMap.firstMatch(targetType)?.group(1)) != null) {
             return Map<String, dynamic>.fromIterables(
               value.keys.cast<String>(),
               value.values.map<dynamic>((dynamic v) => fromJson(

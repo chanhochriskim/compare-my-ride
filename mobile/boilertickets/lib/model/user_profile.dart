@@ -8,17 +8,13 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_helper.dart';
+part of openapi.api;
 
 class UserProfile {
   /// Returns a new [UserProfile] instance.
   UserProfile({
     this.id,
     this.username,
-    this.firstName,
-    this.lastName,
     this.email,
     this.profilePictureUrl,
     this.bio,
@@ -40,22 +36,6 @@ class UserProfile {
   /// Consider adding a "default:" property in the specification file to hide this note.
   ///
   String? username;
-
-  ///
-  /// Please note: This property should have been non-nullable! Since the specification file
-  /// does not include a default value (using the "default:" property), however, the generated
-  /// source code must fall back to having a nullable type.
-  /// Consider adding a "default:" property in the specification file to hide this note.
-  ///
-  String? firstName;
-
-  ///
-  /// Please note: This property should have been non-nullable! Since the specification file
-  /// does not include a default value (using the "default:" property), however, the generated
-  /// source code must fall back to having a nullable type.
-  /// Consider adding a "default:" property in the specification file to hide this note.
-  ///
-  String? lastName;
 
   ///
   /// Please note: This property should have been non-nullable! Since the specification file
@@ -93,8 +73,6 @@ class UserProfile {
   bool operator ==(Object other) => identical(this, other) || other is UserProfile &&
     other.id == id &&
     other.username == username &&
-    other.firstName == firstName &&
-    other.lastName == lastName &&
     other.email == email &&
     other.profilePictureUrl == profilePictureUrl &&
     other.bio == bio &&
@@ -105,15 +83,13 @@ class UserProfile {
     // ignore: unnecessary_parenthesis
     (id == null ? 0 : id!.hashCode) +
     (username == null ? 0 : username!.hashCode) +
-    (firstName == null ? 0 : firstName!.hashCode) +
-    (lastName == null ? 0 : lastName!.hashCode) +
     (email == null ? 0 : email!.hashCode) +
     (profilePictureUrl == null ? 0 : profilePictureUrl!.hashCode) +
     (bio == null ? 0 : bio!.hashCode) +
     (createdAt == null ? 0 : createdAt!.hashCode);
 
   @override
-  String toString() => 'UserProfile[id=$id, username=$username, firstName=$firstName, lastName=$lastName, email=$email, profilePictureUrl=$profilePictureUrl, bio=$bio, createdAt=$createdAt]';
+  String toString() => 'UserProfile[id=$id, username=$username, email=$email, profilePictureUrl=$profilePictureUrl, bio=$bio, createdAt=$createdAt]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -126,16 +102,6 @@ class UserProfile {
       json[r'username'] = this.username;
     } else {
       json[r'username'] = null;
-    }
-    if (this.firstName != null) {
-      json[r'firstName'] = this.firstName;
-    } else {
-      json[r'firstName'] = null;
-    }
-    if (this.lastName != null) {
-      json[r'lastName'] = this.lastName;
-    } else {
-      json[r'lastName'] = null;
     }
     if (this.email != null) {
       json[r'email'] = this.email;
@@ -181,8 +147,6 @@ class UserProfile {
       return UserProfile(
         id: mapValueOfType<String>(json, r'id'),
         username: mapValueOfType<String>(json, r'username'),
-        firstName: mapValueOfType<String>(json, r'firstName'),
-        lastName: mapValueOfType<String>(json, r'lastName'),
         email: mapValueOfType<String>(json, r'email'),
         profilePictureUrl: mapValueOfType<String>(json, r'profilePictureUrl'),
         bio: mapValueOfType<String>(json, r'bio'),

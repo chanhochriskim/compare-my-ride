@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:awesome_notifications/awesome_notifications.dart';
 
 // Dummy Data Flag (Only visible here in the code)
 const bool isUsingDummyData = true;
@@ -74,6 +75,43 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
 
   // This should be a getter to always include newly created events:
   List<EventData> get allEvents => [...myEvents, ...friendEvents];
+
+  Future<void> makeNotification() async {
+    await Future.delayed(Duration(seconds: 10));
+    AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          channelKey: 'basic_channel',
+          id: 1,
+          title: "Ticket price drop!",
+          body: "Tickets for IU vs. Purdue has dropped to \$10! Act fast!",
+        ),
+      );
+    await Future.delayed(Duration(seconds: 10));
+
+    AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          channelKey: 'basic_channel',
+          id: 1,
+          title: "Running low on tickets!",
+          body: "Tickets for IU vs. Purdue has only 10 ticketsleft! Act fast!",
+        ),
+      );
+
+      await Future.delayed(Duration(seconds: 10));
+
+    AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          channelKey: 'basic_channel',
+          id: 1,
+          title: "1 hour until IU vs. Purdue!",
+          body: "Don't forget about the game!",
+        ),
+      );
+  }
+  void initState() {
+    super.initState();
+    makeNotification();
+  }
 
   void _toggleInterested(EventData event) {
     setState(() {

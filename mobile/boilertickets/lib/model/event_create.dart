@@ -8,13 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_helper.dart';
-import 'package:boilertickets/model/external_ticket_offering.dart';
-import 'package:boilertickets/model/internal_ticket_offering.dart';
-import 'package:boilertickets/model/location.dart';
+part of openapi.api;
 
 class EventCreate {
   /// Returns a new [EventCreate] instance.
@@ -82,8 +76,8 @@ class EventCreate {
     other.location == location &&
     other.hostId == hostId &&
     other.organizerId == organizerId &&
-    deepEquality.equals(other.externalOfferings, externalOfferings) &&
-    deepEquality.equals(other.internalOfferings, internalOfferings);
+    _deepEquality.equals(other.externalOfferings, externalOfferings) &&
+    _deepEquality.equals(other.internalOfferings, internalOfferings);
 
   @override
   int get hashCode =>

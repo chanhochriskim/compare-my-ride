@@ -8,27 +8,8 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-import 'dart:developer' as develoer;
-import 'dart:io';
+part of openapi.api;
 
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_client.dart';
-import 'package:boilertickets/api_exception.dart';
-import 'package:boilertickets/api_helper.dart';
-import 'package:boilertickets/model/attending_post_request.dart';
-import 'package:boilertickets/model/auth_request.dart';
-import 'package:boilertickets/model/auth_response.dart';
-import 'package:boilertickets/model/event_create.dart';
-import 'package:boilertickets/model/event_dto.dart';
-import 'package:boilertickets/model/friend_modify.dart';
-import 'package:boilertickets/model/friend_request.dart';
-import 'package:boilertickets/model/me_change_account_post_request.dart';
-import 'package:boilertickets/model/me_patch_request.dart';
-import 'package:boilertickets/model/search_filters.dart';
-import 'package:boilertickets/model/user_create.dart';
-import 'package:boilertickets/model/user_profile.dart';
-import 'package:flutter/material.dart';
-import 'package:http/http.dart';
 
 class DefaultApi {
   DefaultApi([ApiClient? apiClient])
@@ -1214,6 +1195,287 @@ class DefaultApi {
     final response = await meSearchesPostWithHttpInfo(
       searchFilters,
     );
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+  }
+
+Future<Response> notificationsGetWithHttpInfo() async {
+    // ignore: prefer_const_declarations
+    final path = r'/notifications';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Get all notifications for the user
+  Future<List<Notification>?> notificationsGet() async {
+    final response = await notificationsGetWithHttpInfo();
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      final responseBody = await decodeBodyBytes(response);
+      return (await apiClient.deserializeAsync(responseBody, 'List<Notification>') as List)
+        .cast<Notification>()
+        .toList(growable: false);
+
+    }
+    return null;
+  }
+
+  /// Delete a notification
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] notificationId (required):
+  Future<Response> notificationsNotificationIdDeleteWithHttpInfo(String notificationId,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/notifications/{notificationId}'
+      .replaceAll('{notificationId}', notificationId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Delete a notification
+  ///
+  /// Parameters:
+  ///
+  /// * [String] notificationId (required):
+  Future<void> notificationsNotificationIdDelete(String notificationId,) async {
+    final response = await notificationsNotificationIdDeleteWithHttpInfo(notificationId,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+  }
+
+  /// Get a specific notification
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] notificationId (required):
+  Future<Response> notificationsNotificationIdGetWithHttpInfo(String notificationId,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/notifications/{notificationId}'
+      .replaceAll('{notificationId}', notificationId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Get a specific notification
+  ///
+  /// Parameters:
+  ///
+  /// * [String] notificationId (required):
+  Future<Notification?> notificationsNotificationIdGet(String notificationId,) async {
+    final response = await notificationsNotificationIdGetWithHttpInfo(notificationId,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await decodeBodyBytes(response), 'Notification',) as Notification;
+    
+    }
+    return null;
+  }
+
+  /// Update a notification
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] notificationId (required):
+  ///
+  /// * [NotificationInput] notificationInput (required):
+  Future<Response> notificationsNotificationIdPutWithHttpInfo(String notificationId, NotificationInput notificationInput,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/notifications/{notificationId}'
+      .replaceAll('{notificationId}', notificationId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = notificationInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PUT',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Update a notification
+  ///
+  /// Parameters:
+  ///
+  /// * [String] notificationId (required):
+  ///
+  /// * [NotificationInput] notificationInput (required):
+  Future<void> notificationsNotificationIdPut(String notificationId, NotificationInput notificationInput,) async {
+    final response = await notificationsNotificationIdPutWithHttpInfo(notificationId, notificationInput,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+  }
+
+  /// Create a new notification
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [NotificationInput] notificationInput (required):
+  Future<Response> notificationsPostWithHttpInfo(NotificationInput notificationInput,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/notifications';
+
+    // ignore: prefer_final_locals
+    Object? postBody = notificationInput;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Create a new notification
+  ///
+  /// Parameters:
+  ///
+  /// * [NotificationInput] notificationInput (required):
+  Future<void> notificationsPost(NotificationInput notificationInput,) async {
+    final response = await notificationsPostWithHttpInfo(notificationInput,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await decodeBodyBytes(response));
+    }
+  }
+
+  /// Create a new notification for an event reminder
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  Future<Response> remindMePostWithHttpInfo(String eventId,) async {
+    // ignore: prefer_const_declarations
+    final path = r'/remind-me';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParamsList = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+      queryParamsList.addAll(queryParams('', 'eventId', eventId));
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParamsList,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+    );
+  }
+
+  /// Create a new notification for an event reminder
+  ///
+  /// Parameters:
+  ///
+  /// * [String] eventId (required):
+  Future<void> remindMePost(String eventId,) async {
+    final response = await remindMePostWithHttpInfo(eventId,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await decodeBodyBytes(response));
     }

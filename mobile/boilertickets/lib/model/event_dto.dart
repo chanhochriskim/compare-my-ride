@@ -8,13 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_helper.dart';
-import 'package:boilertickets/model/external_ticket_offering.dart';
-import 'package:boilertickets/model/internal_ticket_offering.dart';
-import 'package:boilertickets/model/location.dart';
+part of openapi.api;
 
 class EventDTO {
   /// Returns a new [EventDTO] instance.
@@ -84,8 +78,8 @@ class EventDTO {
     other.organizerId == organizerId &&
     other.private == private &&
     other.internalTicketCount == internalTicketCount &&
-    deepEquality.equals(other.internalOfferings, internalOfferings) &&
-    deepEquality.equals(other.externalOfferings, externalOfferings);
+    _deepEquality.equals(other.internalOfferings, internalOfferings) &&
+    _deepEquality.equals(other.externalOfferings, externalOfferings);
 
   @override
   int get hashCode =>

@@ -8,11 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/model/event_summary.dart';
-import 'package:boilertickets/model/search_post200_response_hosts_inner.dart';
+part of openapi.api;
 
 class SearchPost200Response {
   /// Returns a new [SearchPost200Response] instance.
@@ -30,9 +26,9 @@ class SearchPost200Response {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is SearchPost200Response &&
-    deepEquality.equals(other.events, events) &&
-    deepEquality.equals(other.hosts, hosts) &&
-    deepEquality.equals(other.organizers, organizers);
+    _deepEquality.equals(other.events, events) &&
+    _deepEquality.equals(other.hosts, hosts) &&
+    _deepEquality.equals(other.organizers, organizers);
 
   @override
   int get hashCode =>

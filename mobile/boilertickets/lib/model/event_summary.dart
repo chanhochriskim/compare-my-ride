@@ -7,8 +7,8 @@
 // ignore_for_file: always_put_required_named_parameters_first
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
-import 'package:boilertickets/api_helper.dart';
-import 'package:boilertickets/model/location.dart';
+
+part of openapi.api;
 
 class EventSummary {
   /// Returns a new [EventSummary] instance.

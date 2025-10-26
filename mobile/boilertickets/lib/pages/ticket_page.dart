@@ -1,5 +1,3 @@
-import "package:boilertickets/api/default_api.dart";
-import "package:boilertickets/auth/http_bearer_auth.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
 import "package:flutter/material.dart";

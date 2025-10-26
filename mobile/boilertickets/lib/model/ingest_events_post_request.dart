@@ -8,11 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_helper.dart';
-import 'package:boilertickets/model/event_create_payload.dart';
+part of openapi.api;
 
 class IngestEventsPostRequest {
   /// Returns a new [IngestEventsPostRequest] instance.
@@ -34,7 +30,7 @@ class IngestEventsPostRequest {
   @override
   bool operator ==(Object other) => identical(this, other) || other is IngestEventsPostRequest &&
     other.source_ == source_ &&
-    deepEquality.equals(other.events, events);
+    _deepEquality.equals(other.events, events);
 
   @override
   int get hashCode =>

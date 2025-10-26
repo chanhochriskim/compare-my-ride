@@ -8,4 +8,5 @@ class Variables {
   static bool pushNotifications = true;
   static bool notifyAboutEventsNearby = true;
   static Widget profilePicture = Icon(Icons.person);
+  static String? authToken;
 }

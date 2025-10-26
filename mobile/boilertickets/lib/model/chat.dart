@@ -8,10 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-
-
-import 'package:boilertickets/api.dart';
-import 'package:boilertickets/api_helper.dart';
+part of openapi.api;
 
 class Chat {
   /// Returns a new [Chat] instance.
@@ -43,7 +40,7 @@ class Chat {
   bool operator ==(Object other) => identical(this, other) || other is Chat &&
     other.id == id &&
     other.name == name &&
-    deepEquality.equals(other.members, members);
+    _deepEquality.equals(other.members, members);
 
   @override
   int get hashCode =>

@@ -8,10 +8,7 @@
 // ignore_for_file: constant_identifier_names
 // ignore_for_file: lines_longer_than_80_chars
 
-import 'dart:convert';
-
-import 'package:boilertickets/api.dart';
-import 'package:http/http.dart';
+part of openapi.api;
 
 class QueryParam {
   const QueryParam(this.name, this.value);
@@ -47,7 +44,7 @@ Iterable<QueryParam> queryParams(
       collectionFormat = 'csv'; // ignore: parameter_assignments
     }
 
-    final delimiter = delimiters[collectionFormat] ?? ',';
+    final delimiter = _delimiters[collectionFormat] ?? ',';
 
     params.add(QueryParam(
       name,
@@ -105,7 +102,7 @@ DateTime? mapDateTime(dynamic map, String key, [String? pattern]) {
     if (value is int) {
       millis = value;
     } else if (value is String) {
-      if (isEpochMarker(pattern)) {
+      if (_isEpochMarker(pattern)) {
         millis = int.tryParse(value);
       } else {
         return DateTime.tryParse(value);

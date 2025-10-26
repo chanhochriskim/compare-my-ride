@@ -1,9 +1,5 @@
 import "package:boilertickets/api.dart";
-import "package:boilertickets/auth/http_bearer_auth.dart";
-import "package:boilertickets/model/user_create.dart";
 import "package:firebase_auth/firebase_auth.dart";
-import "../../api/default_api.dart";
-import "package:boilertickets/model/auth_request.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
 import "dart:developer" as developer;
@@ -13,8 +9,10 @@ import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:boilertickets/pages/event_page.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:boilertickets/variables.dart';
 
 import "dart:async";
+
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -69,8 +67,8 @@ Future<void> login(BuildContext context, String email, String password) async {
       AuthRequest(email: email, password: password),
     );
     developer.log(response.toString());
-    authToken = response!.message!;
-    api.apiClient.authentication = HttpBearerAuth()..accessToken = authToken;
+    Variables.authToken = response!.message!;
+    api.apiClient.authentication = HttpBearerAuth()..accessToken = Variables.authToken;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),
@@ -152,8 +150,8 @@ Future<void> signInWithGoogle(BuildContext context) async {
       AuthRequest(email: userCredential.user!.email!, password: userCredential.user!.email!),
     );
     developer.log(response.toString());
-    authToken = response!.message!;
-    api.apiClient.authentication = HttpBearerAuth()..accessToken = authToken;
+    Variables.authToken = response!.message!;
+    api.apiClient.authentication = HttpBearerAuth()..accessToken = Variables.authToken;
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),
