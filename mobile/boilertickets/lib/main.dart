@@ -19,7 +19,7 @@ Future<void> main() async {
   await Firebase.initializeApp();
 
   // android emulator: 10.0.2.2 if not, localhost:8080
-  final String apiUrl = "http://10.0.2.2:8080"; 
+  final String apiUrl = "http://localhost:8080"; 
   ApiHandler.instance = ApiHandler(apiUrl);
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [
