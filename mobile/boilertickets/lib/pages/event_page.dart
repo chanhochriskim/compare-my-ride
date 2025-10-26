@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 // Dummy Data Flag (Only visible here in the code)
 const bool isUsingDummyData = true;
-const String _currentUserName = "You"; // Key to identify the user in attendees list
+const String _currentUserName =
+    "You"; // Key to identify the user in attendees list
 
 typedef EventData = Map<String, dynamic>;
 
@@ -13,6 +14,10 @@ enum EventFilter {
   friendsPlans,
 }
 
+// price sorting order
+// low->high or vice versa
+enum SortOrder { none, lowToHigh, highToLow }
+
 class EventPage extends StatefulWidget {
   const EventPage({super.key});
 
@@ -21,19 +26,23 @@ class EventPage extends StatefulWidget {
 }
 
 class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
-  EventFilter _currentFilter = EventFilter.allEvents; 
-  final Set<EventData> _interestedEvents = <EventData>{}; 
+  EventFilter _currentFilter = EventFilter.allEvents;
+  SortOrder _currentSortOrder = SortOrder.none;
+
+  final Set<EventData> _interestedEvents = <EventData>{};
 
   final List<EventData> myEvents = [
     {
       "title": "Adipiscing Elit Nulla",
       "date": "2025-01-01",
       "location": "Vestibulum 101",
-      "description": "Fusce vitae nisi eget augue dignissim rutrum. Sed id risus sed elit.",
-      "seats": 42, 
-      "createdBy": "Lorem I. (Host)", // Explicitly mark as Host
-      "isHosted": true, 
-      "attendees": ["You (Host)", "Quis Eget", "Ligula At", "Magna Nam"], 
+      "description":
+          "Fusce vitae nisi eget augue dignissim rutrum. Sed id risus sed elit.",
+      "seats": 42,
+      "price": 25.00, // new price tag
+      "createdBy": "Lorem I. (Host)",
+      "isHosted": true,
+      "attendees": ["You (Host)", "Quis Eget", "Ligula At", "Magna Nam"],
     },
     {
       "title": "Amet Consectetur",
@@ -41,10 +50,11 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       "location": "Pellentesque F-2",
       "description": "Curabitur eget ligula at magna. Nam nec ante sed lacus.",
       "seats": 78,
-      "createdBy": "Ipsum O. (Host)", // Explicitly mark as Host
-      "isHosted": true, 
-      "attendees": ["You (Host)", "Rutrum Sed", "Risus Sed", "Elit Vitae"], 
-    }
+      "price": 15.50, // new price tag
+      "createdBy": "Ipsum O. (Host)",
+      "isHosted": true,
+      "attendees": ["You (Host)", "Rutrum Sed", "Risus Sed", "Elit Vitae"],
+    },
   ];
 
   final List<EventData> friendEvents = [
@@ -53,23 +63,23 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       "date": "2025-02-10",
       "location": "Tempus Building C",
       "description": "Donec tristique nisl at sapien. Mauris vitae libero.",
-      // Added "You" here to simulate an event the user is already attending
-      "attendees": ["You", "Quis Eget", "Ligula At", "Magna Nam"], 
+      "attendees": ["You", "Quis Eget", "Ligula At", "Magna Nam"],
       "createdBy": "Sed Id",
-      "placeholder": true,
-      "isHosted": false, 
+      "isHosted": false,
       "seats": 20,
+      "price": 18.75,
     },
     {
       "title": "Vivamus Vel Erat",
       "date": "2025-04-20",
       "location": "Egestas Park",
       "description": "Proin auctor, sem in scelerisque placerat. Non augue.",
-      "attendees": ["Rutrum Sed", "Risus Sed", "Elit Vitae"], 
+      "attendees": ["Rutrum Sed", "Risus Sed", "Elit Vitae"],
       "createdBy": "Risus Sed",
-      "isHosted": false, 
+      "isHosted": false,
       "seats": 15,
-    }
+      "price": 10.00,
+    },
   ];
 
   // This should be a getter to always include newly created events:
@@ -85,15 +95,36 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
     });
   }
 
+  // now it automatically filters based on current filter and sort ordering.
   List<EventData> _getFilteredEvents() {
+    List<EventData> filteredList;
+
     switch (_currentFilter) {
       case EventFilter.allEvents:
-        return allEvents;
+        filteredList = [...allEvents];
+        break;
       case EventFilter.myHosted:
-        return myEvents;
+        filteredList = [...myEvents];
+        break;
       case EventFilter.friendsPlans:
-        return friendEvents;
+        filteredList = [...friendEvents];
+        break;
     }
+
+    // sorting based on current sort order
+    if (_currentSortOrder == SortOrder.lowToHigh) {
+      filteredList.sort(
+        (a, b) =>
+            ((a["price"] ?? 0.0) as num).compareTo((b["price"] ?? 0.0) as num),
+      );
+    } else if (_currentSortOrder == SortOrder.highToLow) {
+      filteredList.sort(
+        (a, b) =>
+            ((b["price"] ?? 0.0) as num).compareTo((a["price"] ?? 0.0) as num),
+      );
+    }
+
+    return filteredList;
   }
 
   List<EventData> _getAttendingEvents() {
@@ -103,41 +134,46 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       return attendees.any((a) => a.contains(_currentUserName));
     }).toList();
   }
-  
+
   String _getAppBarTitle() {
     switch (_currentFilter) {
       case EventFilter.allEvents:
-        return "All Events"; 
+        return "All Events";
       case EventFilter.myHosted:
-        return "My Events"; 
+        return "My Events";
       case EventFilter.friendsPlans:
-        return "Friend Events"; 
+        return "Friend Events";
     }
   }
 
   void _showEventDetails(EventData event) {
     final bool isMyHostedEvent = event["isHosted"] as bool? ?? false;
     final List<String> attendees = event["attendees"] as List<String>? ?? [];
-    
+
     // Check if the user is an attendee (either as 'You' or 'You (Host)')
-    final bool isUserAttending = attendees.any((a) => a.contains(_currentUserName));
-    final bool shouldShowActionButton = !isMyHostedEvent; 
-    
+    final bool isUserAttending = attendees.any(
+      (a) => a.contains(_currentUserName),
+    );
+    final bool shouldShowActionButton = !isMyHostedEvent;
+
     String actionButtonText = "Get Tickets";
     IconData actionButtonIcon = Icons.shopping_cart;
-    String snackBarMessage = "Redirecting to ticket portal for ${event["title"] as String? ?? 'this event'}...";
+    String snackBarMessage =
+        "Redirecting to ticket portal for ${event["title"] as String? ?? 'this event'}...";
 
     // ********* NEW LOGIC *********
     if (isUserAttending && !isMyHostedEvent) {
       actionButtonText = "My Tickets";
       actionButtonIcon = Icons.check_circle;
-      snackBarMessage = "Displaying your ticket for ${event["title"] as String? ?? 'this event'}...";
+      snackBarMessage =
+          "Displaying your ticket for ${event["title"] as String? ?? 'this event'}...";
     } else if (!isUserAttending && !isMyHostedEvent) {
       // Default 'Get Tickets' logic
       actionButtonText = "Get Tickets";
       actionButtonIcon = Icons.shopping_cart;
-      snackBarMessage = "Redirecting to ticket portal for ${event["title"] as String? ?? 'this event'}...";
-    } 
+      snackBarMessage =
+          "Redirecting to ticket portal for ${event["title"] as String? ?? 'this event'}...";
+    }
     // If isMyHostedEvent is true, shouldShowActionButton is false, and no button is shown.
     // *****************************
 
@@ -161,41 +197,73 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                   children: [
                     Text(
                       event["title"] as String? ?? "A Gathering",
-                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
                         const Icon(Icons.calendar_today, size: 20),
                         const SizedBox(width: 8),
-                        Text(event["date"] as String? ?? "Date Unknown", style: const TextStyle(fontSize: 16)),
+                        Text(
+                          event["date"] as String? ?? "Date Unknown",
+                          style: const TextStyle(fontSize: 16),
+                        ),
                         const SizedBox(width: 20),
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Text(event["location"] as String? ?? "Location Not Set", style: const TextStyle(fontSize: 16)),
+                        Text(
+                          event["location"] as String? ?? "Location Not Set",
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
-                    const Text("Event Description:", style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text(
+                      "Event Description:",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     const SizedBox(height: 4),
-                    Text(event["description"] as String? ?? "No detailed description provided.", style: const TextStyle(fontSize: 16)),
+                    Text(
+                      event["description"] as String? ??
+                          "No detailed description provided.",
+                      style: const TextStyle(fontSize: 16),
+                    ),
                     const SizedBox(height: 20),
+                    // price section
+                    if (event.containsKey("price")) ...[
+                      const Text(
+                        "Ticket Price:",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "\$${(event["price"] as num).toStringAsFixed(2)}",
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+
                     const Divider(),
                     const SizedBox(height: 10),
-                    Text("Hosted by: ${event["createdBy"] as String? ?? "Anonymous"}"),
-                    
+                    Text(
+                      "Hosted by: ${event["createdBy"] as String? ?? "Anonymous"}",
+                    ),
+
                     if (attendees.isNotEmpty)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 8),
-                          const Text("Attendees:"), 
+                          const Text("Attendees:"),
                           Text(attendees.join(', ')),
                         ],
                       )
                     else
                       Text("Tickets Left: ${event["seats"] ?? 'TBD'}"),
-                      
+
                     const SizedBox(height: 30),
 
                     if (shouldShowActionButton) // Only show the button if it's NOT a hosted event
@@ -209,7 +277,10 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                             Navigator.pop(context);
                           },
                           icon: Icon(actionButtonIcon),
-                          label: Text(actionButtonText, style: const TextStyle(fontSize: 18)),
+                          label: Text(
+                            actionButtonText,
+                            style: const TextStyle(fontSize: 18),
+                          ),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 15),
                           ),
@@ -226,7 +297,10 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                               Navigator.pop(context);
                             },
                             icon: const Icon(Icons.notification_add),
-                            label: const Text("Remind Me", style: const TextStyle(fontSize: 18)),
+                            label: const Text(
+                              "Remind Me",
+                              style: const TextStyle(fontSize: 18),
+                            ),
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 15),
                               backgroundColor: Colors.orange,
@@ -234,8 +308,10 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
-                      
-                    SizedBox(height: MediaQuery.of(context).padding.bottom + 10),
+
+                    SizedBox(
+                      height: MediaQuery.of(context).padding.bottom + 10,
+                    ),
                   ],
                 ),
               ),
@@ -248,32 +324,43 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
 
   void _setReminder(EventData event) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Reminder set for ${event["title"] as String? ?? 'this event'}!")),
+      SnackBar(
+        content: Text(
+          "Reminder set for ${event["title"] as String? ?? 'this event'}!",
+        ),
+      ),
     );
   }
 
   void createEvent() {
+    final priceController = TextEditingController();
     final titleController = TextEditingController();
     final dateController = TextEditingController();
     final locationController = TextEditingController();
     final descriptionController = TextEditingController();
     final seatsController = TextEditingController();
-    final userController = TextEditingController(text: _currentUserName); // Pre-fill with user name
+    final userController = TextEditingController(
+      text: _currentUserName,
+    ); // Pre-fill with user name
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (context) => Padding(
         padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 16,
-            right: 16,
-            top: 16),
+          bottom: MediaQuery.of(context).viewInsets.bottom,
+          left: 16,
+          right: 16,
+          top: 16,
+        ),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Plan a New Event", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+              const Text(
+                "Plan a New Event",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 16),
               TextField(
                 controller: titleController,
@@ -281,24 +368,42 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
               ),
               TextField(
                 controller: dateController,
-                decoration: const InputDecoration(labelText: "When is the event? (e.g., Dec 20)"),
+                decoration: const InputDecoration(
+                  labelText: "When is the event? (e.g., Dec 20)",
+                ),
               ),
               TextField(
                 controller: locationController,
-                decoration: const InputDecoration(labelText: "Where is it happening?"),
+                decoration: const InputDecoration(
+                  labelText: "Where is it happening?",
+                ),
               ),
               TextField(
                 controller: descriptionController,
-                decoration: const InputDecoration(labelText: "Briefly describe the event"),
+                decoration: const InputDecoration(
+                  labelText: "Briefly describe the event",
+                ),
               ),
               TextField(
                 controller: seatsController,
-                decoration: const InputDecoration(labelText: "Total tickets available"),
+                decoration: const InputDecoration(
+                  labelText: "Total tickets available",
+                ),
                 keyboardType: TextInputType.number,
               ),
               TextField(
+                controller: priceController,
+                decoration: const InputDecoration(
+                  labelText: "Ticket Price (\$USD)",
+                ),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+              ),
+
+              TextField(
                 controller: userController,
-                decoration: const InputDecoration(labelText: "Your Name (Optional)"),
+                decoration: const InputDecoration(
+                  labelText: "Your Name (Optional)",
+                ),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -315,7 +420,8 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                       "location": locationController.text,
                       "description": descriptionController.text,
                       "seats": int.tryParse(seatsController.text) ?? 0,
-                      "createdBy": "${userController.text} (Host)", 
+                      "price": double.tryParse(priceController.text) ?? 0.0,
+                      "createdBy": "${userController.text} (Host)",
                       "isHosted": true,
                       "attendees": ["${userController.text} (Host)"],
                     });
@@ -335,7 +441,7 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
 
   Widget buildEventCard(EventData event) {
     final bool isPlaceholder = event["placeholder"] as bool? ?? false;
-    final bool isInterested = _interestedEvents.contains(event); 
+    final bool isInterested = _interestedEvents.contains(event);
     final bool showTicketsLeft = _currentFilter == EventFilter.allEvents;
 
     // Determine the bottom text for the event card
@@ -343,7 +449,8 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
     if (showTicketsLeft) {
       bottomText = "Tickets Left: ${event["seats"] ?? 'Plenty'}";
     } else if (event.containsKey("attendees")) {
-      bottomText = "Attending: ${(event["attendees"] as List<String>?)?.length ?? 0} people";
+      bottomText =
+          "Attending: ${(event["attendees"] as List<String>?)?.length ?? 0} people";
     } else {
       bottomText = "Host: ${event["createdBy"] as String? ?? "Someone"}";
     }
@@ -363,14 +470,19 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                   Expanded(
                     child: Text(
                       event["title"] as String? ?? "Event Title Missing",
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
                     icon: Icon(
                       isInterested ? Icons.star : Icons.star_border,
-                      color: isInterested ? Colors.yellow.shade700 : Colors.grey,
+                      color: isInterested
+                          ? Colors.yellow.shade700
+                          : Colors.grey,
                     ),
                     onPressed: () => _toggleInterested(event),
                   ),
@@ -389,11 +501,24 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(isPlaceholder
-                  ? "${event["description"] as String? ?? "No details."} (Friend suggested)"
-                  : event["description"] as String? ?? "A brief activity description."),
+              Text(
+                isPlaceholder
+                    ? "${event["description"] as String? ?? "No details."} (Friend suggested)"
+                    : event["description"] as String? ??
+                          "A brief activity description.",
+              ),
               const SizedBox(height: 8),
-              Text(bottomText), // Use the determined bottom text
+
+              // show Price
+              if (event.containsKey("price"))
+                Text(
+                  "Price: \$${(event["price"] as num).toStringAsFixed(2)}",
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+
+              const SizedBox(height: 8),
+              Text(bottomText),
+
               if (!showTicketsLeft)
                 Text("Host: ${event["createdBy"] as String? ?? "Someone"}"),
             ],
@@ -410,22 +535,25 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
         children: <Widget>[
           const DrawerHeader(
             decoration: BoxDecoration(color: Colors.blue),
-            child: Text('Event Filters', style: TextStyle(color: Colors.white, fontSize: 24)),
+            child: Text(
+              'Event Filters',
+              style: TextStyle(color: Colors.white, fontSize: 24),
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.list),
-            title: const Text('All Events'), 
+            title: const Text('All Events'),
             selected: _currentFilter == EventFilter.allEvents,
             onTap: () {
               setState(() {
                 _currentFilter = EventFilter.allEvents;
               });
-              Navigator.pop(context); 
+              Navigator.pop(context);
             },
           ),
           ListTile(
             leading: const Icon(Icons.person),
-            title: const Text('My Events'), 
+            title: const Text('My Events'),
             selected: _currentFilter == EventFilter.myHosted,
             onTap: () {
               setState(() {
@@ -436,11 +564,53 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
           ),
           ListTile(
             leading: const Icon(Icons.group),
-            title: const Text("Friend Events"), 
+            title: const Text("Friend Events"),
             selected: _currentFilter == EventFilter.friendsPlans,
             onTap: () {
               setState(() {
                 _currentFilter = EventFilter.friendsPlans;
+              });
+              Navigator.pop(context);
+            },
+          ),
+          const Divider(),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              "Sort by Price",
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ),
+
+          ListTile(
+            leading: const Icon(Icons.arrow_upward),
+            title: const Text("Low → High"),
+            selected: _currentSortOrder == SortOrder.lowToHigh,
+            onTap: () {
+              setState(() {
+                _currentSortOrder = SortOrder.lowToHigh;
+              });
+              Navigator.pop(context);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.arrow_downward),
+            title: const Text("High → Low"),
+            selected: _currentSortOrder == SortOrder.highToLow,
+            onTap: () {
+              setState(() {
+                _currentSortOrder = SortOrder.highToLow;
+              });
+              Navigator.pop(context);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.cancel),
+            title: const Text("Clear Sorting"),
+            selected: _currentSortOrder == SortOrder.none,
+            onTap: () {
+              setState(() {
+                _currentSortOrder = SortOrder.none;
               });
               Navigator.pop(context);
             },
@@ -467,15 +637,15 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3, 
+      length: 3,
       child: Scaffold(
-        endDrawer: _buildDrawer(), 
+        endDrawer: _buildDrawer(),
         appBar: AppBar(
-          title: Text(_getAppBarTitle()), 
+          title: Text(_getAppBarTitle()),
           bottom: const TabBar(
             tabs: [
               Tab(text: "All Events"),
-              Tab(text: "Attending"), 
+              Tab(text: "Attending"),
               Tab(text: "Interested"),
             ],
           ),
@@ -483,9 +653,9 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
             Builder(
               builder: (context) {
                 return IconButton(
-                  icon: const Icon(Icons.menu), 
+                  icon: const Icon(Icons.menu),
                   onPressed: () {
-                    Scaffold.of(context).openEndDrawer(); 
+                    Scaffold.of(context).openEndDrawer();
                   },
                 );
               },
