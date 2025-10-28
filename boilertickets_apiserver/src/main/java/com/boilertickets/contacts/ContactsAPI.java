@@ -12,12 +12,12 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/contacts")
-public class ContactsController {
+public class ContactsAPI {
 
     private final ContactsService contactsService;
 
     @Autowired
-    public ContactsController(ContactsService contactsService) {
+    public ContactsAPI(ContactsService contactsService) {
         this.contactsService = contactsService;
     }
 
