@@ -113,9 +113,38 @@ public class SocialController implements MeApi {
     }
 
     @Override
-    public ResponseEntity<UserProfile> mePatch(@Valid MePatchRequest MePatchRequest) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'usersMePatch'");
+    public ResponseEntity<UserProfile> mePatch(@Valid MePatchRequest mePatchRequest) {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            User currentUser = (User) authentication.getPrincipal();
+            String phoneNumber = mePatchRequest.getPhoneNumber();
+
+            if (phoneNumber != null && !phoneNumber.isEmpty()) {
+                l.info(String.format("Updating phone number for userid %s to %s", currentUser.getUserId(), phoneNumber));
+                boolean updated = socialService.updateUserPhoneNumber(currentUser.getUserId(), phoneNumber);
+                if (updated) {
+                    // Optionally, you can return the updated user profile
+                    UserProfile userProfile = new UserProfile();
+                    userProfile.setId(currentUser.getUserId());
+                    userProfile.setEmail(currentUser.getEmail());
+                    userProfile.setUsername(currentUser.getActualUsername());
+                    userProfile.setFirstName(currentUser.getFirstName());
+                    userProfile.setLastName(currentUser.getLastName());
+                    // The phone number is not part of the UserProfile in the schema, so we can't set it here.
+                    return ResponseEntity.ok(userProfile);
+                } else {
+                    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+                }
+            }
+
+            // Handle other patchable fields here if any
+
+            return ResponseEntity.ok(null);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
     }
 
     @Override
