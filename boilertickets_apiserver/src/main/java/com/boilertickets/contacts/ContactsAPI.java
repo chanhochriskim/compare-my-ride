@@ -1,18 +1,18 @@
 package com.boilertickets.contacts;
 
+import com.boilertickets.contacts.api.ContactsApi;
+import com.boilertickets.contacts.api.model.ContactInfo;
+import com.boilertickets.contacts.api.model.UserContactsRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
 import java.util.List;
-import java.util.UUID;
 
 @RestController
-@RequestMapping("/contacts")
-public class ContactsAPI {
+public class ContactsAPI implements ContactsApi {
 
     private final ContactsService contactsService;
 
@@ -21,8 +21,8 @@ public class ContactsAPI {
         this.contactsService = contactsService;
     }
 
-    @PostMapping("/getUuidsByPhoneNumbers")
-    public ResponseEntity<List<UUID>> getUuidsByPhoneNumbers(@RequestBody UserContactsRequest request) {
-        return ResponseEntity.ok(contactsService.getUuidsByPhoneNumbers(request.getPhoneNumbers()));
+    @Override
+    public ResponseEntity<List<ContactInfo>> contactsGetUsersByPhoneNumbersPost(@Valid @RequestBody UserContactsRequest userContactsRequest) {
+        return ResponseEntity.ok(contactsService.getUsersByPhoneNumbers(userContactsRequest.getPhoneNumbers()));
     }
 }
