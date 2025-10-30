@@ -43,6 +43,7 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       "createdBy": "Lorem I. (Host)",
       "isHosted": true,
       "attendees": ["You (Host)", "Quis Eget", "Ligula At", "Magna Nam"],
+      "comments": [], // will change it later dw
     },
     {
       "title": "Amet Consectetur",
@@ -54,6 +55,7 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       "createdBy": "Ipsum O. (Host)",
       "isHosted": true,
       "attendees": ["You (Host)", "Rutrum Sed", "Risus Sed", "Elit Vitae"],
+      "comments": [], // ^
     },
   ];
 
@@ -68,6 +70,7 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       "isHosted": false,
       "seats": 20,
       "price": 18.75,
+      "comments": [],
     },
     {
       "title": "Vivamus Vel Erat",
@@ -79,6 +82,7 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
       "isHosted": false,
       "seats": 15,
       "price": 10.00,
+      "comments": [],
     },
   ];
 
@@ -308,6 +312,75 @@ class _EventPageState extends State<EventPage> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
+                    // Comment Section
+                    const Divider(height: 40),
+                    const Text(
+                      "Comments",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    if ((event["comments"] as List?)?.isNotEmpty ?? false)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: (event["comments"] as List)
+                            .map<Widget>(
+                              (c) => Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4.0,
+                                ),
+                                child: Text("• $c"),
+                              ),
+                            )
+                            .toList(),
+                      )
+                    else
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text("No comments yet."),
+                      ),
+
+                    const SizedBox(height: 12),
+
+                    StatefulBuilder(
+                      builder: (context, setModalState) {
+                        final TextEditingController commentController =
+                            TextEditingController();
+
+                        return TextField(
+                          controller: commentController,
+                          decoration: InputDecoration(
+                            hintText: "Leave a comment...",
+                            suffixIcon: const Icon(Icons.send),
+                            border: const OutlineInputBorder(),
+                          ),
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (text) {
+                            if (text.trim().isEmpty) return;
+
+                            setState(() {
+                              (event["comments"] as List).add(
+                                "$_currentUserName: $text",
+                              );
+                            });
+                            setModalState(() {}); // refresh inside modal
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  "Your comment has been recorded.",
+                                ),
+                              ),
+                            );
+
+                            commentController.clear();
+                          },
+                        );
+                      },
+                    ),
 
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
