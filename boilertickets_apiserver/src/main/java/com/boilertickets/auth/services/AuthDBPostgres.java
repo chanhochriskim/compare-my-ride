@@ -36,20 +36,25 @@ public class AuthDBPostgres implements AuthDBConn {
     private static final String get_all_users = "SELECT * FROM users WHERE account_verified;";
     private static final String get_num_users = "SELECT COUNT(*) FROM users;";
     private static final String put_user = "INSERT INTO users (account_verified, username, firstName, lastName, email, password_hash, password_salt) VALUES (?, ?, ?, ?, ?, ?, ?);";
-    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;"; 
+    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;";
     ConcurrentHashMap<UUID, Session> sessionTable;
 
     public AuthDBPostgres() {
         sessionTable = new ConcurrentHashMap<>();
     }
 
-    static private Optional<Connection> getConnection() {
+    /**
+     * Used publicly for debugging and testing purposes.
+     * 
+     * @return Optional Direct sql connection to the database
+     */
+    static public Optional<Connection> getConnection() {
         if (conn == null) {
             try {
                 String dburl = url + "/" + database;
                 conn = DriverManager.getConnection(dburl, user, password);
             } catch (SQLException e) {
-                e.printStackTrace();
+                logger.error("Error getting DB connection", e);
                 return Optional.empty();
             }
         }
@@ -269,7 +274,8 @@ public class AuthDBPostgres implements AuthDBConn {
 
     @Override
     public void verifyUserByTokenString(String token) {
-        try(PreparedStatement ps = getConnection().get().prepareStatement(verify_user_by_token)) {
+        try {
+            PreparedStatement ps = getConnection().get().prepareStatement(verify_user_by_token);
             ps.setObject(1, Base64.getUrlDecoder().decode(token));
             ps.executeUpdate();
         } catch (SQLException e) {

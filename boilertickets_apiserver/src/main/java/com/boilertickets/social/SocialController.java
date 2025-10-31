@@ -22,7 +22,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 // act as endpoint.java --> handles HTTP request (maps to route)
 // endpoint / route handler (@app.post in fastAPI for example)

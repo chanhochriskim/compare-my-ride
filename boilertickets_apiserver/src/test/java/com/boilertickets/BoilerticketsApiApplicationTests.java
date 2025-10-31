@@ -1,135 +1,150 @@
 package com.boilertickets;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.util.Base64;
+import java.util.logging.Logger;
+
+import static org.hamcrest.Matchers.greaterThan;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.beans.factory.annotation.Autowired;
-import static org.junit.jupiter.api.Assertions.*;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
-import com.boilertickets.auth.services.AuthDBConn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.boilertickets.auth.api.model.AuthRequest;
+import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.services.AuthDBPostgres;
-import com.boilertickets.events.EventDB;
-import com.boilertickets.events.EventDBPostgres;
-import com.boilertickets.events.api.model.EventCreate;
-import com.boilertickets.events.api.model.Location;
-import com.boilertickets.model.Event;
-
-import java.sql.Connection;
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.UUID;
+import com.boilertickets.auth.services.AuthService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 // @ActiveProfiles(value = "test")
 // @AutoConfigureMockMvc(addFilters = false)
-// @SpringBootTest
+@SpringBootTest
+@AutoConfigureMockMvc
 class BoilerticketsApiApplicationTests {
+    Logger logger = Logger.getLogger(BoilerticketsApiApplicationTests.class.getName());
+    String testUserEmail = "registertest@boilertickets.com";
+    String testUserPassword = "securepassword";
+    String testUserUsername = "registertestuser";
+    String testUserFirstName = "Register";
+    String testUserLastName = "Test";
+    String loginToken = "";
+    boolean registered = false;
+    boolean verified = false;
+    boolean loggedIn = false;
 
-    // @TestConfiguration
-    // static class TestConfig {
-    //     public TestConfig(AuthDBPostgres userRepository) {
-    //         this.userRepository = userRepository;
-    //     }
+    @Autowired
+    private MockMvc mockMvc;
 
-    //     private final AuthDBConn userRepository;
 
-    //     // Additional test-specific beans can be defined here if needed
-    //     @Bean
-    //     public EventDB eventDB() {
-    //         return EventDBPostgres.getInstance().get();
-    //     }
-
-    //     @Bean
-    //     UserDetailsService mockUserDetailsService() {
-    //         return username -> userRepository.getUserByEmail(username)
-    //                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-    //     }
-
-    //     @Bean
-    //     BCryptPasswordEncoder mockPasswordEncoder() {
-    //         return new BCryptPasswordEncoder();
-    //     }
-
-    //     @Bean
-    //     public AuthenticationManager mockAuthenticationManager(AuthenticationConfiguration config) throws Exception {
-    //         return config.getAuthenticationManager();
-    //     }
-
-    //     @Bean
-    //     AuthenticationProvider mockAuthenticationProvider() {
-    //         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(mockUserDetailsService());
-    //         authProvider.setPasswordEncoder(mockPasswordEncoder());
-
-    //         return authProvider;
-    //     }
-    // }
-
-    // @Autowired
-    // private EventDB eventDB;
-
+    String sessionToken = "";
     // @Test
-    // void testInsertions() {
-    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-    //     Event event = new Event(eventCreate);
-    //     UUID ownerId = UUID.randomUUID();
-
-    //     Optional<Event> opEvent = eventDB.createEvent(ownerId, event);
-    //     assertEquals(true, opEvent.isPresent());
-    //     assertNotNull(opEvent.get());
-    //     assertEquals("Test Event", opEvent.get().getName());
-    //     Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-    //     assertNotNull(retrievedEvent);
-    //     assertEquals("Test Event", retrievedEvent.getName());
+    // @Order(1)
+    // void register() throws Exception {
+    //     ObjectMapper objectMapper = new ObjectMapper();
+    //     UserCreate userCreate = new UserCreate(testUserEmail, testUserPassword, testUserFirstName, testUserLastName,
+    //             testUserUsername);
+    //     String jsonUserCreate = objectMapper.writeValueAsString(userCreate);
+    //     this.mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(jsonUserCreate))
+    //             .andExpect(status().isOk());
     // }
 
     // @Test
-    // void testDeletion() {
-    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-    //     Event event = new Event(eventCreate);
-    //     UUID ownerId = UUID.randomUUID();
-
-    //     eventDB.createEvent(ownerId, event);
-    //     eventDB.deleteEvent(ownerId, event.getEventId());
-
-    //     Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-    //     assertNull(retrievedEvent);
+    // @Order(2)
+    // void loginWithoutVerifying() throws Exception {
+    //     AuthService.test = true;
+    //     ObjectMapper objectMapper = new ObjectMapper();
+    //     AuthRequest authRequest = new AuthRequest("registertest@boilertickets.com", "securepassword");
+    //     String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
+    //     this.mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest))
+    //             .andExpect(status().is(greaterThan(399)));
     // }
 
     // @Test
-    // void testModify() {
-    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-    //     Event event = new Event(eventCreate);
-    //     UUID ownerId = UUID.randomUUID();
-
-    //     eventDB.createEvent(ownerId, event);
-
-    //     OffsetDateTime newTime = OffsetDateTime.now();
-    //     eventDB.modifyEventDateTime(event.getEventId(), newTime);
-
-    //     Location newLocation = new Location();
-    //     newLocation.setLatitude(40.4237);
-    //     newLocation.setLongitude(-86.9212);
-    //     eventDB.modifyEventLocation(event.getEventId(), newLocation);
-
-    //     eventDB.modifyEventName(event.getEventId(), "modified name");
-    //     eventDB.modifyDescription(event.getEventId(), "modified description");
-    //     eventDB.modifyTicketCount(event.getEventId(), 500);
-
-    //     Event modifiedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-    //     assertNotNull(modifiedEvent);
-    //     assertEquals("modified name", modifiedEvent.getName());
-    //     assertEquals("modified description", modifiedEvent.getDescription());
-    //     assertEquals(500, modifiedEvent.getInternalTicketCount());
-    //     assertNotNull(modifiedEvent.getDateTime());
+    // @Order(3)
+    // void verifyEmail() throws Exception {
+    //     String verificationCode = getVerificationCode();
+    //     // The password hash is used as the verification code
+    //     this.mockMvc.perform(get("/auth/verify?token=" + verificationCode)).andExpect(status().isOk());
+    //     assertTrue(checkUserVerified(testUserEmail));
     // }
+
+    // @Test
+    // @Order(4)
+    // void testAttempt() throws Exception {
+    //     this.mockMvc.perform(get("/events/friends/attending")).andDo(((mvcResult) -> {
+    //         String responseContent = mvcResult.getResponse().getContentAsString();
+    //         // logger.info("Response Content: " + responseContent);
+    //     })).andDo((response) -> {
+    //         // logger.info("Response Status: " + response.getResponse().getStatus());
+    //     });
+    // }
+
+    // @Test
+    // @Order(5)
+    // void testTearDown() throws Exception {
+    //     // Clean up test user
+    //     Connection conn = AuthDBPostgres.getConnection()
+    //             .orElseThrow(() -> new Exception("Failed to get DB connection"));
+    //     String deleteQuery = String.format("DELETE FROM users WHERE email = '%s';", "registertest@boilertickets.com");
+    //     conn.createStatement().executeUpdate(deleteQuery);
+    // }
+
+    // // Retrieve the verification code from the database for the test user
+    // String getVerificationCode() throws Exception {
+    //     Connection conn = AuthDBPostgres.getConnection()
+    //             .orElseThrow(() -> new Exception("Failed to get DB connection"));
+    //     String selectQuery = String.format("SELECT password_hash FROM users WHERE email = '%s';", testUserEmail);
+    //     ResultSet result = conn.createStatement().executeQuery(selectQuery);
+    //     if (result.next()) {
+    //         String verificationCode = Base64.getUrlEncoder().withoutPadding()
+    //                 .encodeToString(result.getBytes("password_hash"));
+    //         logger.info("Hash from DB: " + result.getString("password_hash"));
+    //         logger.info("Verification Code: " + verificationCode);
+    //         return verificationCode;
+    //     } else {
+    //         throw new Exception("Test user not found in database");
+    //     }
+    // }
+
+    // @Test
+    // void localTest() throws Exception {
+    //     // Simple test to check DB connection works
+    //     mockMvc.perform(post("/auth/login"));
+    //     ObjectMapper objectMapper = new ObjectMapper();
+    //     AuthRequest authRequest = new AuthRequest("chrisEvans@gmail.com", "Googlele");
+    //     String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
+    //     ResultActions resultActs = this.mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest));
+    //     String responseString = resultActs.andReturn().getResponse().getContentAsString();
+    //     logger.info("Login response: " + responseString);
+    //     // Extract token from response
+    //     // Assuming response is like: {"message":"<token>"}
+    //     loginToken = objectMapper.readTree(responseString).get("message").asText();
+    //     MvcResult result = mockMvc.perform(get("/events/friends/attending").header("X-Session-Token", "Bearer " + loginToken)).andReturn();
+    //     logger.info(result.getResponse().getContentAsString());
+    // }
+
+    boolean checkUserVerified(String email) throws Exception {
+        Connection conn = AuthDBPostgres.getConnection()
+                .orElseThrow(() -> new Exception("Failed to get DB connection"));
+        String selectQuery = String.format("SELECT account_verified FROM users WHERE email = '%s';", email);
+        ResultSet result = conn.createStatement().executeQuery(selectQuery);
+        if (result.next()) {
+            return result.getBoolean("account_verified");
+        } else {
+            throw new Exception("Test user not found in database");
+        }
+    }
 }
