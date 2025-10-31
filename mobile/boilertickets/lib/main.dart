@@ -17,7 +17,9 @@ Future<void> queryUpdates() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  final String apiUrl = "http://localhost:8080";
+
+  // android emulator: 10.0.2.2 if not, localhost:8080
+  final String apiUrl = "http://localhost:8080"; 
   ApiHandler.instance = ApiHandler(apiUrl);
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [
