@@ -60,6 +60,7 @@ dependencies:
    path: api/social_api
   tickets_api:
    path: api/tickets_api
+  flutter_contacts: ^1.1.9+2
 
 dev_dependencies:
   flutter_test:

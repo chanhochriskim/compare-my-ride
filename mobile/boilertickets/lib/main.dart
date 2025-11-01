@@ -4,6 +4,7 @@ import 'package:boilertickets/pages/login_page.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 
 import 'dart:async';
 
