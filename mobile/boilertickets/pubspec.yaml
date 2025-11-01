@@ -47,9 +47,9 @@ dependencies:
   openapi_generator: ^6.1.0
   build_runner: ^2.4.13
   auth_api:
-    path: api/auth_api
+   path: api/auth_api
   chats_api:
-    path: api/chats_api
+   path: api/chats_api
   events_api:
     path: api/events_api
   notifications_api:
@@ -57,9 +57,10 @@ dependencies:
   # recommendations_api:
   #   path: api/recommendations_api
   social_api:
-    path: api/social_api
+   path: api/social_api
   tickets_api:
-    path: api/tickets_api
+   path: api/tickets_api
+  flutter_contacts: ^1.1.9+2
 
 dev_dependencies:
   flutter_test:

@@ -7,14 +7,14 @@ import 'package:events_api/events_api.dart';
 import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
-import "dart:developer" as developer;
 import "package:boilertickets/pages/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:boilertickets/pages/event_page.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-
+import 'package:flutter_contacts/flutter_contacts.dart';
+import 'dart:developer' as dev;
 import "dart:async";
 
 class LoginPage extends StatefulWidget {
@@ -25,11 +25,11 @@ class LoginPage extends StatefulWidget {
 }
 
 void changeEmail() {
-  developer.log("Email changed");
+  dev.log("Email changed");
 }
 
 void changePassword() {
-  developer.log("Password changed");
+dev.log("Password changed");
 }
 
 void showErrorBanner(BuildContext context, String message) {
@@ -62,7 +62,7 @@ void showErrorBanner(BuildContext context, String message) {
 }
 
 Future<void> login(BuildContext context, String email, String password) async {
-  developer.log("Login");
+  dev.log("Login");
 
   final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
   try {
@@ -72,7 +72,7 @@ Future<void> login(BuildContext context, String email, String password) async {
         ..password = password,
     );
     final response = await api.loginPost(authRequest: authReq);
-    developer.log(response.toString());
+    dev.log(response.toString());
     String authToken = response.data!.message!;
     ApiHandler.instance!.setBearerAuth(authToken);
     Navigator.push(
@@ -80,7 +80,7 @@ Future<void> login(BuildContext context, String email, String password) async {
       MaterialPageRoute(builder: (context) => const TicketPage()),
     );
   } catch (e) {
-    developer.log(e.toString());
+    dev.log(e.toString());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Row(
@@ -112,7 +112,7 @@ Future<void> login(BuildContext context, String email, String password) async {
 }
 
 void signup(BuildContext context) {
-  developer.log("Sign up");
+  dev.log("Sign up");
   Navigator.push(
     context,
     MaterialPageRoute(builder: (context) => const SignupPage()),
@@ -149,7 +149,7 @@ Future<void> signInWithGoogle(BuildContext context) async {
       ),
     );
   } catch (error) {
-    developer.log("Error registering with google");
+    dev.log("Error registering with google");
     showErrorBanner(context, "Error registering with google");
   }
 
@@ -161,7 +161,7 @@ Future<void> signInWithGoogle(BuildContext context) async {
           ..password = "Googlele",
       ),
     );
-    developer.log(response.toString());
+    dev.log(response.toString());
     String authToken = response.data!.message!;
     ApiHandler.instance!.setBearerAuth(authToken);
     Navigator.push(
@@ -169,9 +169,20 @@ Future<void> signInWithGoogle(BuildContext context) async {
       MaterialPageRoute(builder: (context) => const TicketPage()),
     );
   } catch (error) {
-    developer.log("Error signing in with google");
+    dev.log("Error signing in with google");
     showErrorBanner(context, "Error signing in");
   }
+}
+
+Future<void> fetchContacts(BuildContext context) async {
+  if (!await FlutterContacts.requestPermission()) {
+    showErrorBanner(context, "Permission not granted");
+    return;
+  }
+  final contactList = await FlutterContacts.getContacts();
+  dev.log(contactList.toString());
+  final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+  //TODO: finish this with contacts api
 }
 
 class _LoginPageState extends State<LoginPage> {
@@ -275,6 +286,7 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.buttonAccentColor,
               textColor: UIVariables.buttonTextColor,
             ),
+            /*
             BoilerTicketsButton(
               text: "Go to Events",
               onPressed: () {
@@ -297,6 +309,13 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
+            */
+            BoilerTicketsButton(
+              text: "Fetch Contacts",
+              onPressed: () => fetchContacts(context),
+              bgColor: UIVariables.secondaryButtonColor,
+              textColor: UIVariables.buttonTextColor,
+            )
           ],
         ),
       ),

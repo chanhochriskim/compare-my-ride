@@ -24,14 +24,46 @@ class _TicketPageState extends State<TicketPage> {
 
   // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
+  List<Map<String, String>> friendEvents = [];
   final Set<String> interestedIn = <String>{};
   // user location (***fixed for now – West Lafayette***)
   final double userLat = 40.424757517118486;
   final double userLon = -86.91059763903115;
   // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
-
+  double maxPrice = 1000;
   bool isLoading = true;
+
+  Future<void> fetchFriendEvents() async {
+    //TODO: check that function is correct and logic actually works.
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final response = await api.friendsGet();
+      if (response.data != null) {
+        setState(() {
+          friendEvents = response.data!.map<Map<String, String>>((e) {
+            final dateTime = e.dateTime.toLocal();
+            final formattedDate =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+
+            // convert distanceMeters → readable text
+
+            return {
+              "id": e.eventId!,
+              "name": e.name,
+              "date": formattedDate,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
+            };
+          }).toList();
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print("Error fetching friend events: $e");
+      setState(() => isLoading = false);
+    }
+  }
 
   Future<void> fetchEvents({
     String? startDate,
@@ -39,6 +71,7 @@ class _TicketPageState extends State<TicketPage> {
     double? lat,
     double? lon,
     double? radius,
+    double? maxPrice,
   }) async {
     try {
       //faulty
@@ -50,7 +83,9 @@ class _TicketPageState extends State<TicketPage> {
         lat: lat ?? userLat,
         lon: lon ?? userLon,
         radiusMeters: (radius ?? radiusMeters).toInt(),
+        //maxPrice: maxPrice ?? this.maxPrice, // TODO: add maxPrice filter
       );
+      maxPrice = 1000;
       if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);
@@ -180,17 +215,35 @@ class _TicketPageState extends State<TicketPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: isLoading
+        child: Column(children: [
+          //TODO: check this as well.
+          Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SingleChildScrollView(
+            child:
+              isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : events.isEmpty
+                ? const Center(child: Text("No events found."))
+                : ListView.builder(
+                    itemCount: friendEvents.length,
+                    itemBuilder: (context, index) {
+                      final friendEvent = friendEvents[index];
+                      return buildEventCard(friendEvent);
+                    },
+                  ),
+          ),
+          isLoading
             ? const Center(child: CircularProgressIndicator())
             : events.isEmpty
-            ? const Center(child: Text("No events found."))
-            : ListView.builder(
-                itemCount: events.length,
-                itemBuilder: (context, index) {
-                  final event = events[index];
-                  return buildEventCard(event);
-                },
-              ),
+                ? const Center(child: Text("No events found."))
+                : ListView.builder(
+                    itemCount: events.length,
+                    itemBuilder: (context, index) {
+                      final event = events[index];
+                      return buildEventCard(event);
+                    },
+                  ),
+        ],)
       ),
     );
   }
@@ -250,6 +303,25 @@ class _TicketPageState extends State<TicketPage> {
                       await fetchEvents(radius: radiusMeters);
                     },
                     child: const Text("Apply Radius Filter"),
+                  ),
+                  Slider(
+                    value: maxPrice,
+                    min: 0,
+                    max: 1000,
+                    divisions: 1000,
+                    label: 'Max Price: \$${maxPrice.toStringAsFixed(2)}',
+                    onChanged: (value) {
+                      setStateDialog(() {
+                        maxPrice = value;
+                      });
+                    },
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      Navigator.pop(context);
+                      await fetchEvents(maxPrice: maxPrice);
+                    },
+                    child: const Text("Apply Price Filter"),
                   ),
                 ],
               ),
