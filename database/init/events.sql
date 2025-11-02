@@ -41,11 +41,9 @@ CREATE TABLE event_searches (
 
 CREATE OR REPLACE FUNCTION delete_oldest_unsaved_event_search_from_user() RETURNS TRIGGER AS 
 $$
-DECLARE
-    user_id UUID;
 BEGIN
     Delete from event_searches
-    WHERE user_id = NEW.user_id AND saved = FALSE and created_at < Now() - INTERVAL '1 month';
+    WHERE saved = FALSE and created_at < Now() - INTERVAL '1 month';
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;

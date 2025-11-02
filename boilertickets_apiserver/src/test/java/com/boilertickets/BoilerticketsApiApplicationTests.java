@@ -136,15 +136,15 @@ class BoilerticketsApiApplicationTests {
     //     logger.info(result.getResponse().getContentAsString());
     // }
 
-    boolean checkUserVerified(String email) throws Exception {
-        Connection conn = AuthDBPostgres.getConnection()
-                .orElseThrow(() -> new Exception("Failed to get DB connection"));
-        String selectQuery = String.format("SELECT account_verified FROM users WHERE email = '%s';", email);
-        ResultSet result = conn.createStatement().executeQuery(selectQuery);
-        if (result.next()) {
-            return result.getBoolean("account_verified");
-        } else {
-            throw new Exception("Test user not found in database");
-        }
-    }
+    // boolean checkUserVerified(String email) throws Exception {
+    //     Connection conn = AuthDBPostgres.getConnection()
+    //             .orElseThrow(() -> new Exception("Failed to get DB connection"));
+    //     String selectQuery = String.format("SELECT account_verified FROM users WHERE email = '%s';", email);
+    //     ResultSet result = conn.createStatement().executeQuery(selectQuery);
+    //     if (result.next()) {
+    //         return result.getBoolean("account_verified");
+    //     } else {
+    //         throw new Exception("Test user not found in database");
+    //     }
+    // }
 }

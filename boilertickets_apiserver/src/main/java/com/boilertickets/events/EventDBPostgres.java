@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Repository;
 
+import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
@@ -42,10 +43,15 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByLocation = "ST_DWithin(location_geography, 'SRID=4326;POINT(%f %f)', ?)";
     private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
+
+    private static final String insert_search = "INSERT INTO event_searches (user_id, query, latitude, longitude, radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String get_recent_unsaved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = false ORDER BY created_at DESC LIMIT 3";
+    private static final String get_recent_saved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = true ORDER BY created_at DESC LIMIT 3";
+    private static final String update_save_unsaved_search = "UPDATE event_searches SET saved = true WHERE user_id = ? AND created_at = ?";
+    private static final String update_unsave_saved_search = "UPDATE event_searches SET saved = false WHERE user_id = ? AND created_at = ?";
     private static final String get_events_friends_attending = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_friends_interested = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_usr_attending = "SELECT e.* FROM Events e JOIN will_attend_events wae ON e._EventID = wae._EventID WHERE wae._UserID = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e._EventID IN (SELECT _EventID FROM interested_in_event WHERE _UserID = ?)))";
-
     private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
     private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
@@ -65,6 +71,7 @@ public class EventDBPostgres extends EventDB {
         return DriverManager.getConnection(dbUrl, user, password);
     }
 
+    @Override
     public Optional<Event> getEventByID(UUID eventId) {
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_from_id)) {
 
@@ -75,19 +82,22 @@ public class EventDBPostgres extends EventDB {
                 return Optional.<Event>of(new Event(results));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error getting event by id", e);
         }
         return Optional.empty();
     }
 
+    @Override
     public Optional<Boolean> usersAreFriends(UUID userId, UUID friendId) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'userIsFriendsWith'");
     }
 
+    @Override
     public Optional<List<Event>> getEventsUserisAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -107,7 +117,8 @@ public class EventDBPostgres extends EventDB {
     @Override
     public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -127,7 +138,8 @@ public class EventDBPostgres extends EventDB {
     @Override
     public Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -144,12 +156,14 @@ public class EventDBPostgres extends EventDB {
         }
     }
 
+    @Override
     public Optional<List<Event>> getVisibleEventsHostedByFriends(UUID userId) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'getEventsHostedByFriends'");
     }
 
     // TODO: implement data-store interaction methods below
+    @Override
     public boolean deleteEvent(UUID ownerId, UUID eventId) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'deleteEvent'");
@@ -160,11 +174,13 @@ public class EventDBPostgres extends EventDB {
     // throw new UnsupportedOperationException("Unimplemented method
     // 'getEventById'");
     // }
+    @Override
     public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'updateEvent'");
     }
 
+    @Override
     public Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
             java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate) {
         String sqlStatement = searchStart;
@@ -202,7 +218,7 @@ public class EventDBPostgres extends EventDB {
             }
             l.info("Executing query");
             ResultSet results = pstmt.executeQuery();
-            List<Event> events = new java.util.ArrayList<Event>();
+            List<Event> events = new java.util.ArrayList<>();
             while (results.next()) {
                 events.add(new Event(results));
             }
@@ -214,16 +230,18 @@ public class EventDBPostgres extends EventDB {
         }
     }
 
+    @Override
     public Optional<Event> createEvent(UUID ownerId, Event toCreate) {
         try {
             insertEvent((Event) toCreate.hostId(ownerId).organizerId(ownerId));
             return Optional.of(toCreate);
         } catch (Exception e) {
-            e.printStackTrace();
+            l.error("Error inserting event", e);
             return Optional.<Event>empty();
         }
     }
 
+    @Override
     public boolean setUserAttending(UUID userId, UUID eventId, boolean attending) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'setUserAttending'");
@@ -239,7 +257,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.executeQuery();
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error deleting event by id", e);
         }
     }
 
@@ -262,33 +280,35 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeQuery();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error inserting event", e);
         }
     }
 
     @Override
     public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
 
             pstmt.setObject(1, dateTime);
             pstmt.setObject(2, _EventUUID);
 
             pstmt.executeQuery();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error modifying event date/time", e);
         }
     }
 
     @Override
     public void modifyEventLocation(UUID _EventUUID, Location location) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
 
             pstmt.setObject(1, location);
             pstmt.setObject(2, _EventUUID);
 
             pstmt.executeQuery();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error modifying event location", e);
         }
     }
 
@@ -301,33 +321,35 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeQuery();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error modifying event name", e);
         }
     }
 
     @Override
     public void modifyDescription(UUID _EventUUID, String desc) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
 
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);
 
             pstmt.executeQuery();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error modifying event description", e);
         }
     }
 
     @Override
     public void modifyTicketCount(UUID _EventUUID, int count) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
 
             pstmt.setInt(1, count);
             pstmt.setObject(2, _EventUUID);
 
             pstmt.executeQuery();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error modifying event ticket count", e);
         }
     }
 
@@ -362,7 +384,7 @@ public class EventDBPostgres extends EventDB {
                 pstmt2.executeUpdate();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error inviting user to event", e);
         }
     }
 
@@ -376,7 +398,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            e.printStackTrace();
+            l.error("Error marking user as attending event", e);
         }
     }
 
@@ -403,5 +425,102 @@ public class EventDBPostgres extends EventDB {
             l.info("Error marking event as interested", e);
         }
 
+    }
+
+    @Override
+    public void insertEventSearch(UUID userId, EventSearchDTO eventSearchDTO) {
+        try (Connection conn = getConnection()) {
+            PreparedStatement pstmt = conn.prepareStatement(insert_interest_with_defaults);
+            pstmt.setObject(1, userId);
+            pstmt.setString(2, eventSearchDTO.getSearchQuery());
+            pstmt.setDouble(3, eventSearchDTO.getLatitude());
+            pstmt.setDouble(4, eventSearchDTO.getLongitude());
+            pstmt.setInt(5, eventSearchDTO.getSearchRadiusMeters());
+            pstmt.setObject(6, eventSearchDTO.getStartDate());
+            pstmt.setObject(7, eventSearchDTO.getEndDate());
+            pstmt.setObject(8, eventSearchDTO.getCreatedAt());
+            pstmt.setBoolean(9, eventSearchDTO.getSaved());
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            l.error("Error inserting event search for user {}: {}", userId, e.getMessage());
+        }
+    }
+
+    @Override
+    public List<EventSearchDTO> getRecentSavedSearchesItem(UUID userId) {
+        List<EventSearchDTO> searches = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(get_recent_saved_searches)) {
+
+            pstmt.setObject(1, userId);
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                EventSearchDTO dto = new EventSearchDTO();
+                dto.setSearchQuery(results.getString("query"));
+                dto.setLatitude(results.getDouble("latitude"));
+                dto.setLongitude(results.getDouble("longitude"));
+                dto.setSearchRadiusMeters(results.getInt("radius_meters"));
+                dto.setStartDate(results.getObject("start_date", OffsetDateTime.class));
+                dto.setEndDate(results.getObject("end_date", OffsetDateTime.class));
+                searches.add(dto);
+            }
+            return searches;
+
+        } catch (SQLException e) {
+            l.error("Error fetching recent saved searches for user {}: {}", userId, e.getMessage());
+            return searches;
+        }
+    }
+
+    @Override
+    public List<EventSearchDTO> getRecentUnsavedSearchesItem(UUID userId) {
+        List<EventSearchDTO> searches = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(get_recent_unsaved_searches)) {
+
+            pstmt.setObject(1, userId);
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                EventSearchDTO dto = new EventSearchDTO();
+                dto.setSearchQuery(results.getString("query"));
+                dto.setLatitude(results.getDouble("latitude"));
+                dto.setLongitude(results.getDouble("longitude"));
+                dto.setSearchRadiusMeters(results.getInt("radius_meters"));
+                dto.setStartDate(results.getObject("start_date", OffsetDateTime.class));
+                dto.setEndDate(results.getObject("end_date", OffsetDateTime.class));
+                searches.add(dto);
+            }
+            return searches;
+
+        } catch (SQLException e) {
+            l.error("Error fetching recent unsaved searches for user {}: {}", userId, e.getMessage());
+            return searches;
+        }
+    }
+
+    @Override
+    public void saveEventSearch(UUID userId, OffsetDateTime createdDateTime) {
+        try (Connection conn = getConnection()) {
+            PreparedStatement pstmt = conn.prepareStatement(update_save_unsaved_search);
+            pstmt.setObject(1, userId);
+            pstmt.setObject(2, createdDateTime);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            l.error("Error updating save status for event search for user {}: {}", userId, e.getMessage());
+        }
+    }
+
+    @Override
+    public void unsaveEventSearch(UUID userId, OffsetDateTime createdDateTime) {
+        try (Connection conn = getConnection()) {
+            PreparedStatement pstmt = conn.prepareStatement(update_unsave_saved_search);
+            pstmt.setObject(1, userId);
+            pstmt.setObject(2, createdDateTime);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            l.error("Error updating save status for event search for user {}: {}", userId, e.getMessage());
+        }
     }
 }

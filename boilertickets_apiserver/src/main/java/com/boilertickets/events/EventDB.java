@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
+import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
@@ -66,4 +67,14 @@ public abstract class EventDB {
     public abstract void markUserAsAttending(UUID user, UUID event);
 
     public abstract void markEventAsInterested(UUID user, UUID event);
+
+    public abstract List<EventSearchDTO> getRecentSavedSearchesItem(UUID userId);
+    
+    public abstract List<EventSearchDTO> getRecentUnsavedSearchesItem(UUID userId);
+
+    public abstract void saveEventSearch(UUID userId, OffsetDateTime eventSearchDTO);
+
+    public abstract void unsaveEventSearch(UUID userId, OffsetDateTime eventSearchDTO);
+
+    public abstract void insertEventSearch(UUID userId, EventSearchDTO eventSearchDTO);
 }
