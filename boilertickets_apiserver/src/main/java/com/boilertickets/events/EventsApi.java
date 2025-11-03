@@ -291,4 +291,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         return ResponseEntity.ok().build();
     }
 
+    // get the current authenticated user, find location, and pass it to your new database method
+    // TODO: implement Util.getCurrentUser(), which gets user's location
+
 }

@@ -66,4 +66,6 @@ public abstract class EventDB {
     public abstract void markUserAsAttending(UUID user, UUID event);
 
     public abstract void markEventAsInterested(UUID user, UUID event);
+
+    public abstract Optional<List<Event>> getRecommendationsByLocation(Double lat, Double lon, Integer radiusMeters);
 }
