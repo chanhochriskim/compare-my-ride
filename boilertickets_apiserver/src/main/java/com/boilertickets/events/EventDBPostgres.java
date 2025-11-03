@@ -47,8 +47,8 @@ public class EventDBPostgres extends EventDB {
     private static final String insert_search = "INSERT INTO event_searches (user_id, query, latitude, longitude, radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     private static final String get_recent_unsaved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = false ORDER BY created_at DESC LIMIT 3";
     private static final String get_recent_saved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = true ORDER BY created_at DESC LIMIT 3";
-    private static final String update_save_unsaved_search = "UPDATE event_searches SET saved = true WHERE user_id = ? AND created_at = ?";
-    private static final String update_unsave_saved_search = "UPDATE event_searches SET saved = false WHERE user_id = ? AND created_at = ?";
+    private static final String update_save_unsaved_search = "UPDATE event_searches SET saved = true WHERE user_id = ? AND created_at = ('%s'::timestamp)";
+    private static final String update_unsave_saved_search = "UPDATE event_searches SET saved = false WHERE user_id = ? AND created_at = ('%s'::timestamp)";
     private static final String get_events_friends_attending = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_friends_interested = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_usr_attending = "SELECT e.* FROM Events e JOIN will_attend_events wae ON e._EventID = wae._EventID WHERE wae._UserID = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e._EventID IN (SELECT _EventID FROM interested_in_event WHERE _UserID = ?)))";
@@ -430,7 +430,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void insertEventSearch(UUID userId, EventSearchDTO eventSearchDTO) {
         try (Connection conn = getConnection()) {
-            PreparedStatement pstmt = conn.prepareStatement(insert_interest_with_defaults);
+            PreparedStatement pstmt = conn.prepareStatement(insert_search);
             pstmt.setObject(1, userId);
             pstmt.setString(2, eventSearchDTO.getSearchQuery());
             pstmt.setDouble(3, eventSearchDTO.getLatitude());
@@ -438,7 +438,6 @@ public class EventDBPostgres extends EventDB {
             pstmt.setInt(5, eventSearchDTO.getSearchRadiusMeters());
             pstmt.setObject(6, eventSearchDTO.getStartDate());
             pstmt.setObject(7, eventSearchDTO.getEndDate());
-            pstmt.setObject(8, eventSearchDTO.getCreatedAt());
             pstmt.setBoolean(9, eventSearchDTO.getSaved());
             pstmt.executeUpdate();
         } catch (SQLException e) {
@@ -457,12 +456,14 @@ public class EventDBPostgres extends EventDB {
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 EventSearchDTO dto = new EventSearchDTO();
-                dto.setSearchQuery(results.getString("query"));
+                dto.setSearchQuery(results.getString("search_query"));
                 dto.setLatitude(results.getDouble("latitude"));
                 dto.setLongitude(results.getDouble("longitude"));
-                dto.setSearchRadiusMeters(results.getInt("radius_meters"));
+                dto.setSearchRadiusMeters(results.getInt("search_radius_meters"));
                 dto.setStartDate(results.getObject("start_date", OffsetDateTime.class));
                 dto.setEndDate(results.getObject("end_date", OffsetDateTime.class));
+                dto.setCreatedAt(results.getObject("created_at", OffsetDateTime.class));
+                dto.setSaved(results.getObject("saved", Boolean.class));
                 searches.add(dto);
             }
             return searches;
@@ -484,12 +485,14 @@ public class EventDBPostgres extends EventDB {
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 EventSearchDTO dto = new EventSearchDTO();
-                dto.setSearchQuery(results.getString("query"));
+                dto.setSearchQuery(results.getString("search_query"));
                 dto.setLatitude(results.getDouble("latitude"));
                 dto.setLongitude(results.getDouble("longitude"));
-                dto.setSearchRadiusMeters(results.getInt("radius_meters"));
+                dto.setSearchRadiusMeters(results.getInt("search_radius_meters"));
                 dto.setStartDate(results.getObject("start_date", OffsetDateTime.class));
                 dto.setEndDate(results.getObject("end_date", OffsetDateTime.class));
+                dto.setCreatedAt(results.getObject("created_at", OffsetDateTime.class));
+                dto.setSaved(results.getObject("saved", Boolean.class));
                 searches.add(dto);
             }
             return searches;
@@ -503,9 +506,10 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void saveEventSearch(UUID userId, OffsetDateTime createdDateTime) {
         try (Connection conn = getConnection()) {
-            PreparedStatement pstmt = conn.prepareStatement(update_save_unsaved_search);
+            String newQuery = String.format(update_save_unsaved_search, createdDateTime.toString());
+            PreparedStatement pstmt = conn.prepareStatement(newQuery);
             pstmt.setObject(1, userId);
-            pstmt.setObject(2, createdDateTime);
+            l.error(pstmt.toString());
             pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error updating save status for event search for user {}: {}", userId, e.getMessage());
@@ -515,9 +519,10 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void unsaveEventSearch(UUID userId, OffsetDateTime createdDateTime) {
         try (Connection conn = getConnection()) {
-            PreparedStatement pstmt = conn.prepareStatement(update_unsave_saved_search);
+            String newQuery = String.format(update_unsave_saved_search, createdDateTime.toString());
+            PreparedStatement pstmt = conn.prepareStatement(newQuery);
             pstmt.setObject(1, userId);
-            pstmt.setObject(2, createdDateTime);
+            l.error(pstmt.toString());
             pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error updating save status for event search for user {}: {}", userId, e.getMessage());

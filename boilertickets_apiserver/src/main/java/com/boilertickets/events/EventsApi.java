@@ -209,8 +209,13 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
                 + " startDate=" + startDate + " endDate=" + endDate);
 
         Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate);
-        eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO().searchQuery(q).latitude(lat).longitude(lon)
-                .searchRadiusMeters(radiusMeters).startDate(startDate).endDate(endDate));
+        eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO()
+                .searchQuery(q)
+                .latitude(lat)
+                .longitude(lon)
+                .searchRadiusMeters(radiusMeters)
+                .startDate(startDate)
+                .endDate(endDate));
         if (opEvents.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
