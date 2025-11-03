@@ -5,6 +5,7 @@ import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
+import "package:social_api/social_api.dart";
 
 // for making HTTP requests & decoding JSON
 
@@ -20,6 +21,7 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     fetchEvents();
+    loadContacts();
   }
 
   // dummy events data (pulling from events.py API)
@@ -33,6 +35,8 @@ class _TicketPageState extends State<TicketPage> {
   double radiusMeters = 5000;
   double maxPrice = 1000;
   bool isLoading = true;
+  List<Widget> contactsToAdd = [];
+  bool contactsAdded = false;
 
   Future<void> fetchFriendEvents() async {
     //TODO: check that function is correct and logic actually works.
@@ -186,9 +190,53 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  Future<void> loadContacts() async {
+    List<Widget> contacts = [];
+    final api = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+    final fetchedContacts = await api.meFriendsGet();
+    for (var contact in fetchedContacts.data!) {
+      contacts.add(
+        Row(
+          children: [
+            Text((contact.firstName ?? "") + " " + (contact.lastName ?? "")),
+            Text(contact.email ?? ""),
+            IconButton(
+              onPressed: () async {
+                api.meFriendsPost(friendRequest: FriendRequest((b) => b..email = contact.email!));
+              },
+              icon: Icon(Icons.add),
+            ),
+          ],
+        ),
+      );
+    }
+    if (mounted) {
+      setState(() {
+        contactsToAdd = contacts;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     // Please note that sliding box doesnt correctly work with hot reloads
+    if (!contactsAdded && contactsToAdd.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            contactsAdded = true;
+          });
+          showDialog(
+            context: context,
+            builder: (context) => Dialog(
+              child: Column(
+                children: contactsToAdd,
+              ),
+            ),
+          );
+        }
+      });
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text("Where to next?"),

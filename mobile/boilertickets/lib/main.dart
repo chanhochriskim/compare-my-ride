@@ -4,14 +4,28 @@ import 'package:boilertickets/pages/login_page.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 
 import 'dart:async';
+import 'dart:developer' as developer;
 
 Future<void> queryUpdates() async {
   // TODO: check for updates on the server
+  final api = ApiHandler.instance!.NotificationsApiHandle.getDefaultApi();
   while (true) {
+    final response = await api.notificationsGet();
+    developer.log(response.toString());
     await Future.delayed(Duration(seconds: 10)); // every 10 sec
+    for (var notification in response.data!) {
+      developer.log(notification.toString());
+      AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          channelKey: 'basic_channel',
+          id: int.parse(notification.notificationId ?? "0"),
+          title: "Check out this event!",
+          body: notification.message,
+        ),
+      );
+    }
   }
 }
 
