@@ -1,5 +1,7 @@
 package com.boilertickets.auth.services;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -172,5 +174,10 @@ public class AuthDBDummy implements AuthDBConn {
     public void verifyUserByTokenString(String token) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'verifyUserByTokenString'");
+    }
+
+    @Override
+    public List<User> getUsersByPhoneNumbers(List<String> phoneNumbers) {
+        return new ArrayList<>();
     }
 }

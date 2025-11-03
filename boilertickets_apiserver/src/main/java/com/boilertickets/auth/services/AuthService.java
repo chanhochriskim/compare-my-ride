@@ -46,6 +46,7 @@ public class AuthService {
                 input.getFirstname(),
                 input.getLastname(),
                 input.getEmail(),
+                null, // phoneNumber
                 passwordEncoder.encode(input.getPassword()).getBytes(),
                 Util.convertUUIDToBytes(UUID.randomUUID()));
         sendVerificationEmail(user.getEmail(), user.getPasswordHash());
@@ -60,6 +61,7 @@ public class AuthService {
                 input.getFirstname(),
                 input.getLastname(),
                 input.getEmail(),
+                null, // phoneNumber
                 passwordEncoder.encode(input.getPassword()).getBytes(),
                 Util.convertUUIDToBytes(UUID.randomUUID()));
         return userRepo.save(user);
