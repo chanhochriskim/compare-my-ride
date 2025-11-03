@@ -6,6 +6,9 @@ import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 
+// Typedefs must be declared at the top-level.
+typedef EventData = Map<String, String>;
+
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
 
@@ -20,7 +23,7 @@ class _TicketPageState extends State<TicketPage> {
     fetchEvents();
   }
 
-  List<Map<String, String>> events = [];
+  List<EventData> events = [];
   final Set<String> interestedIn = <String>{};
   final double userLat = 40.424757517118486;
   final double userLon = -86.91059763903115;
@@ -29,7 +32,49 @@ class _TicketPageState extends State<TicketPage> {
   bool isLoading = true;
 
   final TextEditingController searchController = TextEditingController();
-  String searchQuery = "";
+  String searchQuery = ""; // This tracks the text in the bar
+  
+  final List<String> _recentSearches = [];
+  
+  bool _isSearchFocused = false;
+  
+  final FocusNode _searchFocusNode = FocusNode();
+
+  // New method to handle search submission/saving
+  void _submitSearch(String query) {
+    // 1. Save to history
+    _saveSearch(query); 
+    
+    // 2. Perform Filtering (though onChanged does live filtering, this locks it in)
+    setState(() {
+      searchQuery = query.toLowerCase();
+      // 3. Hide suggestions and unfocus keyboard
+      _isSearchFocused = false; 
+    });
+    _searchFocusNode.unfocus();
+  }
+
+  // Function to save the search query
+  void _saveSearch(String query) {
+    if (query.trim().isNotEmpty) {
+      setState(() {
+        // Remove duplicates and add the latest search to the top
+        _recentSearches.remove(query);
+        _recentSearches.insert(0, query);
+        // Keep the list to a reasonable size, e.g., 5 items
+        if (_recentSearches.length > 5) {
+          _recentSearches.removeLast();
+        }
+      });
+    }
+  }
+
+  // Initializes focus listener
+  @override
+  void dispose() {
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
 
   Future<void> fetchEvents({
     String? startDate,
@@ -53,18 +98,19 @@ class _TicketPageState extends State<TicketPage> {
         return;
       } else {
         setState(() {
-          events = response.data!.map<Map<String, String>>((e) {
+          events = response.data!.map<EventData>((e) {
             final dateTime = e.dateTime.toLocal();
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            double? distanceMeters = radius ?? radiusMeters;
-            String distanceDisplay = "N/A";
-            if (distanceMeters < 1000) {
-              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            double distanceMetersValue = radius ?? radiusMeters; 
+
+            String distanceDisplay;
+            if (distanceMetersValue < 1000) {
+              distanceDisplay = "${distanceMetersValue.toStringAsFixed(0)} m";
             } else {
               distanceDisplay =
-                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+                  "${(distanceMetersValue / 1000).toStringAsFixed(2)} km";
             }
 
             return {
@@ -74,6 +120,12 @@ class _TicketPageState extends State<TicketPage> {
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
+              "location": (e.location?.latitude != null && e.location?.longitude != null) 
+                  ? "${e.location!.latitude!.toStringAsFixed(4)}, ${e.location!.longitude!.toStringAsFixed(4)}"
+                  : "Coordinates N/A",
+              "price": "", 
+              "createdBy": "External Host", 
+              "isUserAttending": "false", 
             };
           }).toList();
           isLoading = false;
@@ -85,10 +137,182 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
-  Widget buildEventCard(Map<String, String> event) {
+  void _toggleInterested(String eventId) {
+    final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+    api.interestedPost(body: eventId);
+    setState(() {
+      if (interestedIn.contains(eventId)) {
+        interestedIn.remove(eventId);
+      } else {
+        interestedIn.add(eventId);
+      }
+    });
+  }
+
+  void _setReminder(EventData event) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          "Reminder set for ${event["name"] ?? 'this event'}!",
+        ),
+      ),
+    );
+  }
+
+  void _showEventDetails(EventData event) {
+    final bool isUserAttending = event["isUserAttending"] == "true";
+    final bool shouldShowActionButton = true;
+
+    String actionButtonText = "Get Tickets";
+    IconData actionButtonIcon = Icons.shopping_cart;
+    String snackBarMessage =
+        "Redirecting to ticket portal for ${event["name"] ?? 'this event'}...";
+
+    if (isUserAttending) {
+      actionButtonText = "My Tickets";
+      actionButtonIcon = Icons.check_circle;
+      snackBarMessage =
+          "Displaying your ticket for ${event["name"] ?? 'this event'}...";
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.3,
+          maxChildSize: 0.95,
+          expand: false,
+          builder: (context, scrollController) {
+            return SingleChildScrollView(
+              controller: scrollController,
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      event["name"] ?? "A Gathering",
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        const Icon(Icons.calendar_today, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          event["date"] ?? "Date Unknown",
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                        const SizedBox(width: 20),
+                        const Icon(Icons.location_on, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          event["location"] ?? "Location Not Set",
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      "Event Description:",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event["description"] ?? "No detailed description provided.",
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                    const SizedBox(height: 20),
+                    if (event["price"]?.isNotEmpty ?? false) ...[
+                      const Text(
+                        "Ticket Price:",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "\$${event["price"]}",
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    Text(
+                      "Hosted by: ${event["createdBy"] ?? "Anonymous"}",
+                    ),
+                    const SizedBox(height: 8),
+
+                    Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
+
+                    const SizedBox(height: 30),
+
+                    if (shouldShowActionButton) 
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(snackBarMessage)),
+                            );
+                            Navigator.pop(context);
+                          },
+                          icon: Icon(actionButtonIcon),
+                          label: Text(
+                            actionButtonText,
+                            style: const TextStyle(fontSize: 18),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                          ),
+                        ),
+                      ),
+                    if (isUserAttending)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              _setReminder(event);
+                              Navigator.pop(context);
+                            },
+                            icon: const Icon(Icons.notification_add),
+                            label: const Text(
+                              "Remind Me",
+                              style: TextStyle(fontSize: 18),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                              backgroundColor: Colors.orange,
+                            ),
+                          ),
+                        ),
+                      ),
+                    
+                    SizedBox(
+                      height: MediaQuery.of(context).padding.bottom + 10,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget buildEventCard(EventData event) {
     bool isInterested = interestedIn.contains(event["id"]);
     return InkWell(
-      onTap: () => (),
+      onTap: () => _showEventDetails(event), 
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
@@ -111,9 +335,9 @@ class _TicketPageState extends State<TicketPage> {
                   ),
                   IconButton(
                     onPressed: () => {
-                      event["id"] == null
-                          ? _toggleInterested(event["id"]!)
-                          : null,
+                      if (event["id"] != null) {
+                        _toggleInterested(event["id"]!),
+                      }
                     },
                     icon: Icon(
                       isInterested ? Icons.star : Icons.star_border,
@@ -139,6 +363,8 @@ class _TicketPageState extends State<TicketPage> {
               const SizedBox(height: 8),
               Text(event["description"] ?? "No details."),
               const SizedBox(height: 8),
+              Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
+              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -150,7 +376,7 @@ class _TicketPageState extends State<TicketPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Where to next?"),
+        title: const Text("Where to next?"),
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_alt_outlined),
@@ -176,21 +402,96 @@ class _TicketPageState extends State<TicketPage> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // Search bar
-            TextField(
-              controller: searchController,
-              decoration: InputDecoration(
-                hintText: "Search events...",
-                prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
+            // Wrapper Column for search bar and suggestions
+            Column(
+              children: [
+                TextField(
+                  controller: searchController,
+                  focusNode: _searchFocusNode, 
+                  decoration: InputDecoration(
+                    hintText: "Search events...",
+                    prefixIcon: const Icon(Icons.search),
+                    // NEW ICON: The save icon clearly signals saving to history
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.save_outlined), // Changed Icon to signal "Save to History"
+                      // Call the submit method which saves the query and clears focus
+                      onPressed: () => _submitSearch(searchController.text), 
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    setState(() {
+                      // Live filtering still happens here
+                      searchQuery = value.toLowerCase(); 
+                    });
+                  },
+                  onTap: () {
+                    setState(() {
+                      _isSearchFocused = true;
+                    });
+                  },
                 ),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  searchQuery = value.toLowerCase();
-                });
-              },
+                // Conditional recent searches list: Only show if focused AND something is typed AND history is not empty
+                if (_isSearchFocused && searchQuery.isNotEmpty && _recentSearches.isNotEmpty)
+                  Card(
+                    margin: const EdgeInsets.only(top: 2.0), 
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(10.0, 4.0, 10.0, 0),
+                          child: Text(
+                            "Recent Searches",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12, 
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ),
+                        // Display list of recent searches
+                        ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: _recentSearches.length,
+                          itemBuilder: (context, index) {
+                            final query = _recentSearches[index];
+                            return ListTile(
+                              dense: true, 
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                              
+                              leading: const Icon(Icons.history, size: 18), 
+                              title: Text(
+                                query, 
+                                style: const TextStyle(fontSize: 16)
+                              ),
+                              onTap: () {
+                                setState(() {
+                                  // Update search bar and trigger filter
+                                  searchController.text = query;
+                                  searchQuery = query.toLowerCase();
+                                  _isSearchFocused = false;
+                                  _searchFocusNode.unfocus(); // Dismiss keyboard
+                                });
+                              },
+                              trailing: IconButton(
+                                icon: const Icon(Icons.clear, size: 18), 
+                                onPressed: () {
+                                  setState(() {
+                                    _recentSearches.removeAt(index);
+                                  });
+                                },
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(height: 16),
             Expanded(
@@ -218,7 +519,7 @@ class _TicketPageState extends State<TicketPage> {
                                         .toLowerCase()
                                         .contains(searchQuery))
                                 .toList();
-                            final event = filtered[index];
+                            final event = filtered[index] as EventData; 
                             return buildEventCard(event);
                           },
                         ),
@@ -325,8 +626,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => a["name"]!.toLowerCase().compareTo(
-                      b["name"]!.toLowerCase(),
+                    (a, b) => (a as EventData)["name"]!.toLowerCase().compareTo(
+                      (b as EventData)["name"]!.toLowerCase(),
                     ),
                   );
                 });
@@ -343,8 +644,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => b["name"]!.toLowerCase().compareTo(
-                      a["name"]!.toLowerCase(),
+                    (a, b) => (b as EventData)["name"]!.toLowerCase().compareTo(
+                      (a as EventData)["name"]!.toLowerCase(),
                     ),
                   );
                 });
@@ -359,17 +660,5 @@ class _TicketPageState extends State<TicketPage> {
         );
       },
     );
-  }
-
-  void _toggleInterested(String event) {
-    final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-    api.interestedPost(body: event);
-    setState(() {
-      if (interestedIn.contains(event)) {
-        interestedIn.remove(event);
-      } else {
-        interestedIn.add(event);
-      }
-    });
   }
 }
