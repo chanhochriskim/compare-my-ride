@@ -4,6 +4,7 @@ import 'package:boilertickets/pages/login_page.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
 
 import 'dart:async';
 
@@ -17,7 +18,9 @@ Future<void> queryUpdates() async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  final String apiUrl = "http://localhost:8080";
+
+  // android emulator: 10.0.2.2 if not, localhost:8080
+  final String apiUrl = "http://localhost:8080"; 
   ApiHandler.instance = ApiHandler(apiUrl);
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [
