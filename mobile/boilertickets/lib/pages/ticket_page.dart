@@ -6,8 +6,6 @@ import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 
-// for making HTTP requests & decoding JSON
-
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
 
@@ -22,16 +20,16 @@ class _TicketPageState extends State<TicketPage> {
     fetchEvents();
   }
 
-  // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
   final Set<String> interestedIn = <String>{};
-  // user location (***fixed for now – West Lafayette***)
   final double userLat = 40.424757517118486;
   final double userLon = -86.91059763903115;
-  // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
 
   bool isLoading = true;
+
+  final TextEditingController searchController = TextEditingController();
+  String searchQuery = "";
 
   Future<void> fetchEvents({
     String? startDate,
@@ -41,9 +39,7 @@ class _TicketPageState extends State<TicketPage> {
     double? radius,
   }) async {
     try {
-      //faulty
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-
       final response = await api.rootGet(
         startDate: DateTime.tryParse(startDate ?? ""),
         endDate: DateTime.tryParse(endDate ?? ""),
@@ -62,7 +58,6 @@ class _TicketPageState extends State<TicketPage> {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
             double? distanceMeters = radius ?? radiusMeters;
             String distanceDisplay = "N/A";
             if (distanceMeters < 1000) {
@@ -153,7 +148,6 @@ class _TicketPageState extends State<TicketPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Please note that sliding box doesnt correctly work with hot reloads
     return Scaffold(
       appBar: AppBar(
         title: Text("Where to next?"),
@@ -180,17 +174,57 @@ class _TicketPageState extends State<TicketPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : events.isEmpty
-            ? const Center(child: Text("No events found."))
-            : ListView.builder(
-                itemCount: events.length,
-                itemBuilder: (context, index) {
-                  final event = events[index];
-                  return buildEventCard(event);
-                },
+        child: Column(
+          children: [
+            // Search bar
+            TextField(
+              controller: searchController,
+              decoration: InputDecoration(
+                hintText: "Search events...",
+                prefixIcon: const Icon(Icons.search),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
+              onChanged: (value) {
+                setState(() {
+                  searchQuery = value.toLowerCase();
+                });
+              },
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : events.isEmpty
+                      ? const Center(child: Text("No events found."))
+                      : ListView.builder(
+                          itemCount: events
+                              .where((event) =>
+                                  event["name"]!
+                                      .toLowerCase()
+                                      .contains(searchQuery) ||
+                                  event["description"]!
+                                      .toLowerCase()
+                                      .contains(searchQuery))
+                              .length,
+                          itemBuilder: (context, index) {
+                            final filtered = events
+                                .where((event) =>
+                                    event["name"]!
+                                        .toLowerCase()
+                                        .contains(searchQuery) ||
+                                    event["description"]!
+                                        .toLowerCase()
+                                        .contains(searchQuery))
+                                .toList();
+                            final event = filtered[index];
+                            return buildEventCard(event);
+                          },
+                        ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -260,8 +294,6 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  // placeholder for date range picker *** will be refined ***
-  // user picks a data range. convert to ISO string format. call fetchevent. setstate() triggers a rebuild.
   void _showDateRangePicker(BuildContext context) async {
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
@@ -270,11 +302,9 @@ class _TicketPageState extends State<TicketPage> {
     );
 
     if (picked != null) {
-      // convert to ISO-8601 strings
       final String startIso = picked.start.toIso8601String();
       final String endIso = picked.end.toIso8601String();
 
-      // re-fetch data from backend with date range applied
       setState(() {
         isLoading = true;
       });
@@ -282,8 +312,6 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
-  // placeholder for alphabetical options *** will be refined ***
-  // sorting is instant (does not need API call) --> setState() to trigger rebuild
   void _showAlphabeticalOptions(BuildContext context) {
     showDialog(
       context: context,
