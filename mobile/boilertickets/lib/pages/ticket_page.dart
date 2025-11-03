@@ -4,8 +4,10 @@ import "package:boilertickets/pages/settings_slider_box.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
-import 'package:boilertickets/ui_variables.dart';
 import "package:social_api/social_api.dart";
+import "package:contacts_api/contacts_api.dart";
+import "package:flutter_contacts/flutter_contacts.dart";
+import "dart:developer" as developer;
 
 // for making HTTP requests & decoding JSON
 
@@ -21,6 +23,7 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     fetchEvents();
+    fetchContacts(context);
     loadContacts();
   }
 
@@ -37,6 +40,7 @@ class _TicketPageState extends State<TicketPage> {
   bool isLoading = true;
   List<Widget> contactsToAdd = [];
   bool contactsAdded = false;
+  List<Contact> contactList = [];
 
   Future<void> fetchFriendEvents() async {
     //TODO: check that function is correct and logic actually works.
@@ -189,20 +193,45 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
+  Future<void> fetchContacts(BuildContext context) async {
+    if (!await FlutterContacts.requestPermission()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Permission not granted"),
+        ),
+      );
+      return;
+    }
+    final contacts = await FlutterContacts.getContacts();
+    if (mounted) {
+      setState(() {
+        contactList = contacts;
+      });
+    }
+    developer.log(contactList.toString());
+  }
 
   Future<void> loadContacts() async {
+    if (contactList.isEmpty) {
+      return;
+    }
+    
     List<Widget> contacts = [];
-    final api = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
-    final fetchedContacts = await api.meFriendsGet();
+    final api = ApiHandler.instance!.ContactsApiHandle.getDefaultApi();
+    final apiSocial = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+    final phoneNumbers = contactList
+        .where((contact) => contact.phones.isNotEmpty)
+        .map((contact) => contact.phones.first.number)
+        .toList();
+    final fetchedContacts = await api.contactsGetUsersByPhoneNumbersPost(userContactsRequest: UserContactsRequest((b) => b..phoneNumbers.replace(phoneNumbers)));
     for (var contact in fetchedContacts.data!) {
       contacts.add(
         Row(
           children: [
             Text((contact.firstName ?? "") + " " + (contact.lastName ?? "")),
-            Text(contact.email ?? ""),
             IconButton(
               onPressed: () async {
-                api.meFriendsPost(friendRequest: FriendRequest((b) => b..email = contact.email!));
+                apiSocial.meFriendsPost(friendRequest: FriendRequest((b) => b..email = contact.username!));
               },
               icon: Icon(Icons.add),
             ),

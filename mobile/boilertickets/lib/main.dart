@@ -9,7 +9,6 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 Future<void> queryUpdates() async {
-  // TODO: check for updates on the server
   final api = ApiHandler.instance!.NotificationsApiHandle.getDefaultApi();
   while (true) {
     final response = await api.notificationsGet();
