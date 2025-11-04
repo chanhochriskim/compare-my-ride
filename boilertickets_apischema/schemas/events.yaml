@@ -191,6 +191,11 @@ paths:
           schema:
             type: string
             format: date-time
+        - in: query
+          name: minPrice
+          schema:
+            type: number
+            format: double
       responses:
         "200":
           description: Success
