@@ -38,7 +38,7 @@ public abstract class EventDB {
     public abstract boolean updateEvent(UUID ownerId, UUID eventId, Event updated);
 
     public abstract Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
-            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate);
+            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate, Double maxPrice);
 
     public abstract Optional<Event> createEvent(UUID ownerId, Event toCreate);
 

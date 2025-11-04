@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.postgresql.util.PGobject;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Repository;
 
@@ -30,7 +31,7 @@ public class EventDBPostgres extends EventDB {
 
     private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
     private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
-    private static final String insert_event = "INSERT INTO Events (_EventID, name, description, dateTime, latitude, longitude, hostId, organizerId, isPrivate, internalTicketCount, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String insert_event = "INSERT INTO Events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
     private static final String modify_event_name = "UPDATE Events SET name ? WHERE _EventID = ?";
     private static final String modify_event_datetime = "UPDATE Events SET dateTime ? WHERE _EventID = ?";
@@ -38,6 +39,7 @@ public class EventDBPostgres extends EventDB {
     private static final String modify_event_ticket_count = "UPDATE Events SET internalTicketCount ? WHERE _EventID = ?";
 
     private static final String searchStart = "SELECT * FROM Events WHERE isPrivate = false";
+    private static final String filterByMaxPrice = "minimum_price <= ?";
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
     private static final String filterByLocation = "ST_DWithin(location_geography, 'SRID=4326;POINT(%f %f)', ?)";
@@ -182,7 +184,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
-            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate) {
+            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate, Double maxPrice) {
         String sqlStatement = searchStart;
         if (q != null && !q.isEmpty()) {
             l.info("Filtering by string q");
@@ -200,6 +202,10 @@ public class EventDBPostgres extends EventDB {
             l.info("Filtering by enddate" + endDate.toString());
             sqlStatement += and + filterByDateLT;
         }
+        if (maxPrice != null) {
+            l.info("Filtering by maxPrice" + maxPrice);
+            sqlStatement += and + filterByMaxPrice;
+        }
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sqlStatement)) {
             int paramIndex = 1;
             if (q != null && !q.isEmpty()) {
@@ -216,7 +222,10 @@ public class EventDBPostgres extends EventDB {
             if (endDate != null) {
                 pstmt.setObject(paramIndex++, endDate);
             }
-            l.info("Executing query");
+            if (maxPrice != null) {
+                pstmt.setDouble(paramIndex++, maxPrice);
+            }
+            l.info("Executing query: " + pstmt.toString());
             ResultSet results = pstmt.executeQuery();
             List<Event> events = new java.util.ArrayList<>();
             while (results.next()) {
@@ -236,7 +245,7 @@ public class EventDBPostgres extends EventDB {
             insertEvent((Event) toCreate.hostId(ownerId).organizerId(ownerId));
             return Optional.of(toCreate);
         } catch (Exception e) {
-            l.error("Error inserting event", e);
+            l.error("Error inserting event" + e.getMessage());
             return Optional.<Event>empty();
         }
     }
@@ -264,23 +273,28 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void insertEvent(Event event) {
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(insert_event)) {
-
-            pstmt.setObject(1, event.getEventID());
-            pstmt.setString(2, event.getName());
-            pstmt.setString(3, event.getDescription());
-            pstmt.setObject(4, event.getDateTime());
-            pstmt.setDouble(5, event.getEventLatitude());
-            pstmt.setDouble(5, event.getEventLongitude());
-            pstmt.setObject(6, event.getHostID());
-            pstmt.setObject(7, event.getOrganizerId());
-            pstmt.setObject(8, event.getEventType());
-            pstmt.setInt(10, event.getInternalTicketCount());
-            pstmt.setString(11, event.getInternalOfferingString());
-            pstmt.setString(12, event.getExternalOfferingString());
-
-            pstmt.executeQuery();
+            int i = 1;
+            PGobject internalOfferings = new PGobject();
+            internalOfferings.setType("json");
+            internalOfferings.setValue(event.getInternalOfferingString());
+            PGobject externalOfferings = new PGobject();
+            externalOfferings.setType("json");
+            externalOfferings.setValue(event.getExternalOfferingString());
+            pstmt.setString(i++, event.getName());
+            pstmt.setString(i++, event.getDescription());
+            pstmt.setObject(i++, event.getDateTime());
+            pstmt.setDouble(i++, event.getEventLatitude());
+            pstmt.setDouble(i++, event.getEventLongitude());
+            pstmt.setObject(i++, event.getHostID());
+            pstmt.setObject(i++, event.getOrganizerId());
+            pstmt.setObject(i++, event.isPrivate());
+            pstmt.setInt(i++, event.getInternalTicketCount());
+            pstmt.setObject(i++, internalOfferings);
+            pstmt.setObject(i++, externalOfferings);
+            pstmt.setDouble(i++, event.getMinimumPrice());
+            pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error inserting event", e);
+            l.error("Error inserting event " + e.getMessage());
         }
     }
 

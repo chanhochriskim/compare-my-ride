@@ -193,7 +193,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
-            @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate) {
+            @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
         // search for events
         if (eventDB == null) {
             l.error("Could not build db connection");
@@ -208,14 +208,15 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         l.info("searching for events q=" + q + " lat=" + lat + " lon=" + lon + " radiusMeters=" + radiusMeters
                 + " startDate=" + startDate + " endDate=" + endDate);
 
-        Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate);
+        Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate, maxPrice);
         eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO()
                 .searchQuery(q)
                 .latitude(lat)
                 .longitude(lon)
                 .searchRadiusMeters(radiusMeters)
                 .startDate(startDate)
-                .endDate(endDate));
+                .endDate(endDate)
+                .maxPrice(maxPrice));
         if (opEvents.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }

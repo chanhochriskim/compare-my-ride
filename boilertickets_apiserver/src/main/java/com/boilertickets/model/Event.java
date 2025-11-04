@@ -20,10 +20,19 @@ import java.time.*;
 
 public class Event extends EventDTO {
 
-    // if anyone thinks a bool would be easier than just do that ig
-    public enum EventType {
-        PUBLIC,
-        PRIVATE;
+    public Event(EventDTO e) {
+        super.eventId(e.getEventId())
+                .name(e.getName())
+                .description(e.getDescription())
+                .dateTime(e.getDateTime())
+                .location(e.getLocation())
+                .hostId(e.getHostId())
+                .organizerId(e.getOrganizerId())
+                ._private(e.getPrivate())
+                .internalTicketCount(e.getInternalTicketCount())
+                .internalOfferings(e.getInternalOfferings())
+                .externalOfferings(e.getExternalOfferings())
+                .minimumPrice(e.getMinimumPrice());
     }
 
     public Event(EventCreate ec) {
@@ -40,7 +49,7 @@ public class Event extends EventDTO {
     }
 
     public Event(UUID eventId, String name, String description, OffsetDateTime dateTime, Location location, UUID hostId,
-            UUID organizerId, EventType eventType,
+            UUID organizerId, Boolean isPrivate,
             Integer internalTicketCount,
             List<InternalTicketOffering> internalOfferings,
             List<ExternalTicketOffering> externalOfferings) {
@@ -51,7 +60,7 @@ public class Event extends EventDTO {
         super.setLocation(location);
         super.setHostId(hostId);
         super.setOrganizerId(organizerId);
-        super._private(eventType == EventType.PRIVATE);
+        super._private(isPrivate);
         super.setInternalTicketCount(internalTicketCount);
         super.setInternalOfferings(internalOfferings);
         super.setExternalOfferings(externalOfferings);
@@ -66,7 +75,7 @@ public class Event extends EventDTO {
                 new Location().latitude(rs.getDouble("latitude")).longitude(rs.getDouble("longitude")),
                 (UUID) rs.getObject("host_id"),
                 (UUID) rs.getObject("organizer_id"),
-                rs.getBoolean("isPrivate") ? EventType.PRIVATE : EventType.PUBLIC,
+                rs.getBoolean("isPrivate"),
                 rs.getInt("internal_ticket_count"),
                 new ArrayList<InternalTicketOffering>(
                         Util.internalTicketOfferingFromJson(rs.getString("internal_offerings"))), // TODO: implement
@@ -106,8 +115,8 @@ public class Event extends EventDTO {
         return super.getEventId();
     }
 
-    public EventType getEventType() {
-        return super.getPrivate() ? EventType.PRIVATE : EventType.PUBLIC;
+    public Boolean isPrivate() {
+        return super.getPrivate();
     }
 
     public Integer getInternalTicketCount() {
