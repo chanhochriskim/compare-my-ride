@@ -438,7 +438,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.setInt(5, eventSearchDTO.getSearchRadiusMeters());
             pstmt.setObject(6, eventSearchDTO.getStartDate());
             pstmt.setObject(7, eventSearchDTO.getEndDate());
-            pstmt.setBoolean(9, eventSearchDTO.getSaved());
+            pstmt.setBoolean(8, eventSearchDTO.getSaved());
             pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error inserting event search for user {}: {}", userId, e.getMessage());
