@@ -36,7 +36,7 @@ class _TicketPageState extends State<TicketPage> {
   }
 
   // --- State and Variables ---
-  
+
   List<EventData> events = [];
   final Set<String> interestedIn = <String>{};
   final double userLat = 40.424757517118486;
@@ -46,20 +46,42 @@ class _TicketPageState extends State<TicketPage> {
   bool isLoading = true;
 
   final TextEditingController searchController = TextEditingController();
-  String searchQuery = ""; 
-  
+  String searchQuery = "";
+
   List<EventSearchDTO> recentSavedSearches = [];
   List<EventSearchDTO> recentUnsavedSearches = [];
+  List<EventSearchDTO> sessionSearches = []; // Track searches made this session
 
   bool _isSearchFocused = false;
   final FocusNode _searchFocusNode = FocusNode();
 
   List<String> get _recentSearches {
+    // Show saved searches + current session's unsaved searches only
     final all = [
       ...recentSavedSearches.map((e) => e.searchQuery ?? ""),
-      ...recentUnsavedSearches.map((e) => e.searchQuery ?? ""),
+      ...sessionSearches.map((e) => e.searchQuery ?? ""),
     ];
     return all.where((s) => s.isNotEmpty).toList();
+  }
+
+  bool _isSearchSaved(String query) {
+    return recentSavedSearches.any((e) => e.searchQuery == query);
+  }
+
+  EventSearchDTO? _findSearchByQuery(String query) {
+    // Try saved first
+    final saved = recentSavedSearches.where((e) => e.searchQuery == query);
+    if (saved.isNotEmpty) return saved.first;
+
+    // Then session searches
+    final session = sessionSearches.where((e) => e.searchQuery == query);
+    if (session.isNotEmpty) return session.first;
+
+    // Finally check unsaved from backend (for save/unsave operations)
+    final unsaved = recentUnsavedSearches.where((e) => e.searchQuery == query);
+    if (unsaved.isNotEmpty) return unsaved.first;
+
+    return null;
   }
 
   void _onFocusChange() {
@@ -75,10 +97,58 @@ class _TicketPageState extends State<TicketPage> {
       });
       _searchFocusNode.unfocus();
       await fetchEvents();
+      // Add a small delay to ensure backend has processed the search
+      await Future.delayed(const Duration(milliseconds: 500));
       await _fetchSearchHistory(); // Refresh API-backed recent searches
+      print("Search history fetched. Unsaved: ${recentUnsavedSearches.length}, Saved: ${recentSavedSearches.length}");
     }
   }
 
+  Future<void> _saveSearch(EventSearchDTO search) async {
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      await api.searchesSavedPost(
+        eventSearchSaveDTO: EventSearchSaveDTO(
+          (b) => b..createdAt = search.createdAt,
+        ),
+      );
+
+      // Await the fetch history to ensure the local lists are updated from the API
+      await _fetchSearchHistory();
+
+      // Now update the local UI state after API data is refreshed
+      setState(() {
+        // Remove from session searches since it's now saved and pulled from API
+        sessionSearches.removeWhere((s) => s.searchQuery == search.searchQuery);
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Search saved!')),
+      );
+    } catch (e) {
+      print("Error saving search: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to save search')),
+      );
+    }
+  }
+
+  Future<void> _unsaveSearch(EventSearchDTO search) async {
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      await api.searchesSavedDelete(
+        eventSearchSaveDTO: EventSearchSaveDTO(
+          (b) => b..createdAt = search.createdAt,
+        ),
+      );
+      await _fetchSearchHistory(); // Refresh the lists
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Search unsaved')),
+      );
+    } catch (e) {
+      print("Error unsaving search: $e");
+    }
+  }
 
   Future<void> fetchEvents({
     String? startDate,
@@ -90,17 +160,19 @@ class _TicketPageState extends State<TicketPage> {
     setState(() => isLoading = true);
     try {
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      print("Fetching events with query: '$searchQuery'");
+
+      // Note: You may need to configure timeout in your ApiHandler initialization
+      // For now, let's just add a try-catch to handle the timeout gracefully
+
       final response = await api.rootGet(
         startDate: DateTime.tryParse(startDate ?? ""),
         endDate: DateTime.tryParse(endDate ?? ""),
         lat: lat ?? userLat,
         lon: lon ?? userLon,
         radiusMeters: (radius ?? radiusMeters).toInt(),
-        name: searchQuery.isNotEmpty ? searchQuery : null, 
+        name: searchQuery.isNotEmpty ? searchQuery : null,
       );
-
-print('Full response: $response');      // prints the Response object
-print('Response data: ${response.data}'); // prints the data list (may be null)
 
       if (response.data == null) {
         print("Failed to load events: response is null");
@@ -125,9 +197,9 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
               "location": (e.location.latitude != null &&
-                          e.location.longitude != null)
-                      ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
-                      : "Coordinates N/A",
+                      e.location.longitude != null)
+                  ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                  : "Coordinates N/A",
               "price": "",
               "createdBy": "External Host",
               "isUserAttending": "false",
@@ -144,11 +216,22 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
 
   Future<void> _fetchSearchHistory() async {
     try {
+      print("Fetching search history...");
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       final response = await api.searchesGet();
 
       // response.data is the SearchesGet200Response object
       final searches = response.data;
+      print("Received search history response");
+      print("Saved searches: ${searches?.recentSavedSearches?.length ?? 0}");
+      print("Unsaved searches: ${searches?.recentUnsavedSearches?.length ?? 0}");
+
+      if (searches?.recentUnsavedSearches != null) {
+        for (var search in searches!.recentUnsavedSearches!) {
+          print("Unsaved: '${search.searchQuery}' at ${search.createdAt}");
+        }
+      }
+
       setState(() {
         recentSavedSearches =
             (searches?.recentSavedSearches ?? BuiltList<EventSearchDTO>()).toList();
@@ -296,7 +379,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                         ),
                       ),
                     ),
-                    
+
                     if (isUserAttending)
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),
@@ -319,7 +402,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                           ),
                         ),
                       ),
-                    
+
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
                     ),
@@ -336,7 +419,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
   Widget buildEventCard(EventData event) {
     bool isInterested = interestedIn.contains(event["id"]);
     return InkWell(
-      onTap: () => _showEventDetails(event), 
+      onTap: () => _showEventDetails(event),
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
@@ -448,13 +531,53 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                 children: [
                   TextField(
                     controller: searchController,
-                    focusNode: _searchFocusNode, 
+                    focusNode: _searchFocusNode,
                     decoration: InputDecoration(
                       hintText: "Search events...",
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: IconButton(
+                        icon: const Icon(Icons.search),
+                        onPressed: () => _submitSearch(searchController.text),
+                      ),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.save_outlined),
-                        onPressed: () => _submitSearch(searchController.text), 
+                        icon: const Icon(Icons.bookmark_border),
+                        onPressed: () async {
+                          // Get the current text from the controller
+                          final currentQuery = searchController.text.trim();
+
+                          if (currentQuery.isNotEmpty) {
+                            final query = currentQuery.toLowerCase();
+
+                            // 1. Check if the query already exists (saved or in session/recent unsaved)
+                            final existingSearch = _findSearchByQuery(query);
+
+                            if (existingSearch != null) {
+                              // If it exists and is already saved, notify the user.
+                              if (_isSearchSaved(query)) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Search already saved!')),
+                                );
+                              } else {
+                                // If it exists but is unsaved (either recent API unsaved or session unsaved), save it.
+                                await _saveSearch(existingSearch);
+                              }
+                            } else {
+                              // 2. If it is a completely NEW query (not submitted or saved yet), create a DTO and save it directly.
+                              final newSearch = EventSearchDTO(
+                                (b) => b
+                                  ..searchQuery = currentQuery
+                                  ..createdAt = DateTime.now().toUtc(),
+                              );
+
+                              // _saveSearch will save the search and refresh the lists from the backend inside its function.
+                              await _saveSearch(newSearch);
+                            }
+                          } else {
+                            // Empty search query
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Enter a search query to save.')),
+                            );
+                          }
+                        },
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -463,7 +586,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                     onSubmitted: _submitSearch,
                     onChanged: (value) {
                       setState(() {
-                        searchQuery = value.toLowerCase(); 
+                        searchQuery = value.toLowerCase();
                       });
                     },
                     onTap: () {
@@ -474,7 +597,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                   ),
                   if (_isSearchFocused && _recentSearches.isNotEmpty)
                     Card(
-                      margin: const EdgeInsets.only(top: 2.0), 
+                      margin: const EdgeInsets.only(top: 2.0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -484,7 +607,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                               "Recent Searches",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 12, 
+                                fontSize: 12,
                                 color: Colors.grey.shade600,
                               ),
                             ),
@@ -495,11 +618,11 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                             itemBuilder: (context, index) {
                               final query = _recentSearches[index];
                               return ListTile(
-                                dense: true, 
+                                dense: true,
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                                leading: const Icon(Icons.history, size: 18), 
+                                leading: const Icon(Icons.history, size: 18),
                                 title: Text(
-                                  query, 
+                                  query,
                                   style: const TextStyle(fontSize: 16)
                                 ),
                                 onTap: () {
@@ -510,16 +633,30 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                                     _searchFocusNode.unfocus();
                                   });
                                 },
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.clear, size: 18), 
-                                  onPressed: () {
-                                    setState(() {
-                                      recentSavedSearches.removeWhere((e) => e.searchQuery == query);
-                                      recentUnsavedSearches.removeWhere((e) => e.searchQuery == query);
-                                    });
-                                  },
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // Show save/unsave icon based on whether it's saved
+                                    IconButton(
+                                      icon: Icon(
+                                        _isSearchSaved(query) ? Icons.bookmark : Icons.bookmark_border,
+                                        size: 18,
+                                      ),
+                                      onPressed: () {
+                                        final search = _findSearchByQuery(query);
+                                        if (search != null) {
+                                          if (_isSearchSaved(query)) {
+                                            _unsaveSearch(search);
+                                          } else {
+                                            _saveSearch(search);
+                                          }
+                                        }
+                                      },
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                    ),
+                                    // The Icons.clear button has been removed from here
+                                  ],
                                 ),
                               );
                             },
@@ -538,7 +675,7 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
                           : ListView.builder(
                               itemCount: filteredEvents.length,
                               itemBuilder: (context, index) {
-                                final event = filteredEvents[index]; 
+                                final event = filteredEvents[index];
                                 return buildEventCard(event);
                               },
                             ),
@@ -551,7 +688,6 @@ print('Response data: ${response.data}'); // prints the data list (may be null)
   }
 
 
-  
   void _showFilterPopup(BuildContext context) {
     showDialog(
       context: context,
