@@ -1,6 +1,7 @@
 package com.boilertickets.events;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -209,6 +210,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
                 + " startDate=" + startDate + " endDate=" + endDate);
 
         Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate);
+        l.info("Searched events");
         eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO()
                 .searchQuery(q)
                 .latitude(lat)
@@ -216,10 +218,17 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
                 .searchRadiusMeters(radiusMeters)
                 .startDate(startDate)
                 .endDate(endDate));
+        l.info("Logged event search");
         if (opEvents.isEmpty()) {
-            return ResponseEntity.ok(List.of());
+            l.info("Returning no events");
+            return ResponseEntity.notFound().build();//(List.of());
         }
-        List<EventDTO> dtos = opEvents.get().stream().map(e -> (EventDTO) e).collect(Collectors.toList());
+        l.info("Returning some events");
+        List<EventDTO> dtos = new ArrayList<>();
+        for (Event e : opEvents.get()) {
+            dtos.add((EventDTO) e);
+            l.info("DTO: {}", dtos.get(dtos.size() - 1));
+        }
         return ResponseEntity.ok(dtos);
     }
 

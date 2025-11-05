@@ -30,7 +30,7 @@ public class EventDBPostgres extends EventDB {
 
     private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
     private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
-    private static final String insert_event = "INSERT INTO Events (_EventID, name, description, dateTime, latitude, longitude, hostId, organizerId, isPrivate, internalTicketCount, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String insert_event = "INSERT INTO Events (event_id, event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
     private static final String modify_event_name = "UPDATE Events SET name ? WHERE _EventID = ?";
     private static final String modify_event_datetime = "UPDATE Events SET dateTime ? WHERE _EventID = ?";
@@ -41,10 +41,10 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
     private static final String filterByLocation = "ST_DWithin(location_geography, 'SRID=4326;POINT(%f %f)', ?)";
-    private static final String filterByText = "(LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
+    private static final String filterByText = "(LOWER(event_name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
 
-    private static final String insert_search = "INSERT INTO event_searches (user_id, query, latitude, longitude, radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String insert_search = "INSERT INTO event_searches (user_id, search_query, latitude, longitude, search_radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     private static final String get_recent_unsaved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = false ORDER BY created_at DESC LIMIT 3";
     private static final String get_recent_saved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = true ORDER BY created_at DESC LIMIT 3";
     private static final String update_save_unsaved_search = "UPDATE event_searches SET saved = true WHERE user_id = ? AND created_at = ('%s'::timestamp)";
@@ -222,7 +222,8 @@ public class EventDBPostgres extends EventDB {
             while (results.next()) {
                 events.add(new Event(results));
             }
-            l.info(String.format("Found %d events", events.size()));
+            // l.info(String.format("Found %d events: passing to api {}", events.size()),
+            // events);
             return Optional.of(events);
         } catch (Exception e) {
             l.error("Error executing sql query", e);
@@ -438,10 +439,10 @@ public class EventDBPostgres extends EventDB {
             pstmt.setInt(5, eventSearchDTO.getSearchRadiusMeters());
             pstmt.setObject(6, eventSearchDTO.getStartDate());
             pstmt.setObject(7, eventSearchDTO.getEndDate());
-            pstmt.setBoolean(8, eventSearchDTO.getSaved());
+            pstmt.setBoolean(8, eventSearchDTO.getSaved() == null ? false : true);
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error inserting event search for user {}: {}", userId, e.getMessage());
+            l.warn("Error inserting event search for user {}: {}", userId, e.getMessage());
         }
     }
 
