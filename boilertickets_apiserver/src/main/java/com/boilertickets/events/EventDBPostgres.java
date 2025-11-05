@@ -31,7 +31,7 @@ public class EventDBPostgres extends EventDB {
 
     private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
     private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
-    private static final String insert_event = "INSERT INTO Events (event_id, event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String insert_event = "INSERT INTO Events (event_id, event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings) VALUES (?::UUID, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?, ?, ?)";
     private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
     private static final String modify_event_name = "UPDATE Events SET name ? WHERE _EventID = ?";
     private static final String modify_event_datetime = "UPDATE Events SET dateTime ? WHERE _EventID = ?";

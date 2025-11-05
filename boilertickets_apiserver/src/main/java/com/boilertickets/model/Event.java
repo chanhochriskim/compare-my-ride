@@ -52,7 +52,7 @@ public class Event extends EventDTO {
             UUID organizerId, Boolean isPrivate,
             Integer internalTicketCount,
             List<InternalTicketOffering> internalOfferings,
-            List<ExternalTicketOffering> externalOfferings) {
+            List<ExternalTicketOffering> externalOfferings, Double minimumPrice, OffsetDateTime createdAt) {
         super.setEventId(eventId);
         super.name(name);
         super.setDescription(description);
@@ -64,6 +64,8 @@ public class Event extends EventDTO {
         super.setInternalTicketCount(internalTicketCount);
         super.setInternalOfferings(internalOfferings);
         super.setExternalOfferings(externalOfferings);
+        super.minimumPrice(minimumPrice);
+        super.createdAt(createdAt);
     }
 
     public Event(ResultSet rs) throws SQLException {
@@ -82,9 +84,10 @@ public class Event extends EventDTO {
                                                                                                   // json
                                                                                                   // deserialization
                 new ArrayList<ExternalTicketOffering>(
-                        Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))) // TODO: implement json
-                                                                                                 // deserialization
-        );
+                        Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))), // TODO: implement
+                                                                                                  // json
+                rs.getDouble("minimum_price"),
+                rs.getObject("created_at", OffsetDateTime.class));
     }
 
     public String getName() {

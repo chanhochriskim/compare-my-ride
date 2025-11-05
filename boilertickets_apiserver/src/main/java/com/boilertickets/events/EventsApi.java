@@ -225,7 +225,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         l.info("Returning some events");
         List<EventDTO> dtos = new ArrayList<>();
         for (Event e : opEvents.get()) {
-            dtos.add((EventDTO) e);
+            dtos.add(Util.toEventDTO(e));
             l.info("DTO: {}", dtos.get(dtos.size() - 1));
         }
         return ResponseEntity.ok(dtos);
