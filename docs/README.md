@@ -16,7 +16,17 @@ There are four independent pieces to the project right now.
 
 #### Frontend (a flutter app)
 
-In order to launch the frontend, head to the [flutter website](https://docs.flutter.dev/get-started). This may be very resource intensive. To connect the frontend into your API Server, look at `mobile/boilertickets/lib/main.dart`. You will see that the main method refers to `http://localhost:8080` as the url to the api server. This is true if you are using the ios emulator. If you have launched the app via the android emulator, this will not work. This is because the localhost on the android emulator points back into the emulator, as opposed to your host device (laptop). To point it to your host device, replace localhost with your computer's ip (`$` `ipconfig getifaddr en0` on mac).
+In order to launch the frontend, head to the [flutter website](https://docs.flutter.dev/get-started). This may be very resource intensive. 
+
+To build the source, we must first generate our api libraries. To do this, comment out the `*_api` dependencies in `mobile/boilertickets/pubspec.yaml` and run
+
+```shell
+dart run build_runner build
+```
+
+To build the app, uncomment the libraries and run as usual with `flutter run`, or whatever you prefer. You will have to repeat this everytime you need to regen the api libraries.
+
+To connect the frontend into your API Server, look at `mobile/boilertickets/lib/main.dart`. You will see that the main method refers to `http://localhost:8080` as the url to the api server. This is true if you are using the ios emulator. If you have launched the app via the android emulator, this will not work. This is because the localhost on the android emulator points back into the emulator, as opposed to your host device (laptop). To point it to your host device, replace localhost with your computer's ip (`$` `ipconfig getifaddr en0` on mac).
 
 #### API Server (a spring boot web server)
 

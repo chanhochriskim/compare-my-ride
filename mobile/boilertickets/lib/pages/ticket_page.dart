@@ -23,57 +23,45 @@ class _TicketPageState extends State<TicketPage> {
     fetchEvents();
   }
 
-  List<EventData> events = [];
+  // dummy events data (pulling from events.py API)
+  List<Map<String, String>> events = [];
+  List<Map<String, String>> friendEvents = [];
   final Set<String> interestedIn = <String>{};
   final double userLat = 40.424757517118486;
   final double userLon = -86.91059763903115;
   double radiusMeters = 5000;
-
+  double maxPrice = 1000;
   bool isLoading = true;
 
-  final TextEditingController searchController = TextEditingController();
-  String searchQuery = ""; // This tracks the text in the bar
-  
-  final List<String> _recentSearches = [];
-  
-  bool _isSearchFocused = false;
-  
-  final FocusNode _searchFocusNode = FocusNode();
+  Future<void> fetchFriendEvents() async {
+    //TODO: check that function is correct and logic actually works.
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final response = await api.friendsGet();
+      if (response.data != null) {
+        setState(() {
+          friendEvents = response.data!.map<Map<String, String>>((e) {
+            final dateTime = e.dateTime.toLocal();
+            final formattedDate =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-  // New method to handle search submission/saving
-  void _submitSearch(String query) {
-    // 1. Save to history
-    _saveSearch(query); 
-    
-    // 2. Perform Filtering (though onChanged does live filtering, this locks it in)
-    setState(() {
-      searchQuery = query.toLowerCase();
-      // 3. Hide suggestions and unfocus keyboard
-      _isSearchFocused = false; 
-    });
-    _searchFocusNode.unfocus();
-  }
+            // convert distanceMeters → readable text
 
-  // Function to save the search query
-  void _saveSearch(String query) {
-    if (query.trim().isNotEmpty) {
-      setState(() {
-        // Remove duplicates and add the latest search to the top
-        _recentSearches.remove(query);
-        _recentSearches.insert(0, query);
-        // Keep the list to a reasonable size, e.g., 5 items
-        if (_recentSearches.length > 5) {
-          _recentSearches.removeLast();
-        }
-      });
+            return {
+              "id": e.eventId!,
+              "name": e.name,
+              "date": formattedDate,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
+            };
+          }).toList();
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print("Error fetching friend events: $e");
+      setState(() => isLoading = false);
     }
-  }
-
-  // Initializes focus listener
-  @override
-  void dispose() {
-    _searchFocusNode.dispose();
-    super.dispose();
   }
 
   Future<void> fetchEvents({
@@ -82,6 +70,7 @@ class _TicketPageState extends State<TicketPage> {
     double? lat,
     double? lon,
     double? radius,
+    double? maxPrice,
   }) async {
     try {
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
@@ -91,7 +80,9 @@ class _TicketPageState extends State<TicketPage> {
         lat: lat ?? userLat,
         lon: lon ?? userLon,
         radiusMeters: (radius ?? radiusMeters).toInt(),
+        //maxPrice: maxPrice ?? this.maxPrice, // TODO: add maxPrice filter
       );
+      maxPrice = 1000;
       if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);
@@ -400,132 +391,35 @@ class _TicketPageState extends State<TicketPage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          children: [
-            // Wrapper Column for search bar and suggestions
-            Column(
-              children: [
-                TextField(
-                  controller: searchController,
-                  focusNode: _searchFocusNode, 
-                  decoration: InputDecoration(
-                    hintText: "Search events...",
-                    prefixIcon: const Icon(Icons.search),
-                    // NEW ICON: The save icon clearly signals saving to history
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.save_outlined), // Changed Icon to signal "Save to History"
-                      // Call the submit method which saves the query and clears focus
-                      onPressed: () => _submitSearch(searchController.text), 
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+        child: Column(children: [
+          //TODO: check this as well.
+          Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SingleChildScrollView(
+            child:
+              isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : events.isEmpty
+                ? const Center(child: Text("No events found."))
+                : ListView.builder(
+                    itemCount: friendEvents.length,
+                    itemBuilder: (context, index) {
+                      final friendEvent = friendEvents[index];
+                      return buildEventCard(friendEvent);
+                    },
                   ),
-                  onChanged: (value) {
-                    setState(() {
-                      // Live filtering still happens here
-                      searchQuery = value.toLowerCase(); 
-                    });
-                  },
-                  onTap: () {
-                    setState(() {
-                      _isSearchFocused = true;
-                    });
-                  },
-                ),
-                // Conditional recent searches list: Only show if focused AND something is typed AND history is not empty
-                if (_isSearchFocused && searchQuery.isNotEmpty && _recentSearches.isNotEmpty)
-                  Card(
-                    margin: const EdgeInsets.only(top: 2.0), 
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(10.0, 4.0, 10.0, 0),
-                          child: Text(
-                            "Recent Searches",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12, 
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                        ),
-                        // Display list of recent searches
-                        ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: _recentSearches.length,
-                          itemBuilder: (context, index) {
-                            final query = _recentSearches[index];
-                            return ListTile(
-                              dense: true, 
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                              
-                              leading: const Icon(Icons.history, size: 18), 
-                              title: Text(
-                                query, 
-                                style: const TextStyle(fontSize: 16)
-                              ),
-                              onTap: () {
-                                setState(() {
-                                  // Update search bar and trigger filter
-                                  searchController.text = query;
-                                  searchQuery = query.toLowerCase();
-                                  _isSearchFocused = false;
-                                  _searchFocusNode.unfocus(); // Dismiss keyboard
-                                });
-                              },
-                              trailing: IconButton(
-                                icon: const Icon(Icons.clear, size: 18), 
-                                onPressed: () {
-                                  setState(() {
-                                    _recentSearches.removeAt(index);
-                                  });
-                                },
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+          ),
+          isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : events.isEmpty
+                ? const Center(child: Text("No events found."))
+                : ListView.builder(
+                    itemCount: events.length,
+                    itemBuilder: (context, index) {
+                      final event = events[index];
+                      return buildEventCard(event);
+                    },
                   ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : events.isEmpty
-                      ? const Center(child: Text("No events found."))
-                      : ListView.builder(
-                          itemCount: events
-                              .where((event) =>
-                                  event["name"]!
-                                      .toLowerCase()
-                                      .contains(searchQuery) ||
-                                  event["description"]!
-                                      .toLowerCase()
-                                      .contains(searchQuery))
-                              .length,
-                          itemBuilder: (context, index) {
-                            final filtered = events
-                                .where((event) =>
-                                    event["name"]!
-                                        .toLowerCase()
-                                        .contains(searchQuery) ||
-                                    event["description"]!
-                                        .toLowerCase()
-                                        .contains(searchQuery))
-                                .toList();
-                            final event = filtered[index] as EventData; 
-                            return buildEventCard(event);
-                          },
-                        ),
-            ),
-          ],
-        ),
+        ],)
       ),
     );
   }
@@ -585,6 +479,25 @@ class _TicketPageState extends State<TicketPage> {
                       await fetchEvents(radius: radiusMeters);
                     },
                     child: const Text("Apply Radius Filter"),
+                  ),
+                  Slider(
+                    value: maxPrice,
+                    min: 0,
+                    max: 1000,
+                    divisions: 1000,
+                    label: 'Max Price: \$${maxPrice.toStringAsFixed(2)}',
+                    onChanged: (value) {
+                      setStateDialog(() {
+                        maxPrice = value;
+                      });
+                    },
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      Navigator.pop(context);
+                      await fetchEvents(maxPrice: maxPrice);
+                    },
+                    child: const Text("Apply Price Filter"),
                   ),
                 ],
               ),
