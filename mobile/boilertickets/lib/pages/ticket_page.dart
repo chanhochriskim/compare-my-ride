@@ -1,3 +1,4 @@
+import 'package:events_api/events_api.dart';
 import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
@@ -5,6 +6,7 @@ import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
+import 'package:built_collection/built_collection.dart';
 
 // Typedefs must be declared at the top-level.
 typedef EventData = Map<String, String>;
@@ -20,7 +22,9 @@ class _TicketPageState extends State<TicketPage> {
   @override
   void initState() {
     super.initState();
+    _searchFocusNode.addListener(_onFocusChange);
     fetchEvents();
+    _fetchSearchHistory(); // Load saved and unsaved searches on init
   }
 
   // dummy events data (pulling from events.py API)
@@ -72,6 +76,7 @@ class _TicketPageState extends State<TicketPage> {
     double? radius,
     double? maxPrice,
   }) async {
+    setState(() => isLoading = true);
     try {
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       final response = await api.rootGet(
@@ -93,16 +98,10 @@ class _TicketPageState extends State<TicketPage> {
             final dateTime = e.dateTime.toLocal();
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
-
-            double distanceMetersValue = radius ?? radiusMeters; 
-
-            String distanceDisplay;
-            if (distanceMetersValue < 1000) {
-              distanceDisplay = "${distanceMetersValue.toStringAsFixed(0)} m";
-            } else {
-              distanceDisplay =
-                  "${(distanceMetersValue / 1000).toStringAsFixed(2)} km";
-            }
+            double distanceMetersValue = radius ?? radiusMeters;
+            String distanceDisplay = distanceMetersValue < 1000
+                ? "${distanceMetersValue.toStringAsFixed(0)} m"
+                : "${(distanceMetersValue / 1000).toStringAsFixed(2)} km";
 
             return {
               "id": e.eventId!,
@@ -111,12 +110,13 @@ class _TicketPageState extends State<TicketPage> {
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
-              "location": (e.location?.latitude != null && e.location?.longitude != null) 
-                  ? "${e.location!.latitude!.toStringAsFixed(4)}, ${e.location!.longitude!.toStringAsFixed(4)}"
-                  : "Coordinates N/A",
-              "price": "", 
-              "createdBy": "External Host", 
-              "isUserAttending": "false", 
+              "location": (e.location.latitude != null &&
+                          e.location.longitude != null)
+                      ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                      : "Coordinates N/A",
+              "price": "",
+              "createdBy": "External Host",
+              "isUserAttending": "false",
             };
           }).toList();
           isLoading = false;
@@ -124,7 +124,25 @@ class _TicketPageState extends State<TicketPage> {
       }
     } catch (e) {
       print("Error fetching events: $e");
-      isLoading = false;
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _fetchSearchHistory() async {
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final response = await api.searchesGet();
+
+      // response.data is the SearchesGet200Response object
+      final searches = response.data;
+      setState(() {
+        recentSavedSearches =
+            (searches?.recentSavedSearches ?? BuiltList<EventSearchDTO>()).toList();
+        recentUnsavedSearches =
+            (searches?.recentUnsavedSearches ?? BuiltList<EventSearchDTO>()).toList();
+      });
+    } catch (e) {
+      print("Error fetching search history: $e");
     }
   }
 
@@ -140,6 +158,8 @@ class _TicketPageState extends State<TicketPage> {
     });
   }
 
+
+
   void _setReminder(EventData event) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -152,7 +172,6 @@ class _TicketPageState extends State<TicketPage> {
 
   void _showEventDetails(EventData event) {
     final bool isUserAttending = event["isUserAttending"] == "true";
-    final bool shouldShowActionButton = true;
 
     String actionButtonText = "Get Tickets";
     IconData actionButtonIcon = Icons.shopping_cart;
@@ -244,26 +263,26 @@ class _TicketPageState extends State<TicketPage> {
 
                     const SizedBox(height: 30),
 
-                    if (shouldShowActionButton) 
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(snackBarMessage)),
-                            );
-                            Navigator.pop(context);
-                          },
-                          icon: Icon(actionButtonIcon),
-                          label: Text(
-                            actionButtonText,
-                            style: const TextStyle(fontSize: 18),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 15),
-                          ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(snackBarMessage)),
+                          );
+                          Navigator.pop(context);
+                        },
+                        icon: Icon(actionButtonIcon),
+                        label: Text(
+                          actionButtonText,
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 15),
                         ),
                       ),
+                    ),
+                    
                     if (isUserAttending)
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),
@@ -325,9 +344,9 @@ class _TicketPageState extends State<TicketPage> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () => {
+                    onPressed: () {
                       if (event["id"] != null) {
-                        _toggleInterested(event["id"]!),
+                        _toggleInterested(event["id"]!);
                       }
                     },
                     icon: Icon(
@@ -352,10 +371,13 @@ class _TicketPageState extends State<TicketPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(event["description"] ?? "No details."),
+              Text(
+                event["description"] ?? "No details.",
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               const SizedBox(height: 8),
               Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
-              const SizedBox(height: 8),
             ],
           ),
         ),
@@ -363,8 +385,16 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  // --- Widget Build Methods (Main UI) ---
+
   @override
   Widget build(BuildContext context) {
+    final filteredEvents = events
+        .where((event) =>
+            event["name"]!.toLowerCase().contains(searchQuery) ||
+            event["description"]!.toLowerCase().contains(searchQuery))
+        .toList();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text("Where to next?"),
@@ -424,6 +454,8 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+
+  
   void _showFilterPopup(BuildContext context) {
     showDialog(
       context: context,
@@ -539,8 +571,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => (a as EventData)["name"]!.toLowerCase().compareTo(
-                      (b as EventData)["name"]!.toLowerCase(),
+                    (a, b) => (a)["name"]!.toLowerCase().compareTo(
+                      (b)["name"]!.toLowerCase(),
                     ),
                   );
                 });
@@ -557,8 +589,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => (b as EventData)["name"]!.toLowerCase().compareTo(
-                      (a as EventData)["name"]!.toLowerCase(),
+                    (a, b) => (b)["name"]!.toLowerCase().compareTo(
+                      (a)["name"]!.toLowerCase(),
                     ),
                   );
                 });
