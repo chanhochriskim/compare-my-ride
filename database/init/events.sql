@@ -24,7 +24,7 @@ CREATE TABLE events (
     external_offerings JSONB,
     minimum_price DOUBLE PRECISION,
     created_at TIMESTAMP DEFAULT NOW(),
-    boolean occurred DEFAULT false
+    occurred BOOLEAN DEFAULT false
 );
 
 Create table will_attend_events (
@@ -82,7 +82,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trigger_umark_occurred_events
-    AFTER UPDATE ON events
+CREATE TRIGGER trigger_mark_occurred_events
+    AFTER INSERT ON will_attend_events
     FOR EACH STATEMENT
     EXECUTE FUNCTION mark_occurred_events();
