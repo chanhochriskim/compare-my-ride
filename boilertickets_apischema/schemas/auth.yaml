@@ -117,3 +117,10 @@ paths:
               schema:
                 type: string
                 example: "user123"
+    delete:
+      summary: Delete the current user's profile / account
+      security:
+        - SessionAuth: []
+      responses:
+        '200':
+          description: success
