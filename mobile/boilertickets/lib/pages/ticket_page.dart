@@ -24,7 +24,10 @@ class _TicketPageState extends State<TicketPage> {
     super.initState();
     fetchEvents();
     fetchContacts(context);
-    loadContacts();
+    // Defer loadContacts to avoid calling during build phase
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      loadContacts();
+    });
   }
 
   // dummy events data (pulling from events.py API)
@@ -216,6 +219,16 @@ class _TicketPageState extends State<TicketPage> {
       return;
     }
     
+    // Wait for authentication with a timeout instead of blocking loop
+    int retries = 0;
+    while ((authToken == null || authToken!.isEmpty) && retries < 5) {
+      await Future.delayed(Duration(milliseconds: 200));
+      retries++;
+    }
+    if (authToken == null || authToken!.isEmpty) {
+      developer.log("Cannot load contacts: User not authenticated after retries");
+      return;
+    }
     List<Widget> contacts = [];
     final api = ApiHandler.instance!.ContactsApiHandle.getDefaultApi();
     final apiSocial = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
@@ -223,49 +236,68 @@ class _TicketPageState extends State<TicketPage> {
         .where((contact) => contact.phones.isNotEmpty)
         .map((contact) => contact.phones.first.number)
         .toList();
-    final fetchedContacts = await api.contactsGetUsersByPhoneNumbersPost(userContactsRequest: UserContactsRequest((b) => b..phoneNumbers.replace(phoneNumbers)));
-    for (var contact in fetchedContacts.data!) {
-      contacts.add(
-        Row(
-          children: [
-            Text((contact.firstName ?? "") + " " + (contact.lastName ?? "")),
-            IconButton(
-              onPressed: () async {
-                apiSocial.meFriendsPost(friendRequest: FriendRequest((b) => b..email = contact.username!));
-              },
-              icon: Icon(Icons.add),
-            ),
-          ],
-        ),
-      );
+    
+    if (phoneNumbers.isEmpty) {
+      return;
     }
-    if (mounted) {
-      setState(() {
-        contactsToAdd = contacts;
-      });
+    
+    try {
+      final fetchedContacts = await api.contactsGetUsersByPhoneNumbersPost(
+        userContactsRequest: UserContactsRequest((b) => b..phoneNumbers.replace(phoneNumbers)),
+      );
+      
+      if (fetchedContacts.data != null) {
+        for (var contact in fetchedContacts.data!) {
+          contacts.add(
+            Row(
+              children: [
+                Text((contact.firstName ?? "") + " " + (contact.lastName ?? "")),
+                IconButton(
+                  onPressed: () async {
+                    try {
+                      await apiSocial.meFriendsPost(
+                        friendRequest: FriendRequest((b) => b..email = contact.username!),
+                      );
+                    } catch (e) {
+                      developer.log("Error sending friend request: $e");
+                    }
+                  },
+                  icon: Icon(Icons.add),
+                ),
+              ],
+            ),
+          );
+        }
+      }
+      
+      // Update state and show dialog after current frame
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !contactsAdded && contacts.isNotEmpty) {
+            setState(() {
+              contactsToAdd = contacts;
+              contactsAdded = true;
+            });
+            showDialog(
+              context: context,
+              builder: (context) => Dialog(
+                child: Column(
+                  children: contacts,
+                ),
+              ),
+            );
+          }
+        });
+      }
+    } catch (e) {
+      developer.log("Error loading contacts: $e");
+      // Don't show error to user if it's just a timing issue
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Please note that sliding box doesnt correctly work with hot reloads
-    if (!contactsAdded && contactsToAdd.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            contactsAdded = true;
-          });
-          showDialog(
-            context: context,
-            builder: (context) => Dialog(
-              child: Column(
-                children: contactsToAdd,
-              ),
-            ),
-          );
-        }
-      });
-    }
+    // Note: Dialog is now shown from loadContacts() to avoid build phase issues
     return Scaffold(
       appBar: AppBar(
         title: Text("Where to next?"),
@@ -295,31 +327,39 @@ class _TicketPageState extends State<TicketPage> {
         child: Column(children: [
           //TODO: check this as well.
           Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          SingleChildScrollView(
-            child:
-              isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : events.isEmpty
-                ? const Center(child: Text("No events found."))
-                : ListView.builder(
-                    itemCount: friendEvents.length,
-                    itemBuilder: (context, index) {
-                      final friendEvent = friendEvents[index];
-                      return buildEventCard(friendEvent);
-                    },
-                  ),
+          SizedBox(
+            height: 200,
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : friendEvents.isEmpty
+              ? const Center(child: Text("No friend events found."))
+              : ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: friendEvents.length,
+                  itemBuilder: (context, index) {
+                    final friendEvent = friendEvents[index];
+                    return SizedBox(
+                      width: 300,
+                      child: buildEventCard(friendEvent),
+                    );
+                  },
+                ),
           ),
-          isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : events.isEmpty
-                ? const Center(child: Text("No events found."))
-                : ListView.builder(
-                    itemCount: events.length,
-                    itemBuilder: (context, index) {
-                      final event = events[index];
-                      return buildEventCard(event);
-                    },
-                  ),
+          const SizedBox(height: 16),
+          Text("Discover events:", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          Expanded(
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : events.isEmpty
+                  ? const Center(child: Text("No events found."))
+                  : ListView.builder(
+                      itemCount: events.length,
+                      itemBuilder: (context, index) {
+                        final event = events[index];
+                        return buildEventCard(event);
+                      },
+                    ),
+          ),
         ],)
       ),
     );

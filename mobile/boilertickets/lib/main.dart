@@ -9,6 +9,9 @@ import 'dart:async';
 import 'dart:developer' as developer;
 
 Future<void> queryUpdates() async {
+  while (authToken == null || authToken!.isEmpty) {
+    await Future.delayed(Duration(seconds: 10));
+  }
   final api = ApiHandler.instance!.NotificationsApiHandle.getDefaultApi();
   while (true) {
     final response = await api.notificationsGet();
