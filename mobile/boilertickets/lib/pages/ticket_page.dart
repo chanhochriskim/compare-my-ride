@@ -83,9 +83,8 @@ class _TicketPageState extends State<TicketPage> {
         lat: lat ?? userLat,
         lon: lon ?? userLon,
         radiusMeters: (radius ?? radiusMeters).toInt(),
-        //maxPrice: maxPrice ?? this.maxPrice, // TODO: add maxPrice filter
+        maxPrice: maxPrice ?? this.maxPrice,
       );
-      maxPrice = 1000;
       if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);

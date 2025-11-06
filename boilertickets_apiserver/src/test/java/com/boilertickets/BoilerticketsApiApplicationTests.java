@@ -1,135 +1,130 @@
 package com.boilertickets;
 
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.time.OffsetDateTime;
+import java.time.temporal.TemporalAmount;
+import java.util.Base64;
+import java.util.Map;
+import java.util.UUID;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import static org.hamcrest.Matchers.greaterThan;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.beans.factory.annotation.Autowired;
-import static org.junit.jupiter.api.Assertions.*;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
-import com.boilertickets.auth.services.AuthDBConn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.boilertickets.auth.api.model.AuthRequest;
+import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.services.AuthDBPostgres;
+import com.boilertickets.auth.services.AuthService;
 import com.boilertickets.events.EventDB;
 import com.boilertickets.events.EventDBPostgres;
-import com.boilertickets.events.api.model.EventCreate;
+import com.boilertickets.events.api.model.EventDTO;
+import com.boilertickets.events.api.model.EventSearchDTO;
+import com.boilertickets.events.api.model.EventSearchSaveDTO;
 import com.boilertickets.events.api.model.Location;
+import com.boilertickets.events.api.model.SearchesGet200Response;
 import com.boilertickets.model.Event;
-
-import java.sql.Connection;
-import java.time.OffsetDateTime;
-import java.util.Optional;
-import java.util.UUID;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 // @ActiveProfiles(value = "test")
 // @AutoConfigureMockMvc(addFilters = false)
-// @SpringBootTest
+@SpringBootTest
+@AutoConfigureMockMvc
 class BoilerticketsApiApplicationTests {
+    Logger logger = Logger.getLogger(BoilerticketsApiApplicationTests.class.getName());
+    String testUserEmail = "registertest@boilertickets.com";
+    String testUserPassword = "securepassword";
+    String testUserUsername = "registertestuser";
+    String testUserFirstName = "Register";
+    String testUserLastName = "Test";
+    String loginToken = "";
+    boolean registered = false;
+    boolean verified = false;
+    boolean loggedIn = false;
 
-    // @TestConfiguration
-    // static class TestConfig {
-    //     public TestConfig(AuthDBPostgres userRepository) {
-    //         this.userRepository = userRepository;
-    //     }
+    @Autowired
+    private MockMvc mockMvc;
 
-    //     private final AuthDBConn userRepository;
+    String sessionToken = "";
 
-    //     // Additional test-specific beans can be defined here if needed
-    //     @Bean
-    //     public EventDB eventDB() {
-    //         return EventDBPostgres.getInstance().get();
-    //     }
+    @Test
+    void localTest() throws Exception {
+        // Simple test to check DB connection works
+        mockMvc.perform(post("/auth/login"));
+        ObjectMapper objectMapper = new ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+        AuthRequest authRequest = new AuthRequest("chrisEvans@gmail.com", "Googlele");
+        String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
+        ResultActions resultActs = this.mockMvc
+                .perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest));
+        String responseString = resultActs.andReturn().getResponse().getContentAsString();
+        logger.log(Level.INFO, "Login response: {0}", responseString);
+        // Extract token from response
+        // Assuming response is like: {"message":"<token>"}
+        loginToken = objectMapper.readTree(responseString).get("message").asText();
+        EventDB db = EventDBPostgres.getInstance().get();
+        EventDTO expensiveEvent = new EventDTO()
+                .eventId(null)
+                .name("expensive event")
+                .description("expensive event description")
+                .dateTime(OffsetDateTime.now().plusDays(1))
+                .location(
+                        new Location().latitude(0.0).longitude(0.0))
+                .hostId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                .organizerId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                ._private(false)
+                .internalTicketCount(20)
+                .internalOfferings(null)
+                .externalOfferings(null)
+                .minimumPrice(3000.0);
+        EventDTO cheapEvent = new EventDTO()
+                .eventId(null)
+                .name("cheap event")
+                .description("cheap event description")
+                .dateTime(OffsetDateTime.now().plusDays(1))
+                .location(
+                        new Location().latitude(0.0).longitude(0.0))
+                .hostId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                .organizerId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                ._private(false)
+                .internalTicketCount(20)
+                .internalOfferings(null)
+                .externalOfferings(null)
+                .minimumPrice(3.0);
+        db.insertEvent(new Event(cheapEvent));
+        db.insertEvent(new Event(expensiveEvent));
+        // Executing empty search
+        MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+        map.add("q", "");
+        map.add("maxPrice", "30.0");
+        map.add("lat", "0.0");
+        map.add("lon", "0.0");
+        map.add("radiusMeters","30000");
+        map.add("startDate", "");
+        map.add("endDate", "");
 
-    //     @Bean
-    //     UserDetailsService mockUserDetailsService() {
-    //         return username -> userRepository.getUserByEmail(username)
-    //                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-    //     }
-
-    //     @Bean
-    //     BCryptPasswordEncoder mockPasswordEncoder() {
-    //         return new BCryptPasswordEncoder();
-    //     }
-
-    //     @Bean
-    //     public AuthenticationManager mockAuthenticationManager(AuthenticationConfiguration config) throws Exception {
-    //         return config.getAuthenticationManager();
-    //     }
-
-    //     @Bean
-    //     AuthenticationProvider mockAuthenticationProvider() {
-    //         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(mockUserDetailsService());
-    //         authProvider.setPasswordEncoder(mockPasswordEncoder());
-
-    //         return authProvider;
-    //     }
-    // }
-
-    // @Autowired
-    // private EventDB eventDB;
-
-    // @Test
-    // void testInsertions() {
-    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-    //     Event event = new Event(eventCreate);
-    //     UUID ownerId = UUID.randomUUID();
-
-    //     Optional<Event> opEvent = eventDB.createEvent(ownerId, event);
-    //     assertEquals(true, opEvent.isPresent());
-    //     assertNotNull(opEvent.get());
-    //     assertEquals("Test Event", opEvent.get().getName());
-    //     Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-    //     assertNotNull(retrievedEvent);
-    //     assertEquals("Test Event", retrievedEvent.getName());
-    // }
-
-    // @Test
-    // void testDeletion() {
-    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-    //     Event event = new Event(eventCreate);
-    //     UUID ownerId = UUID.randomUUID();
-
-    //     eventDB.createEvent(ownerId, event);
-    //     eventDB.deleteEvent(ownerId, event.getEventId());
-
-    //     Event retrievedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-    //     assertNull(retrievedEvent);
-    // }
-
-    // @Test
-    // void testModify() {
-    //     EventCreate eventCreate = new EventCreate("Test Event", false, OffsetDateTime.now());
-    //     Event event = new Event(eventCreate);
-    //     UUID ownerId = UUID.randomUUID();
-
-    //     eventDB.createEvent(ownerId, event);
-
-    //     OffsetDateTime newTime = OffsetDateTime.now();
-    //     eventDB.modifyEventDateTime(event.getEventId(), newTime);
-
-    //     Location newLocation = new Location();
-    //     newLocation.setLatitude(40.4237);
-    //     newLocation.setLongitude(-86.9212);
-    //     eventDB.modifyEventLocation(event.getEventId(), newLocation);
-
-    //     eventDB.modifyEventName(event.getEventId(), "modified name");
-    //     eventDB.modifyDescription(event.getEventId(), "modified description");
-    //     eventDB.modifyTicketCount(event.getEventId(), 500);
-
-    //     Event modifiedEvent = eventDB.getEventByID(event.getEventId()).orElse(null);
-    //     assertNotNull(modifiedEvent);
-    //     assertEquals("modified name", modifiedEvent.getName());
-    //     assertEquals("modified description", modifiedEvent.getDescription());
-    //     assertEquals(500, modifiedEvent.getInternalTicketCount());
-    //     assertNotNull(modifiedEvent.getDateTime());
-    // }
+        MockHttpServletResponse result = mockMvc
+                .perform(get("/events/").params(map).header("X-Session-Token", "Bearer " + loginToken)).andReturn().getResponse();
+        logger.info(result.getContentAsString());
+    }
 }
