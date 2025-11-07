@@ -1,5 +1,6 @@
 package com.boilertickets.history;
 
+import com.boilertickets.history.api.HistoryApi;
 import com.boilertickets.model.User;
 
 import org.slf4j.Logger;
@@ -11,13 +12,12 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/history")
-public class HistoryController {
+public class HistoryController implements HistoryApi {
     Logger l = org.slf4j.LoggerFactory.getLogger(HistoryController.class);
     private static HistoryDB historyDB = HistoryDBPostgres.getInstance().orElse(null);
 
-    @GetMapping("/friends/attended-events")
-    public ResponseEntity<List<String>> friendsAttendedEventsGet() {
+    @Override
+    public ResponseEntity<List<String>> historyFriendsAttendedEventsGet() {
         l.info("In GET /history/friends/attended-events");
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = (User) authentication.getPrincipal();

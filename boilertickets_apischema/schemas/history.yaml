@@ -1,0 +1,17 @@
+openapi: 3.0.0
+info:
+  title: History API
+  version: 1.0.0
+paths:
+  /history/friends/attended-events:
+    get:
+      summary: Get friends attended events
+      responses:
+        '200':
+          description: A list of event ids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
