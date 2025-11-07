@@ -28,16 +28,16 @@ public class EventDBPostgres extends EventDB {
     private static String password = System.getenv("PGPASSWORD");
     private static String user = System.getenv("PGUSER");
 
-    private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
-    private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
-    private static final String insert_event = "INSERT INTO Events (event_id, event_name, description, event_date, latitude, longitude, host_id, organizer_id, isprivate, internal_ticket_count, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)";
-    private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
-    private static final String modify_event_name = "UPDATE Events SET name ? WHERE _EventID = ?";
-    private static final String modify_event_datetime = "UPDATE Events SET dateTime ? WHERE _EventID = ?";
-    private static final String modify_event_description = "UPDATE Events SET description ? WHERE _EventID = ?";
-    private static final String modify_event_ticket_count = "UPDATE Events SET internalTicketCount ? WHERE _EventID = ?";
+    private static final String get_event_from_id = "SELECT * FROM events WHERE _EventID = ?";
+    private static final String delete_event_by_id = "DELETE * FROM events Where _EventID = ?";
+    private static final String insert_event = "INSERT INTO events (event_id, event_name, description, event_date, latitude, longitude, host_id, organizer_id, isprivate, internal_ticket_count, internal_offerings, external_offerings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb)";
+    private static final String modify_event_location = "UPDATE events SET latitude = ?, longitude = ? WHERE event_id = ?";
+    private static final String modify_event_name = "UPDATE events SET event_name =  ? WHERE event_id = ?";
+    private static final String modify_event_datetime = "UPDATE events SET event_date = '%s'::timestamp WHERE event_id = ?";
+    private static final String modify_event_description = "UPDATE events SET description = ? WHERE event_id = ?";
+    private static final String modify_event_ticket_count = "UPDATE events SET internal_ticket_count = ? WHERE event_id = ?";
 
-    private static final String searchStart = "SELECT * FROM Events WHERE isprivate = false AND is_canceled = false";
+    private static final String searchStart = "SELECT * FROM events WHERE isPrivate = false AND is_canceled = false";
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
     private static final String filterByLocation = "ST_DWithin(location_geography, 'SRID=4326;POINT(%f %f)', ?)";
@@ -194,7 +194,7 @@ public class EventDBPostgres extends EventDB {
             modifyDescription(eventId, updated.getDescription());
             modifyEventDateTime(eventId, updated.getDateTime());
             modifyEventLocation(eventId, updated.getLocation());
-            modifyTicketCount(eventId, updated.getInternalTicketCount());
+            modifyTicketCount(eventId, updated.getInternalTicketCount() == null? -1 : updated.getInternalTicketCount());
 
             l.info("Event {} updated successfully by {}", eventId, ownerId);
             return true;
@@ -258,8 +258,12 @@ public class EventDBPostgres extends EventDB {
     @Override
     public Optional<Event> createEvent(UUID ownerId, Event toCreate) {
         try {
-            insertEvent((Event) toCreate.hostId(ownerId).organizerId(ownerId));
-            return Optional.of(toCreate);
+            Event eventWithIds = (Event) toCreate
+                .eventId(UUID.randomUUID())
+                .hostId(ownerId)
+                .organizerId(ownerId);
+            insertEvent(eventWithIds);
+            return Optional.of(eventWithIds);
         } catch (Exception e) {
             l.error("Error inserting event", e);
             return Optional.<Event>empty();
@@ -320,12 +324,11 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_datetime)) {
+            PreparedStatement pstmt = conn.prepareStatement(String.format(modify_event_datetime,dateTime.toString()))) {
 
-            pstmt.setObject(1, dateTime);
-            pstmt.setObject(2, _EventUUID);
+            pstmt.setObject(1, _EventUUID);
 
-            pstmt.executeQuery();
+            pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error modifying event date/time", e);
         }
@@ -336,10 +339,11 @@ public class EventDBPostgres extends EventDB {
         try (Connection conn = getConnection();
                 PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
 
-            pstmt.setObject(1, location);
-            pstmt.setObject(2, _EventUUID);
+            pstmt.setObject(1, location.getLatitude());
+            pstmt.setObject(2, location.getLongitude());
+            pstmt.setObject(3, _EventUUID);
 
-            pstmt.executeQuery();
+            pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error modifying event location", e);
         }
@@ -352,7 +356,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.setString(1, name);
             pstmt.setObject(2, _EventUUID);
 
-            pstmt.executeQuery();
+            pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error modifying event name", e);
         }
@@ -366,7 +370,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);
 
-            pstmt.executeQuery();
+            pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error modifying event description", e);
         }
@@ -380,7 +384,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.setInt(1, count);
             pstmt.setObject(2, _EventUUID);
 
-            pstmt.executeQuery();
+            pstmt.executeUpdate();
         } catch (SQLException e) {
             l.error("Error modifying event ticket count", e);
         }
