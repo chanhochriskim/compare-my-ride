@@ -20,6 +20,7 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     fetchEvents();
+    fetchRecommendedEvents();
   }
 
   // dummy events data (pulling from events.py API)
@@ -28,8 +29,10 @@ class _TicketPageState extends State<TicketPage> {
   List<Map<String, String>> friendEvents = [];
   final Set<String> interestedIn = <String>{};
   // user location (***fixed for now – West Lafayette***)
-  final double userLat = 40.424757517118486;
-  final double userLon = -86.91059763903115;
+  // final double userLat = 40.424757517118486;
+  // final double userLon = -86.91059763903115;
+  final double userLat = 40.43;
+  final double userLon = -86.92;
   // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
   double maxPrice = 1000;
@@ -37,18 +40,33 @@ class _TicketPageState extends State<TicketPage> {
   bool isRecommended = true;
 
   Future<void> fetchRecommendedEvents() async {
-    final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
-    final response = await api.recommendationsLocationGet(userLat: userLat, userLon: userLon);
-    setState(() {
-      recommendedEvents = response.data!.map<Map<String, String>>((e) {
-        return {
-          "id": e.eventId!,
-          "name": e.name,
-          "date": e.dateTime.toLocal().toString(),
-          "description": e.description,
-        };
-      }).toList();
-    });
+    try {
+      final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
+      final response = await api.recommendationsLocationGet(userLat: userLat, userLon: userLon);
+      print(response.data?.toString());
+      print(response.statusCode);
+      setState(() {
+        recommendedEvents = response.data!.map<Map<String, String>>((e) {
+          return {
+            "id": e.eventId!,
+            "name": e.name,
+            "date": e.dateTime.toLocal().toString(),
+            "description": e.description,
+          };
+        }).toList();
+      });
+    } catch (e) {
+      print("Error fetching recommended events: $e");
+      setState(() {
+        recommendedEvents.add(Map<String, String>.from({
+          "id": "recommended",
+          "name": "failure",
+          "date": DateTime.now().toIso8601String(),
+          "description": "failure to fetch recommended events",
+          "ticketsLeft": "0",
+        }));
+      });
+    }
   }
 
   Future<void> fetchFriendEvents() async {
@@ -266,23 +284,25 @@ class _TicketPageState extends State<TicketPage> {
           Expanded(
             child: isLoading
               ? const Center(child: CircularProgressIndicator())
-              : events.isEmpty
-                  ? const Center(child: Text("No events found."))
-                  : isRecommended
-                  ? ListView.builder(
-                      itemCount: recommendedEvents.length,
-                      itemBuilder: (context, index) {
-                        final event = recommendedEvents[index];
-                        return buildEventCard(event);
-                      },
-                    )
-                  : ListView.builder(
-                      itemCount: events.length,
-                      itemBuilder: (context, index) {
-                        final event = events[index];
-                        return buildEventCard(event);
-                      },
-                    ),
+              : isRecommended
+                  ? (recommendedEvents.isEmpty
+                      ? const Center(child: Text("No recommended events found."))
+                      : ListView.builder(
+                          itemCount: recommendedEvents.length,
+                          itemBuilder: (context, index) {
+                            final event = recommendedEvents[index];
+                            return buildEventCard(event);
+                          },
+                        ))
+                  : (events.isEmpty
+                      ? const Center(child: Text("No events found."))
+                      : ListView.builder(
+                          itemCount: events.length,
+                          itemBuilder: (context, index) {
+                            final event = events[index];
+                            return buildEventCard(event);
+                          },
+                        )),
           ),
         ],)
       ),

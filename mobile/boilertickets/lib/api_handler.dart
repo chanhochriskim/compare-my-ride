@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-11-07T02:07:34.530420
+// Openapi Generator last run: : 2025-11-07T02:54:05.719648
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -64,7 +64,7 @@ class ApiHandler {
       RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl + '/recommendations',
+        basePathOverride: apiurl + '/events',
         interceptors: null,
       );
 
@@ -152,7 +152,7 @@ class ApiHandler {
     this.RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
       dio: null,
       serializers: null,
-      basePathOverride: apiUrl + '/recommendations',
+      basePathOverride: apiUrl + '/events',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {

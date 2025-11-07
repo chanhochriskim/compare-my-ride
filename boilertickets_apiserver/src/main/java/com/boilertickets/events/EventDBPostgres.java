@@ -460,16 +460,17 @@ public class EventDBPostgres extends EventDB {
             int paramIndex = 1;
             
             // filterByLocationSafe
-            pstmt.setDouble(paramIndex++, lon); // PostGIS ST_MakePoint is (lon, lat)
-            pstmt.setDouble(paramIndex++, lat);
+            // PostGIS ST_MakePoint expects (lon, lat), but method receives (lat, lon), so swap them
+            pstmt.setDouble(paramIndex++, lon); // First parameter: longitude
+            pstmt.setDouble(paramIndex++, lat); // Second parameter: latitude
             pstmt.setInt(paramIndex++, radiusMeters);
 
             // filterByDateGT ("event_date >= ?")
             pstmt.setObject(paramIndex++, OffsetDateTime.now());
 
-            // orderByDistance
-            pstmt.setDouble(paramIndex++, lon);
-            pstmt.setDouble(paramIndex++, lat);
+            // orderByDistance - also needs (lon, lat) for PostGIS
+            pstmt.setDouble(paramIndex++, lon); // First parameter: longitude
+            pstmt.setDouble(paramIndex++, lat); // Second parameter: latitude
 
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {

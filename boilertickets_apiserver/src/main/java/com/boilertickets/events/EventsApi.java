@@ -320,7 +320,8 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         Integer radiusMeters = 50000; // HACK : 50km
 
         // call database
-        Optional<List<Event>> opEvents = eventDB.getRecommendationsByLocation(userLon, userLat, radiusMeters);
+        // Note: getRecommendationsByLocation expects (lat, lon) but SQL uses (lon, lat) internally
+        Optional<List<Event>> opEvents = eventDB.getRecommendationsByLocation(userLat, userLon, radiusMeters);
 
         // return result
         if (opEvents.isPresent()) {
