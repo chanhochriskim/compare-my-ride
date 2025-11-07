@@ -1,14 +1,15 @@
-import 'package:events_api/events_api.dart';
 import "package:boilertickets/api_handler.dart";
+import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
+import "package:events_api/events_api.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
 
-typedef EventData = Map<String, String>;
+// for making HTTP requests & decoding JSON
 
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
@@ -21,7 +22,6 @@ class _TicketPageState extends State<TicketPage> {
   @override
   void initState() {
     super.initState();
-    _searchFocusNode.addListener(_onFocusChange);
     fetchEvents();
     _fetchSearchHistory();
   }
@@ -39,8 +39,10 @@ class _TicketPageState extends State<TicketPage> {
 
   // List<EventData> events = [];
   final Set<String> interestedIn = <String>{};
+  // user location (***fixed for now – West Lafayette***)
   final double userLat = 40.424757517118486;
   final double userLon = -86.91059763903115;
+  // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
   double maxPrice = 1000;
   bool isLoading = true;
@@ -75,6 +77,7 @@ class _TicketPageState extends State<TicketPage> {
       setState(() => isLoading = false);
     }
   }
+
   final TextEditingController searchController = TextEditingController();
   String searchQuery = "";
 
@@ -96,37 +99,39 @@ class _TicketPageState extends State<TicketPage> {
 
     // 2. Collect unsaved queries, only if a search has been done this session,
     //    and apply a strict limit of 2 (assuming the list is chronologically ordered from the server).
-    final unsavedQueriesLimited = _hasSearchedInSession 
+    final unsavedQueriesLimited = _hasSearchedInSession
         ? recentUnsavedSearches
-            .where((e) => e.searchQuery != null && e.searchQuery!.isNotEmpty)
-            .map((e) => e.searchQuery!.trim())
-            .take(2) 
+              .where((e) => e.searchQuery != null && e.searchQuery!.isNotEmpty)
+              .map((e) => e.searchQuery!.trim())
+              .take(2)
         : const Iterable<String>.empty();
 
     // 3. Combine both lists
     final combinedQueries = [...savedQueries, ...unsavedQueriesLimited];
 
     // 4. Remove duplicates and limit the total display to 5
-    return combinedQueries
-        .toSet() 
-        .toList()
-        .take(5) 
-        .toList();
+    return combinedQueries.toSet().toList().take(5).toList();
   }
 
   bool _isSearchSaved(String query) {
-    return recentSavedSearches.any((e) => e.searchQuery?.toLowerCase() == query.toLowerCase());
+    return recentSavedSearches.any(
+      (e) => e.searchQuery?.toLowerCase() == query.toLowerCase(),
+    );
   }
 
   EventSearchDTO? _findSearchByQuery(String query) {
     final lowerCaseQuery = query.toLowerCase();
 
     // Find in saved list
-    final saved = recentSavedSearches.where((e) => e.searchQuery?.toLowerCase() == lowerCaseQuery);
+    final saved = recentSavedSearches.where(
+      (e) => e.searchQuery?.toLowerCase() == lowerCaseQuery,
+    );
     if (saved.isNotEmpty) return saved.first;
 
     // Find in unsaved list (newly logged searches from server will be here)
-    final unsaved = recentUnsavedSearches.where((e) => e.searchQuery?.toLowerCase() == lowerCaseQuery);
+    final unsaved = recentUnsavedSearches.where(
+      (e) => e.searchQuery?.toLowerCase() == lowerCaseQuery,
+    );
     if (unsaved.isNotEmpty) return unsaved.first;
 
     return null;
@@ -142,22 +147,24 @@ class _TicketPageState extends State<TicketPage> {
     if (query.trim().isNotEmpty) {
       final currentQuery = query.trim();
       final lowerCaseQuery = currentQuery.toLowerCase();
-      
+
       _searchFocusNode.unfocus();
 
       setState(() {
         searchQuery = lowerCaseQuery;
         _hasSearchedInSession = true;
       });
-      
+
       // 1. Perform search (logs it on server with server's timestamp)
       await fetchEvents();
-      
+
       // 2. Fetch history (get the accurate server timestamp for the search we just ran)
       await Future.delayed(const Duration(milliseconds: 500));
       await _fetchSearchHistory();
-      
-      print("Search history fetched. Unsaved: ${recentUnsavedSearches.length}, Saved: ${recentSavedSearches.length}");
+
+      print(
+        "Search history fetched. Unsaved: ${recentUnsavedSearches.length}, Saved: ${recentSavedSearches.length}",
+      );
     }
   }
 
@@ -171,18 +178,17 @@ class _TicketPageState extends State<TicketPage> {
         ),
       );
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Search saved!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Search saved!')));
 
       // Re-fetch history to update the UI correctly
       await _fetchSearchHistory();
-
     } catch (e) {
       print("Error saving search: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save search')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to save search')));
     }
   }
 
@@ -195,12 +201,12 @@ class _TicketPageState extends State<TicketPage> {
           (b) => b..createdAt = search.createdAt,
         ),
       );
-      
+
       // Re-fetch history to update the UI correctly
       await _fetchSearchHistory();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Search unsaved')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Search unsaved')));
     } catch (e) {
       print("Error unsaving search: $e");
     }
@@ -214,8 +220,8 @@ class _TicketPageState extends State<TicketPage> {
     double? radius,
     double? maxPrice,
   }) async {
-    setState(() => isLoading = true);
     try {
+      //faulty
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       print("Fetching events with query: '$searchQuery'");
 
@@ -228,21 +234,26 @@ class _TicketPageState extends State<TicketPage> {
         radiusMeters: (radius ?? radiusMeters).toInt(),
         maxPrice: maxPrice ?? this.maxPrice,
       );
-
       if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);
         return;
       } else {
         setState(() {
-          events = response.data!.map<EventData>((e) {
+          events = response.data!.map<Map<String, String>>((e) {
             final dateTime = e.dateTime.toLocal();
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
-            double distanceMetersValue = radius ?? radiusMeters;
-            String distanceDisplay = distanceMetersValue < 1000
-                ? "${distanceMetersValue.toStringAsFixed(0)} m"
-                : "${(distanceMetersValue / 1000).toStringAsFixed(2)} km";
+
+            // convert distanceMeters → readable text
+            double? distanceMeters = radius ?? radiusMeters;
+            String distanceDisplay = "N/A";
+            if (distanceMeters < 1000) {
+              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            } else {
+              distanceDisplay =
+                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+            }
 
             return {
               "id": e.eventId!,
@@ -251,8 +262,8 @@ class _TicketPageState extends State<TicketPage> {
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
-              "location": (e.location.latitude != null &&
-                      e.location.longitude != null)
+              "location":
+                  (e.location.latitude != null && e.location.longitude != null)
                   ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
                   : "Coordinates N/A",
               "price": "",
@@ -278,13 +289,17 @@ class _TicketPageState extends State<TicketPage> {
       final searches = response.data;
       print("Received search history response");
       print("Saved searches: ${searches?.recentSavedSearches?.length ?? 0}");
-      print("Unsaved searches: ${searches?.recentUnsavedSearches?.length ?? 0}");
+      print(
+        "Unsaved searches: ${searches?.recentUnsavedSearches?.length ?? 0}",
+      );
 
       setState(() {
         recentSavedSearches =
-            (searches?.recentSavedSearches ?? BuiltList<EventSearchDTO>()).toList();
+            (searches?.recentSavedSearches ?? BuiltList<EventSearchDTO>())
+                .toList();
         recentUnsavedSearches =
-            (searches?.recentUnsavedSearches ?? BuiltList<EventSearchDTO>()).toList();
+            (searches?.recentUnsavedSearches ?? BuiltList<EventSearchDTO>())
+                .toList();
       });
     } catch (e) {
       print("Error fetching search history: $e");
@@ -306,9 +321,7 @@ class _TicketPageState extends State<TicketPage> {
   void _setReminder(EventData event) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          "Reminder set for ${event["name"] ?? 'this event'}!",
-        ),
+        content: Text("Reminder set for ${event["name"] ?? 'this event'}!"),
       ),
     );
   }
@@ -378,7 +391,8 @@ class _TicketPageState extends State<TicketPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      event["description"] ?? "No detailed description provided.",
+                      event["description"] ??
+                          "No detailed description provided.",
                       style: const TextStyle(fontSize: 16),
                     ),
                     const SizedBox(height: 20),
@@ -397,9 +411,7 @@ class _TicketPageState extends State<TicketPage> {
 
                     const Divider(),
                     const SizedBox(height: 10),
-                    Text(
-                      "Hosted by: ${event["createdBy"] ?? "Anonymous"}",
-                    ),
+                    Text("Hosted by: ${event["createdBy"] ?? "Anonymous"}"),
                     const SizedBox(height: 8),
 
                     Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
@@ -487,10 +499,10 @@ class _TicketPageState extends State<TicketPage> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () {
-                      if (event["id"] != null) {
-                        _toggleInterested(event["id"]!);
-                      }
+                    onPressed: () => {
+                      event["id"] == null
+                          ? _toggleInterested(event["id"]!)
+                          : null,
                     },
                     icon: Icon(
                       isInterested ? Icons.star : Icons.star_border,
@@ -514,13 +526,8 @@ class _TicketPageState extends State<TicketPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                event["description"] ?? "No details.",
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Text(event["description"] ?? "No details."),
               const SizedBox(height: 8),
-              Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
             ],
           ),
         ),
@@ -528,19 +535,19 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  // --- Widget Build Methods (Main UI) ---
-
   @override
   Widget build(BuildContext context) {
+    // Please note that sliding box doesnt correctly work with hot reloads
     final filteredEvents = events
-        .where((event) =>
-            event["name"]!.toLowerCase().contains(searchQuery) ||
-            event["description"]!.toLowerCase().contains(searchQuery))
+        .where(
+          (event) =>
+              event["name"]!.toLowerCase().contains(searchQuery) ||
+              event["description"]!.toLowerCase().contains(searchQuery),
+        )
         .toList();
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Where to next?"),
+        title: Text("Where to next?"),
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_alt_outlined),
@@ -586,8 +593,8 @@ class _TicketPageState extends State<TicketPage> {
                       ),
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _isSearchSaved(searchController.text.trim()) 
-                              ? Icons.bookmark 
+                          _isSearchSaved(searchController.text.trim())
+                              ? Icons.bookmark
                               : Icons.bookmark_border,
                         ),
                         onPressed: () async {
@@ -607,12 +614,18 @@ class _TicketPageState extends State<TicketPage> {
                               }
                             } else {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Perform search first to log it, then save.')),
+                                const SnackBar(
+                                  content: Text(
+                                    'Perform search first to log it, then save.',
+                                  ),
+                                ),
                               );
                             }
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Enter a search query to save.')),
+                              const SnackBar(
+                                content: Text('Enter a search query to save.'),
+                              ),
                             );
                           }
                         },
@@ -641,7 +654,12 @@ class _TicketPageState extends State<TicketPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10.0, 8.0, 10.0, 4.0),
+                            padding: const EdgeInsets.fromLTRB(
+                              10.0,
+                              8.0,
+                              10.0,
+                              4.0,
+                            ),
                             child: Text(
                               "Recent Searches",
                               style: TextStyle(
@@ -658,11 +676,14 @@ class _TicketPageState extends State<TicketPage> {
                               final query = _recentSearches[index];
                               return ListTile(
                                 dense: true,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 0,
+                                ),
                                 leading: const Icon(Icons.history, size: 18),
                                 title: Text(
                                   query,
-                                  style: const TextStyle(fontSize: 16)
+                                  style: const TextStyle(fontSize: 16),
                                 ),
                                 onTap: () {
                                   setState(() {
@@ -678,11 +699,15 @@ class _TicketPageState extends State<TicketPage> {
                                   children: [
                                     IconButton(
                                       icon: Icon(
-                                        _isSearchSaved(query) ? Icons.bookmark : Icons.bookmark_border,
+                                        _isSearchSaved(query)
+                                            ? Icons.bookmark
+                                            : Icons.bookmark_border,
                                         size: 18,
                                       ),
                                       onPressed: () {
-                                        final search = _findSearchByQuery(query);
+                                        final search = _findSearchByQuery(
+                                          query,
+                                        );
                                         if (search != null) {
                                           if (_isSearchSaved(query)) {
                                             _unsaveSearch(search);
@@ -709,14 +734,20 @@ class _TicketPageState extends State<TicketPage> {
                 child: isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : filteredEvents.isEmpty
-                          ? Center(child: Text(searchQuery.isEmpty ? "No events found." : "No events match \"${searchController.text}\"."))
-                          : ListView.builder(
-                              itemCount: filteredEvents.length,
-                              itemBuilder: (context, index) {
-                                final event = filteredEvents[index];
-                                return buildEventCard(event);
-                              },
-                            ),
+                    ? Center(
+                        child: Text(
+                          searchQuery.isEmpty
+                              ? "No events found."
+                              : "No events match \"${searchController.text}\".",
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: filteredEvents.length,
+                        itemBuilder: (context, index) {
+                          final event = filteredEvents[index];
+                          return buildEventCard(event);
+                        },
+                      ),
               ),
             ],
           ),
@@ -724,7 +755,6 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
-
 
   void _showFilterPopup(BuildContext context) {
     showDialog(
@@ -810,6 +840,8 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  // placeholder for date range picker *** will be refined ***
+  // user picks a data range. convert to ISO string format. call fetchevent. setstate() triggers a rebuild.
   void _showDateRangePicker(BuildContext context) async {
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
@@ -818,9 +850,11 @@ class _TicketPageState extends State<TicketPage> {
     );
 
     if (picked != null) {
+      // convert to ISO-8601 strings
       final String startIso = picked.start.toIso8601String();
       final String endIso = picked.end.toIso8601String();
 
+      // re-fetch data from backend with date range applied
       setState(() {
         isLoading = true;
       });
@@ -828,6 +862,8 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
+  // placeholder for alphabetical options *** will be refined ***
+  // sorting is instant (does not need API call) --> setState() to trigger rebuild
   void _showAlphabeticalOptions(BuildContext context) {
     showDialog(
       context: context,
@@ -841,8 +877,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => (a)["name"]!.toLowerCase().compareTo(
-                      (b)["name"]!.toLowerCase(),
+                    (a, b) => a["name"]!.toLowerCase().compareTo(
+                      b["name"]!.toLowerCase(),
                     ),
                   );
                 });
@@ -859,8 +895,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => (b)["name"]!.toLowerCase().compareTo(
-                      (a)["name"]!.toLowerCase(),
+                    (a, b) => b["name"]!.toLowerCase().compareTo(
+                      a["name"]!.toLowerCase(),
                     ),
                   );
                 });

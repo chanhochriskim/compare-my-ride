@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-11-07T03:17:45.869360
+// Openapi Generator last run: : 2025-11-07T05:20:46.454763
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -50,7 +50,7 @@ class ApiHandler {
       SocialApiHandle = SocialApi.SocialApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl + '/social',
+        basePathOverride: apiurl + '/users',
         interceptors: null,
       ),
       TicketsApiHandle = TicketsApi.TicketsApi(
@@ -117,7 +117,7 @@ class ApiHandler {
     this.SocialApiHandle = SocialApi.SocialApi(
       dio: null,
       serializers: null,
-      basePathOverride: apiUrl + '/social',
+      basePathOverride: apiUrl + '/users',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {
