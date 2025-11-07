@@ -31,7 +31,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
   late TextEditingController _descriptionController;
   late TextEditingController _latitudeController;
   late TextEditingController _longitudeController;
-  
+
   late DateTime _selectedDate;
   late TimeOfDay _selectedTime;
   bool _isSubmitting = false;
@@ -39,20 +39,21 @@ class _EditEventScreenState extends State<EditEventScreen> {
   @override
   void initState() {
     super.initState();
-    
+
     _nameController = TextEditingController(text: widget.event["name"]);
     _descriptionController = TextEditingController(text: widget.event["description"]);
-    
+
     final locationParts = (widget.event["location"] ?? "0.0, 0.0").split(", ");
     _latitudeController = TextEditingController(text: locationParts[0]);
     _longitudeController = TextEditingController(text: locationParts.length > 1 ? locationParts[1] : "0.0");
-    
+
     final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
     _selectedDate = DateTime(
       int.parse(dateParts[2]),
       int.parse(dateParts[0]),
       int.parse(dateParts[1]),
     );
+
     _selectedTime = const TimeOfDay(hour: 18, minute: 0);
   }
 
@@ -69,7 +70,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: _selectedDate,
-      firstDate: DateTime.now(),
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime(2026, 12),
     );
     if (picked != null && picked != _selectedDate) {
@@ -94,10 +95,10 @@ class _EditEventScreenState extends State<EditEventScreen> {
   Future<void> _submitUpdate() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isSubmitting = true);
-      
+
       try {
         final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-        
+
         final eventDateTime = DateTime(
           _selectedDate.year,
           _selectedDate.month,
@@ -182,7 +183,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                
+
                 TextFormField(
                   controller: _descriptionController,
                   decoration: const InputDecoration(
@@ -199,7 +200,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                   },
                 ),
                 const SizedBox(height: 16),
-                
+
                 Row(
                   children: [
                     Expanded(
@@ -236,7 +237,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                
+
                 Row(
                   children: [
                     Expanded(
@@ -283,7 +284,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                
+
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
