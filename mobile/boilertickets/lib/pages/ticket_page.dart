@@ -218,31 +218,39 @@ class _TicketPageState extends State<TicketPage> {
         child: Column(children: [
           //TODO: check this as well.
           Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          SingleChildScrollView(
-            child:
-              isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : events.isEmpty
-                ? const Center(child: Text("No events found."))
-                : ListView.builder(
-                    itemCount: friendEvents.length,
-                    itemBuilder: (context, index) {
-                      final friendEvent = friendEvents[index];
-                      return buildEventCard(friendEvent);
-                    },
-                  ),
+          SizedBox(
+            height: 200,
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : friendEvents.isEmpty
+              ? const Center(child: Text("No friend events found."))
+              : ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: friendEvents.length,
+                  itemBuilder: (context, index) {
+                    final friendEvent = friendEvents[index];
+                    return SizedBox(
+                      width: 300,
+                      child: buildEventCard(friendEvent),
+                    );
+                  },
+              ),
           ),
-          isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : events.isEmpty
-                ? const Center(child: Text("No events found."))
-                : ListView.builder(
-                    itemCount: events.length,
-                    itemBuilder: (context, index) {
-                      final event = events[index];
-                      return buildEventCard(event);
-                    },
-                  ),
+          const SizedBox(height: 16),
+          Text("Discover events:", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          Expanded(
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : events.isEmpty
+                  ? const Center(child: Text("No events found."))
+                  : ListView.builder(
+                      itemCount: events.length,
+                      itemBuilder: (context, index) {
+                        final event = events[index];
+                        return buildEventCard(event);
+                      },
+                    ),
+          ),
         ],)
       ),
     );

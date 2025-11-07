@@ -27,7 +27,9 @@ public class WeatherApi {
 
     private static final EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
 
-    private static final String googleApiKey = System.getenv("GOOGLE_WEATHER_API_KEY");
+    private static final String googleApiKey = "YOUR_GOOGLE_WEATHER_API_KEY_HERE";
+
+    //private static final String googleApiKey = System.getenv("GOOGLE_WEATHER_API_KEY");
 
     /**
      * API endpoint to get weather for a specific event.
@@ -50,6 +52,7 @@ public class WeatherApi {
         }
 
         try {
+            // We can still get the event to make sure it exists
             Optional<Event> opEvent = eventDB.getEventByID(eventId);
 
             if (opEvent.isEmpty()) {
@@ -57,11 +60,18 @@ public class WeatherApi {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Event not found with id " + eventId);
             }
 
-            Event event = opEvent.get();
+            // Get latitude and longitude from the eventDB using the new methods
+            Optional<Double> opLatitude = eventDB.getEventLatitude(eventId);
+            Optional<Double> opLongitude = eventDB.getEventLongitude(eventId);
 
-            // Get latitude and longitude from the event object
-            double latitude = event.getEventLatitude();
-            double longitude = event.getEventLongitude();
+            if (opLatitude.isEmpty() || opLongitude.isEmpty()) {
+                l.error("Could not retrieve lat/lon for eventId: {}", eventId);
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Could not retrieve event location");
+            }
+
+            double latitude = opLatitude.get();
+            double longitude = opLongitude.get();
+
 
             // Build the Google Weather API URL
             String weatherApiUrl = String.format(

@@ -57,6 +57,9 @@ public class EventDBPostgres extends EventDB {
     private static final String orderByDistance = "ORDER BY ST_Distance(location_geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography)";
     private static final String limitResults = "LIMIT 10"; //max 10 for now
 
+    private static final String get_event_lat = "SELECT latitude FROM Events WHERE _EventID = ?";
+    private static final String get_event_lon = "SELECT longitude FROM Events WHERE _EventID = ?";
+
     private static EventDBPostgres instance = null;
 
     public static Optional<EventDB> getInstance() {
@@ -409,6 +412,36 @@ public class EventDBPostgres extends EventDB {
             l.info("Error marking event as interested", e);
         }
 
+    }
+
+    // latitude method
+    @Override
+    public Optional<Double> getEventLatitude(UUID _EventID) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_lat)) {
+            pstmt.setObject(1, _EventID);
+            ResultSet results = pstmt.executeQuery();
+            if (results.next()) {
+                return Optional.of(results.getDouble("latitude"));
+            }
+        } catch (SQLException e) {
+            l.error("Error fetching latitude for event {}: {}", _EventID, e.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    // longitude method
+    @Override
+    public Optional<Double> getEventLongitude(UUID _EventID) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_lon)) {
+            pstmt.setObject(1, _EventID);
+            ResultSet results = pstmt.executeQuery();
+            if (results.next()) {
+                return Optional.of(results.getDouble("longitude"));
+            }
+        } catch (SQLException e) {
+            l.error("Error fetching longitude for event {}: {}", _EventID, e.getMessage());
+        }
+        return Optional.empty();
     }
 
     @Override

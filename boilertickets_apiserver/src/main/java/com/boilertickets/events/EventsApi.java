@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
+import org.springframework.web.bind.annotation.RequestParam; 
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
@@ -296,7 +297,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
     // TODO: implement Util.getCurrentUser(), which gets user's location
     // This is new endpoint 4 location based recommendation
     @GetMapping("/recommendations/location") // TODO: might needed to be changed based on our structure (ask Ben later)
-    public ResponseEntity<List<EventDTO>> getLocationRecommendations() {
+    public ResponseEntity<List<EventDTO>> getLocationRecommendations(@RequestParam Double userLat, @RequestParam Double userLon) {
         Optional<User> opUser = Util.getCurrentUser();
         User u = null;
         if (opUser.isEmpty()) {
@@ -311,11 +312,6 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.status(501).build();
         }
 
-        // get user's location
-        // TODO: again, I need to make this in user
-        Double userLat = u.getLatitude(); 
-        Double userLon = u.getLongitude();
-
         if (userLat == null || userLon == null) {
             l.warn("User {} has no location set, cannot provide location recommendations.", u.getUserId());
             return ResponseEntity.ok(List.of()); 
@@ -324,7 +320,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         Integer radiusMeters = 50000; // HACK : 50km
 
         // call database
-        Optional<List<Event>> opEvents = eventDB.getRecommendationsByLocation(userLat, userLon, radiusMeters);
+        Optional<List<Event>> opEvents = eventDB.getRecommendationsByLocation(userLon, userLat, radiusMeters);
 
         // return result
         if (opEvents.isPresent()) {
