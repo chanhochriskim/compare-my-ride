@@ -27,6 +27,7 @@ public class SocialService {
 
     private static final String UPDATE_USER_SQL = "UPDATE users SET email = ?, firstName = ?, lastName = ? WHERE user_id = ?";
     private static final String GET_FRIENDS_SQL = "SELECT u.user_id, u.email, u.firstName, u.lastName FROM users u JOIN friendships f ON u.user_id = f.friend_id WHERE f.user_id = ?";
+    private static final String UPDATE_PHONE_NUMBER_SQL = "UPDATE users SET phone_number = ? WHERE user_id = ?";
 
     public boolean updateUserAccountInfo(UUID userId, String email, String firstName, String lastName) {
         String sql = UPDATE_USER_SQL;
@@ -40,6 +41,22 @@ public class SocialService {
             stmt.setString(2, firstName);
             stmt.setString(3, lastName);
             stmt.setObject(4, userId);
+
+            int rowsUpdated = stmt.executeUpdate();
+            return rowsUpdated > 0;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updateUserPhoneNumber(UUID userId, String phoneNumber) {
+        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
+                PreparedStatement stmt = conn.prepareStatement(UPDATE_PHONE_NUMBER_SQL)) {
+
+            stmt.setString(1, phoneNumber);
+            stmt.setObject(2, userId);
 
             int rowsUpdated = stmt.executeUpdate();
             return rowsUpdated > 0;
