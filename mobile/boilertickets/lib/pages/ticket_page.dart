@@ -8,7 +8,6 @@ import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
 
-// Typedefs must be declared at the top-level.
 typedef EventData = Map<String, String>;
 
 class TicketPage extends StatefulWidget {
@@ -24,7 +23,7 @@ class _TicketPageState extends State<TicketPage> {
     super.initState();
     _searchFocusNode.addListener(_onFocusChange);
     fetchEvents();
-    _fetchSearchHistory(); // Load saved and unsaved searches on init
+    _fetchSearchHistory();
   }
 
   @override
@@ -34,8 +33,6 @@ class _TicketPageState extends State<TicketPage> {
     searchController.dispose();
     super.dispose();
   }
-
-  // --- State and Variables ---
 
   List<EventData> events = [];
   final Set<String> interestedIn = <String>{};
@@ -50,35 +47,56 @@ class _TicketPageState extends State<TicketPage> {
 
   List<EventSearchDTO> recentSavedSearches = [];
   List<EventSearchDTO> recentUnsavedSearches = [];
-  List<EventSearchDTO> sessionSearches = []; // Track searches made this session
+  List<EventSearchDTO> sessionSearches = [];
 
   bool _isSearchFocused = false;
   final FocusNode _searchFocusNode = FocusNode();
 
   List<String> get _recentSearches {
-    // Show saved searches + current session's unsaved searches only
-    final all = [
-      ...recentSavedSearches.map((e) => e.searchQuery ?? ""),
-      ...sessionSearches.map((e) => e.searchQuery ?? ""),
+    final allUnsaved = [
+        ...recentUnsavedSearches,
+        ...sessionSearches,
     ];
-    return all.where((s) => s.isNotEmpty).toList();
+    
+    final uniqueUnsaved = allUnsaved
+        .map((e) => e.searchQuery ?? "")
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList();
+    
+    final limitedUnsavedQueries = uniqueUnsaved.take(2); 
+
+    final savedQueries = recentSavedSearches
+        .map((e) => e.searchQuery ?? "")
+        .where((s) => s.isNotEmpty);
+
+    final allQueries = [
+      ...savedQueries,
+      ...limitedUnsavedQueries,
+    ];
+    
+    final finalUniqueQueries = allQueries
+        .map((s) => s.trim())
+        .toSet()
+        .toList();
+
+    return finalUniqueQueries;
   }
 
   bool _isSearchSaved(String query) {
-    return recentSavedSearches.any((e) => e.searchQuery == query);
+    return recentSavedSearches.any((e) => e.searchQuery?.toLowerCase() == query.toLowerCase());
   }
 
   EventSearchDTO? _findSearchByQuery(String query) {
-    // Try saved first
-    final saved = recentSavedSearches.where((e) => e.searchQuery == query);
+    final lowerCaseQuery = query.toLowerCase();
+
+    final saved = recentSavedSearches.where((e) => e.searchQuery?.toLowerCase() == lowerCaseQuery);
     if (saved.isNotEmpty) return saved.first;
 
-    // Then session searches
-    final session = sessionSearches.where((e) => e.searchQuery == query);
+    final session = sessionSearches.where((e) => e.searchQuery?.toLowerCase() == lowerCaseQuery);
     if (session.isNotEmpty) return session.first;
 
-    // Finally check unsaved from backend (for save/unsave operations)
-    final unsaved = recentUnsavedSearches.where((e) => e.searchQuery == query);
+    final unsaved = recentUnsavedSearches.where((e) => e.searchQuery?.toLowerCase() == lowerCaseQuery);
     if (unsaved.isNotEmpty) return unsaved.first;
 
     return null;
@@ -92,14 +110,29 @@ class _TicketPageState extends State<TicketPage> {
 
   void _submitSearch(String query) async {
     if (query.trim().isNotEmpty) {
-      setState(() {
-        searchQuery = query.toLowerCase();
-      });
+      final currentQuery = query.trim();
+      final lowerCaseQuery = currentQuery.toLowerCase();
+      
       _searchFocusNode.unfocus();
+
+      setState(() {
+        searchQuery = lowerCaseQuery;
+
+        if (!_recentSearches.map((s) => s.toLowerCase()).contains(lowerCaseQuery)) {
+            sessionSearches.add(
+              EventSearchDTO(
+                (b) => b
+                  ..searchQuery = currentQuery
+                  ..createdAt = DateTime.now().toUtc(),
+              ),
+            );
+        }
+      });
+      
       await fetchEvents();
-      // Add a small delay to ensure backend has processed the search
+      
       await Future.delayed(const Duration(milliseconds: 500));
-      await _fetchSearchHistory(); // Refresh API-backed recent searches
+      await _fetchSearchHistory();
       print("Search history fetched. Unsaved: ${recentUnsavedSearches.length}, Saved: ${recentSavedSearches.length}");
     }
   }
@@ -113,18 +146,21 @@ class _TicketPageState extends State<TicketPage> {
         ),
       );
 
-      // Await the fetch history to ensure the local lists are updated from the API
-      await _fetchSearchHistory();
-
-      // Now update the local UI state after API data is refreshed
       setState(() {
-        // Remove from session searches since it's now saved and pulled from API
         sessionSearches.removeWhere((s) => s.searchQuery == search.searchQuery);
+        recentUnsavedSearches.removeWhere((s) => s.searchQuery == search.searchQuery);
+
+        if (!recentSavedSearches.any((s) => s.searchQuery == search.searchQuery)) {
+            recentSavedSearches.add(search);
+        }
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Search saved!')),
       );
+
+      await _fetchSearchHistory();
+
     } catch (e) {
       print("Error saving search: $e");
       ScaffoldMessenger.of(context).showSnackBar(
@@ -141,7 +177,16 @@ class _TicketPageState extends State<TicketPage> {
           (b) => b..createdAt = search.createdAt,
         ),
       );
-      await _fetchSearchHistory(); // Refresh the lists
+      
+      setState(() {
+        recentSavedSearches.removeWhere((s) => s.searchQuery == search.searchQuery);
+        
+        if (!sessionSearches.any((s) => s.searchQuery == search.searchQuery)) {
+            sessionSearches.add(search);
+        }
+      });
+
+      await _fetchSearchHistory();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Search unsaved')),
       );
@@ -161,9 +206,6 @@ class _TicketPageState extends State<TicketPage> {
     try {
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       print("Fetching events with query: '$searchQuery'");
-
-      // Note: You may need to configure timeout in your ApiHandler initialization
-      // For now, let's just add a try-catch to handle the timeout gracefully
 
       final response = await api.rootGet(
         startDate: DateTime.tryParse(startDate ?? ""),
@@ -220,17 +262,10 @@ class _TicketPageState extends State<TicketPage> {
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       final response = await api.searchesGet();
 
-      // response.data is the SearchesGet200Response object
       final searches = response.data;
       print("Received search history response");
       print("Saved searches: ${searches?.recentSavedSearches?.length ?? 0}");
       print("Unsaved searches: ${searches?.recentUnsavedSearches?.length ?? 0}");
-
-      if (searches?.recentUnsavedSearches != null) {
-        for (var search in searches!.recentUnsavedSearches!) {
-          print("Unsaved: '${search.searchQuery}' at ${search.createdAt}");
-        }
-      }
 
       setState(() {
         recentSavedSearches =
@@ -254,8 +289,6 @@ class _TicketPageState extends State<TicketPage> {
       }
     });
   }
-
-
 
   void _setReminder(EventData event) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -541,38 +574,29 @@ class _TicketPageState extends State<TicketPage> {
                       suffixIcon: IconButton(
                         icon: const Icon(Icons.bookmark_border),
                         onPressed: () async {
-                          // Get the current text from the controller
                           final currentQuery = searchController.text.trim();
 
                           if (currentQuery.isNotEmpty) {
                             final query = currentQuery.toLowerCase();
-
-                            // 1. Check if the query already exists (saved or in session/recent unsaved)
                             final existingSearch = _findSearchByQuery(query);
 
                             if (existingSearch != null) {
-                              // If it exists and is already saved, notify the user.
                               if (_isSearchSaved(query)) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text('Search already saved!')),
                                 );
                               } else {
-                                // If it exists but is unsaved (either recent API unsaved or session unsaved), save it.
                                 await _saveSearch(existingSearch);
                               }
                             } else {
-                              // 2. If it is a completely NEW query (not submitted or saved yet), create a DTO and save it directly.
                               final newSearch = EventSearchDTO(
                                 (b) => b
                                   ..searchQuery = currentQuery
                                   ..createdAt = DateTime.now().toUtc(),
                               );
-
-                              // _saveSearch will save the search and refresh the lists from the backend inside its function.
                               await _saveSearch(newSearch);
                             }
                           } else {
-                            // Empty search query
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(content: Text('Enter a search query to save.')),
                             );
@@ -632,11 +656,11 @@ class _TicketPageState extends State<TicketPage> {
                                     _isSearchFocused = false;
                                     _searchFocusNode.unfocus();
                                   });
+                                  _submitSearch(query);
                                 },
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // Show save/unsave icon based on whether it's saved
                                     IconButton(
                                       icon: Icon(
                                         _isSearchSaved(query) ? Icons.bookmark : Icons.bookmark_border,
@@ -655,7 +679,6 @@ class _TicketPageState extends State<TicketPage> {
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(),
                                     ),
-                                    // The Icons.clear button has been removed from here
                                   ],
                                 ),
                               );
