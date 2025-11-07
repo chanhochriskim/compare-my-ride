@@ -25,6 +25,9 @@ public class Util {
     public static Optional<User> getCurrentUser() {
         try {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || authentication.getPrincipal() == null) {
+                return Optional.<User>empty();
+            }
             User user = (User) authentication.getPrincipal();
             return Optional.of(user);
         } catch (Exception e) {
