@@ -20,7 +20,7 @@ import com.boilertickets.model.User;
 
 @Service
 public class AuthService {
-
+    public static boolean test = false;
     private final AuthDBConn userRepo;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
@@ -48,13 +48,15 @@ public class AuthService {
                 input.getEmail(),
                 passwordEncoder.encode(input.getPassword()).getBytes(),
                 Util.convertUUIDToBytes(UUID.randomUUID()));
-        sendVerificationEmail(user.getEmail(), user.getPasswordHash());
-        user.accountVerified = false;
+        if (!test) {
+            sendVerificationEmail(user.getEmail(), user.getPasswordHash());
+            user.accountVerified = false;
+        }
         return userRepo.save(user);
     }
-    
+
     public User signupWithGoogle(UserCreate input) {
-                User user = new User(
+        User user = new User(
                 null,
                 input.getUsername(),
                 input.getFirstname(),
@@ -94,13 +96,14 @@ public class AuthService {
                             + tokenString);
             // TODO: make sure it's correct website
             // TODO: make it look better
-            emailSender.send(message);
+            if (!test)
+                emailSender.send(message);
         } catch (Exception e) {
             LoggerFactory.getLogger(AuthService.class).error("Failed to send verification email to " + email, e);
         }
     }
 
-    public void deleteUser(UUID id)  {
+    public void deleteUser(UUID id) {
         userRepo.deleteById(id);
     }
 
