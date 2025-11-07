@@ -24,6 +24,7 @@ class _TicketPageState extends State<TicketPage> {
 
   // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
+  List<Map<String, String>> recommendedEvents = [];
   List<Map<String, String>> friendEvents = [];
   final Set<String> interestedIn = <String>{};
   // user location (***fixed for now – West Lafayette***)
@@ -33,6 +34,22 @@ class _TicketPageState extends State<TicketPage> {
   double radiusMeters = 5000;
   double maxPrice = 1000;
   bool isLoading = true;
+  bool isRecommended = true;
+
+  Future<void> fetchRecommendedEvents() async {
+    final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
+    final response = await api.recommendationsLocationGet(userLat: userLat, userLon: userLon);
+    setState(() {
+      recommendedEvents = response.data!.map<Map<String, String>>((e) {
+        return {
+          "id": e.eventId!,
+          "name": e.name,
+          "date": e.dateTime.toLocal().toString(),
+          "description": e.description,
+        };
+      }).toList();
+    });
+  }
 
   Future<void> fetchFriendEvents() async {
     //TODO: check that function is correct and logic actually works.
@@ -238,11 +255,27 @@ class _TicketPageState extends State<TicketPage> {
           ),
           const SizedBox(height: 16),
           Text("Discover events:", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SegmentedButton<bool>(
+            selected: {isRecommended},
+            onSelectionChanged: (value) => setState(() => isRecommended = value.first),
+            segments: [
+              ButtonSegment(value: true, label: Text("Recommended")),
+              ButtonSegment(value: false, label: Text("All")),
+            ],
+          ),
           Expanded(
             child: isLoading
               ? const Center(child: CircularProgressIndicator())
               : events.isEmpty
                   ? const Center(child: Text("No events found."))
+                  : isRecommended
+                  ? ListView.builder(
+                      itemCount: recommendedEvents.length,
+                      itemBuilder: (context, index) {
+                        final event = recommendedEvents[index];
+                        return buildEventCard(event);
+                      },
+                    )
                   : ListView.builder(
                       itemCount: events.length,
                       itemBuilder: (context, index) {

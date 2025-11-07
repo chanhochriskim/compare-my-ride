@@ -1,10 +1,11 @@
-// Openapi Generator last run: : 2025-11-06T17:43:41.251754
+// Openapi Generator last run: : 2025-11-07T02:07:34.530420
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
 import 'package:notifications_api/notifications_api.dart' as NotificationsApi;
 import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
+import 'package:recommendations_api/recommendations_api.dart' as RecommendationsApi;
 import 'package:openapi_generator_annotations/openapi_generator_annotations.dart';
 import 'package:dio/dio.dart';
 
@@ -17,6 +18,7 @@ class ApiHandler {
   NotificationsApi.NotificationsApi NotificationsApiHandle;
   SocialApi.SocialApi SocialApiHandle;
   TicketsApi.TicketsApi TicketsApiHandle;
+  RecommendationsApi.RecommendationsApi RecommendationsApiHandle;
   final String apiUrl;
 
   static ApiHandler? instance;
@@ -57,6 +59,12 @@ class ApiHandler {
         dio: null,
         serializers: null,
         basePathOverride: apiurl,
+        interceptors: null,
+      ),
+      RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
+        dio: null,
+        serializers: null,
+        basePathOverride: apiurl + '/recommendations',
         interceptors: null,
       );
 
@@ -132,6 +140,19 @@ class ApiHandler {
       dio: null,
       serializers: null,
       basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl + '/recommendations',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {

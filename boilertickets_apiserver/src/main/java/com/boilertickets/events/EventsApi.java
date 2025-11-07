@@ -297,7 +297,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
     // TODO: implement Util.getCurrentUser(), which gets user's location
     // This is new endpoint 4 location based recommendation
     @GetMapping("/recommendations/location") // TODO: might needed to be changed based on our structure (ask Ben later)
-    public ResponseEntity<List<EventDTO>> getLocationRecommendations(@RequestParam Double userLat, @RequestParam Double userLon) {
+    public ResponseEntity<List<EventDTO>> getLocationRecommendations(@Valid Double userLat, @Valid Double userLon) {
         Optional<User> opUser = Util.getCurrentUser();
         User u = null;
         if (opUser.isEmpty()) {
