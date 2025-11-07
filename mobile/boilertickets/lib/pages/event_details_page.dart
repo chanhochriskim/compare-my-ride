@@ -5,7 +5,7 @@ import 'package:built_collection/built_collection.dart';
 
 class CreateEventForm extends StatefulWidget {
   final Function()? onEventCreated;
-  
+
   const CreateEventForm({super.key, this.onEventCreated});
 
   @override
@@ -16,10 +16,9 @@ class _CreateEventFormState extends State<CreateEventForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _ticketCountController = TextEditingController();
   final _latitudeController = TextEditingController();
   final _longitudeController = TextEditingController();
-  
+
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
   bool _isPrivate = false;
@@ -29,7 +28,6 @@ class _CreateEventFormState extends State<CreateEventForm> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
-    _ticketCountController.dispose();
     _latitudeController.dispose();
     _longitudeController.dispose();
     super.dispose();
@@ -64,10 +62,10 @@ class _CreateEventFormState extends State<CreateEventForm> {
   Future<void> _submitEvent() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isSubmitting = true);
-      
+
       try {
         final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-        
+
         final eventDateTime = DateTime(
           _selectedDate.year,
           _selectedDate.month,
@@ -96,23 +94,16 @@ class _CreateEventFormState extends State<CreateEventForm> {
             ..private = _isPrivate,
         );
 
-        print("Creating event: ${eventCreate.name} at ${eventCreate.dateTime}");
-        print("Location: ${lat}, ${lon}");
-        print("Private: ${eventCreate.private}");
-
         final response = await api.rootPost(eventCreate: eventCreate);
 
-        if (response.data != null) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Event created successfully!')),
-            );
-            Navigator.pop(context);
-            widget.onEventCreated?.call();
-          }
+        if (response.data != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Event created successfully!')),
+          );
+          Navigator.pop(context);
+          widget.onEventCreated?.call();
         }
       } catch (e) {
-        print("Error creating event: $e");
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('Failed to create event: ${e.toString()}')),
@@ -166,7 +157,7 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  
+
                   TextFormField(
                     controller: _nameController,
                     decoration: const InputDecoration(
@@ -182,7 +173,7 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  
+
                   TextFormField(
                     controller: _descriptionController,
                     decoration: const InputDecoration(
@@ -199,7 +190,7 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     },
                   ),
                   const SizedBox(height: 16),
-                  
+
                   Row(
                     children: [
                       Expanded(
@@ -236,7 +227,7 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  
+
                   Row(
                     children: [
                       Expanded(
@@ -247,7 +238,8 @@ class _CreateEventFormState extends State<CreateEventForm> {
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.location_on),
                           ),
-                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                          keyboardType:
+                              TextInputType.numberWithOptions(decimal: true),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return 'Required';
@@ -268,7 +260,8 @@ class _CreateEventFormState extends State<CreateEventForm> {
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.location_on),
                           ),
-                          keyboardType: TextInputType.numberWithOptions(decimal: true),
+                          keyboardType:
+                              TextInputType.numberWithOptions(decimal: true),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return 'Required';
@@ -283,30 +276,11 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  
-                  TextFormField(
-                    controller: _ticketCountController,
-                    decoration: const InputDecoration(
-                      labelText: 'Available Tickets *',
-                      border: OutlineInputBorder(),
-                      prefixIcon: Icon(Icons.confirmation_number),
-                    ),
-                    keyboardType: TextInputType.number,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter ticket count';
-                      }
-                      if (int.tryParse(value.trim()) == null) {
-                        return 'Please enter a valid number';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  
+
                   SwitchListTile(
                     title: const Text('Private Event'),
-                    subtitle: const Text('Only invited users can see this event'),
+                    subtitle:
+                        const Text('Only invited users can see this event'),
                     value: _isPrivate,
                     onChanged: (value) {
                       setState(() {
@@ -315,7 +289,7 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     },
                   ),
                   const SizedBox(height: 24),
-                  
+
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(

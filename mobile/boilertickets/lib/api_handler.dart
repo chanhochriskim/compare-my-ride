@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-11-06T21:52:15.522827
+// Openapi Generator last run: : 2025-11-07T02:13:14.242418
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -21,49 +21,79 @@ class ApiHandler {
 
   static ApiHandler? instance;
 
-  ApiHandler(apiurl)
-    : apiUrl = apiurl,
+  ApiHandler(apiUrl)
+    : apiUrl = apiUrl,
       AuthApiHandle = AuthApi.AuthApi(
-        dio: null,
+        dio: Dio(
+          BaseOptions(
+            connectTimeout: Duration(minutes: 1),
+            baseUrl: apiUrl + '/auth',
+          ),
+        ),
         serializers: null,
-        basePathOverride: apiurl + '/auth',
+        basePathOverride: apiUrl + '/auth',
         interceptors: null,
       ),
       ChatsApiHandle = ChatsApi.ChatsApi(
-        dio: null,
+        dio: Dio(
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+        ),
+
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiUrl,
         interceptors: null,
       ),
       EventsApiHandle = EventsApi.EventsApi(
-        dio: null,
+        dio: Dio(
+          BaseOptions(
+            connectTimeout: Duration(minutes: 1),
+            baseUrl: apiUrl + '/events',
+          ),
+        ),
+
         serializers: null,
-        basePathOverride: apiurl + '/events',
+        basePathOverride: apiUrl + '/events',
         interceptors: null,
       ),
       NotificationsApiHandle = NotificationsApi.NotificationsApi(
-        dio: null,
+        dio: Dio(
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+        ),
+
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiUrl,
         interceptors: null,
       ),
       SocialApiHandle = SocialApi.SocialApi(
-        dio: null,
+        dio: Dio(
+          BaseOptions(
+            connectTimeout: Duration(minutes: 1),
+            baseUrl: apiUrl + '/social',
+          ),
+        ),
+
         serializers: null,
-        basePathOverride: apiurl + '/social',
+        basePathOverride: apiUrl + '/social',
         interceptors: null,
       ),
       TicketsApiHandle = TicketsApi.TicketsApi(
-        dio: null,
+        dio: Dio(
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+        ),
         serializers: null,
-        basePathOverride: apiurl,
+        basePathOverride: apiUrl,
         interceptors: null,
       );
 
   void setBearerAuth(String token) {
     authToken = token;
     this.AuthApiHandle = AuthApi.AuthApi(
-      dio: null,
+      dio: Dio(
+        BaseOptions(
+          connectTimeout: Duration(minutes: 1),
+          baseUrl: apiUrl + '/auth',
+        ),
+      ),
       serializers: null,
       basePathOverride: apiUrl + '/auth',
       interceptors: [
@@ -76,7 +106,9 @@ class ApiHandler {
       ],
     );
     this.ChatsApiHandle = ChatsApi.ChatsApi(
-      dio: null,
+      dio: Dio(
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+      ),
       serializers: null,
       basePathOverride: apiUrl,
       interceptors: [
@@ -89,7 +121,12 @@ class ApiHandler {
       ],
     );
     this.EventsApiHandle = EventsApi.EventsApi(
-      dio: null,
+      dio: Dio(
+        BaseOptions(
+          connectTimeout: Duration(minutes: 1),
+          baseUrl: apiUrl + '/events',
+        ),
+      ),
       serializers: null,
       basePathOverride: apiUrl + '/events',
       interceptors: [
@@ -102,7 +139,9 @@ class ApiHandler {
       ],
     );
     this.NotificationsApiHandle = NotificationsApi.NotificationsApi(
-      dio: null,
+      dio: Dio(
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+      ),
       serializers: null,
       basePathOverride: apiUrl,
       interceptors: [
@@ -115,7 +154,12 @@ class ApiHandler {
       ],
     );
     this.SocialApiHandle = SocialApi.SocialApi(
-      dio: null,
+      dio: Dio(
+        BaseOptions(
+          connectTimeout: Duration(minutes: 1),
+          baseUrl: apiUrl + '/social',
+        ),
+      ),
       serializers: null,
       basePathOverride: apiUrl + '/social',
       interceptors: [
@@ -129,7 +173,9 @@ class ApiHandler {
     );
 
     this.TicketsApiHandle = TicketsApi.TicketsApi(
-      dio: null,
+      dio: Dio(
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+      ),
       serializers: null,
       basePathOverride: apiUrl,
       interceptors: [
