@@ -8,6 +8,7 @@ import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:intl/intl.dart';
 
 typedef EventData = Map<String, String>;
 
@@ -47,15 +48,23 @@ class _EditEventScreenState extends State<EditEventScreen> {
     _latitudeController = TextEditingController(text: locationParts[0]);
     _longitudeController = TextEditingController(text: locationParts.length > 1 ? locationParts[1] : "0.0");
 
+  final fullDateTimeString = widget.event["fullDateTimeIso"];
+  DateTime initialDateTime;
+
+  if (fullDateTimeString != null) {
+    initialDateTime = DateTime.parse(fullDateTimeString);
+  } else {
     final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
-    _selectedDate = DateTime(
+    initialDateTime = DateTime(
       int.parse(dateParts[2]),
       int.parse(dateParts[0]),
       int.parse(dateParts[1]),
+      18, 
     );
-
-    _selectedTime = const TimeOfDay(hour: 18, minute: 0);
-  }
+    }
+  _selectedDate = initialDateTime;
+  _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
+}
 
   @override
   void dispose() {
@@ -511,8 +520,7 @@ class _TicketPageState extends State<TicketPage> {
               .map<EventData>((e) {
             
             final dateTime = e.dateTime.toLocal();
-            final formattedDate =
-                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+            final formattedDateTime = DateFormat('MMM d, yyyy h:mm a').format(dateTime);
             double distanceMetersValue = radius ?? radiusMeters;
             String distanceDisplay = distanceMetersValue < 1000
                 ? "${distanceMetersValue.toStringAsFixed(0)} m"
@@ -521,7 +529,7 @@ class _TicketPageState extends State<TicketPage> {
             return {
               "id": e.eventId!,
               "name": e.name,
-              "date": formattedDate,
+              "date": formattedDateTime,
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
@@ -534,6 +542,7 @@ class _TicketPageState extends State<TicketPage> {
               "isUserAttending": "false",
               "isUserCreator": "true", 
               "isCanceled": (e.isCanceled ?? false).toString(), 
+              "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
             };
           }).toList();
           
@@ -676,18 +685,35 @@ class _TicketPageState extends State<TicketPage> {
                         const Icon(Icons.calendar_today, size: 20),
                         const SizedBox(width: 8),
                         Text(
-                          event["date"] ?? "Date Unknown",
+                          event["date"] ?? "Date Unknown", 
                           style: const TextStyle(fontSize: 16),
                         ),
                         const SizedBox(width: 20),
+                        if (event["distance"]?.isNotEmpty ?? false) ...[
+                          const Icon(Icons.near_me, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            event["distance"]!,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ]
+                      ],
+                    ),
+                    const SizedBox(height: 8), 
+
+                    Row(
+                      children: [
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          event["location"] ?? "Location Not Set",
-                          style: const TextStyle(fontSize: 16),
+                        Flexible( 
+                          child: Text(
+                            event["location"] ?? "Location Not Set",
+                            style: const TextStyle(fontSize: 16),
+                          ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 20),
                     const SizedBox(height: 20),
                     const Text(
                       "Event Description:",

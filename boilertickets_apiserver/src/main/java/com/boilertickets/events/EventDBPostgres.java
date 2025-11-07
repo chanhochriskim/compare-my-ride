@@ -92,7 +92,6 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public Optional<Boolean> usersAreFriends(UUID userId, UUID friendId) {
-        // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'userIsFriendsWith'");
     }
 
@@ -161,22 +160,14 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public Optional<List<Event>> getVisibleEventsHostedByFriends(UUID userId) {
-        // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'getEventsHostedByFriends'");
     }
 
-    // TODO: implement data-store interaction methods below
     @Override
     public boolean deleteEvent(UUID ownerId, UUID eventId) {
-        // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'deleteEvent'");
     }
 
-    // public Optional<Event> getEventById(UUID eventId) {
-    // // TODO Auto-generated method stub
-    // throw new UnsupportedOperationException("Unimplemented method
-    // 'getEventById'");
-    // }
     @Override
     public boolean updateEvent(UUID ownerId, UUID eventId, Event updated) {
         try (Connection conn = getConnection()) {
@@ -189,12 +180,28 @@ public class EventDBPostgres extends EventDB {
                 }
             }
 
-            // apply updates using existing helpers
-            modifyEventName(eventId, updated.getName());
-            modifyDescription(eventId, updated.getDescription());
-            modifyEventDateTime(eventId, updated.getDateTime());
-            modifyEventLocation(eventId, updated.getLocation());
-            modifyTicketCount(eventId, updated.getInternalTicketCount() == null? -1 : updated.getInternalTicketCount());
+            if (updated.getName() != null && !updated.getName().trim().isEmpty()) {
+                modifyEventName(eventId, updated.getName());
+            }
+
+            if (updated.getDescription() != null && !updated.getDescription().trim().isEmpty()) {
+                modifyDescription(eventId, updated.getDescription());
+            }
+
+            if (updated.getDateTime() != null) {
+                modifyEventDateTime(eventId, updated.getDateTime());
+            }
+
+            if (updated.getLocation() != null && 
+                updated.getLocation().getLatitude() != null && 
+                updated.getLocation().getLongitude() != null) 
+            {
+                modifyEventLocation(eventId, updated.getLocation());
+            }
+            
+            if (updated.getInternalTicketCount() != null && updated.getInternalTicketCount() >= 0) {
+                 modifyTicketCount(eventId, updated.getInternalTicketCount());
+            }
 
             l.info("Event {} updated successfully by {}", eventId, ownerId);
             return true;
@@ -246,8 +253,6 @@ public class EventDBPostgres extends EventDB {
             while (results.next()) {
                 events.add(new Event(results));
             }
-            // l.info(String.format("Found %d events: passing to api {}", events.size()),
-            // events);
             return Optional.of(events);
         } catch (Exception e) {
             l.error("Error executing sql query", e);
@@ -272,12 +277,9 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public boolean setUserAttending(UUID userId, UUID eventId, boolean attending) {
-        // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'setUserAttending'");
     }
-    // still need delete, insert, modify
 
-    // having this be void seems like a bad idea
     @Override
     public void deleteEventByID(UUID _EventID) {
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(delete_event_by_id)) {
@@ -397,7 +399,6 @@ public class EventDBPostgres extends EventDB {
         return eventLink;
     }
 
-    // this is the method to mark user as invited to a private event
     @Override
     public void inviteUser(UUID user, UUID event) {
         try (Connection conn = getConnection()) {
@@ -407,7 +408,7 @@ public class EventDBPostgres extends EventDB {
                 ResultSet rs = pstmt1.executeQuery();
                 if (rs.next()) {
                     eventDate = rs.getObject("event_date", OffsetDateTime.class);
-                } else { // we didn't get a date - bad (event dne)
+                } else {
                     throw new Error("Event does not exist");
                 }
             }
@@ -448,7 +449,7 @@ public class EventDBPostgres extends EventDB {
             OffsetDateTime eventDate = OffsetDateTime.now();
             if (dateRs.next()) {
                 eventDate = dateRs.getObject("event_date", OffsetDateTime.class);
-            } else { // we didn't get a date - bad (event dne)
+            } else {
                 throw new Error("Event does not exist");
             }
             PreparedStatement interestPs = conn.prepareStatement(insert_interest_with_defaults);
