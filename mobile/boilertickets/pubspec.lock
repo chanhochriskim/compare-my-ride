@@ -683,6 +683,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.2.2"
+  recommendations_api:
+    dependency: "direct main"
+    description:
+      path: "api/recommendations_api"
+      relative: true
+    source: path
+    version: "1.0.0"
   shelf:
     dependency: transitive
     description:

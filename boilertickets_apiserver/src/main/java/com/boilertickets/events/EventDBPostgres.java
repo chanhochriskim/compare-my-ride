@@ -34,6 +34,7 @@ public class EventDBPostgres extends EventDB {
     private static final String insert_event = "INSERT INTO Events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?, ?, ?)";
     private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
     private static final String modify_event_name = "UPDATE Events SET name ? WHERE _EventID = ?";
+    // XXX : Seems like a typo (dateTime)
     private static final String modify_event_datetime = "UPDATE Events SET dateTime ? WHERE _EventID = ?";
     private static final String modify_event_description = "UPDATE Events SET description ? WHERE _EventID = ?";
     private static final String modify_event_ticket_count = "UPDATE Events SET internalTicketCount ? WHERE _EventID = ?";
@@ -58,6 +59,13 @@ public class EventDBPostgres extends EventDB {
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
     private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
     private static final String insert_interest_with_defaults = "Insert into interested_in_events (user_id, event_id, expires_at) Values (?, ?, ?)";
+
+    private static final String filterByLocationSafe = "ST_DWithin(location_geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)";
+    private static final String orderByDistance = "ORDER BY ST_Distance(location_geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography)";
+    private static final String limitResults = "LIMIT 10"; //max 10 for now
+
+    private static final String get_event_lat = "SELECT latitude FROM Events WHERE _EventID = ?";
+    private static final String get_event_lon = "SELECT longitude FROM Events WHERE _EventID = ?";
 
     private static EventDBPostgres instance = null;
 
@@ -543,4 +551,77 @@ public class EventDBPostgres extends EventDB {
             l.error("Error updating save status for event search for user {}: {}", userId, e.getMessage());
         }
     }
+}
+
+    // latitude method
+    @Override
+    public Optional<Double> getEventLatitude(UUID _EventID) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_lat)) {
+            pstmt.setObject(1, _EventID);
+            ResultSet results = pstmt.executeQuery();
+            if (results.next()) {
+                return Optional.of(results.getDouble("latitude"));
+            }
+        } catch (SQLException e) {
+            l.error("Error fetching latitude for event {}: {}", _EventID, e.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    // longitude method
+    @Override
+    public Optional<Double> getEventLongitude(UUID _EventID) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_lon)) {
+            pstmt.setObject(1, _EventID);
+            ResultSet results = pstmt.executeQuery();
+            if (results.next()) {
+                return Optional.of(results.getDouble("longitude"));
+            }
+        } catch (SQLException e) {
+            l.error("Error fetching longitude for event {}: {}", _EventID, e.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    @Override
+    public Optional<List<Event>> getRecommendationsByLocation(Double lat, Double lon, Integer radiusMeters) {
+        String sqlStatement = searchStart; // SELECT * FROM Events WHERE isPrivate = false -> just all public event
+        
+        sqlStatement += and + filterByLocationSafe; // filter by location
+        sqlStatement += and + filterByDateGT; // only recommend future ones
+        
+        sqlStatement += " " + orderByDistance;
+        sqlStatement += " " + limitResults; // HACK: change later
+
+        List<Event> events = new java.util.ArrayList<>();
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sqlStatement)) {
+            
+            int paramIndex = 1;
+            
+            // filterByLocationSafe
+            // PostGIS ST_MakePoint expects (lon, lat), but method receives (lat, lon), so swap them
+            pstmt.setDouble(paramIndex++, lon); // First parameter: longitude
+            pstmt.setDouble(paramIndex++, lat); // Second parameter: latitude
+            pstmt.setInt(paramIndex++, radiusMeters);
+
+            // filterByDateGT ("event_date >= ?")
+            pstmt.setObject(paramIndex++, OffsetDateTime.now());
+
+            // orderByDistance - also needs (lon, lat) for PostGIS
+            pstmt.setDouble(paramIndex++, lon); // First parameter: longitude
+            pstmt.setDouble(paramIndex++, lat); // Second parameter: latitude
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                events.add(new Event(results));
+            }
+            l.info(String.format("Found %d location-based recommendations for lat/lon: %f/%f", events.size(), lat, lon));
+            return Optional.of(events);
+
+        } catch (SQLException e) {
+            l.error("Error fetching location-based recommendations", e);
+            return Optional.empty();
+        }
+    }
+
 }

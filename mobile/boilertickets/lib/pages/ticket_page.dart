@@ -37,6 +37,7 @@ class _TicketPageState extends State<TicketPage> {
 
   // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
+  List<Map<String, String>> recommendedEvents = [];
   List<Map<String, String>> friendEvents = [];
   @override
   void dispose() {
@@ -49,8 +50,10 @@ class _TicketPageState extends State<TicketPage> {
   // List<EventData> events = [];
   final Set<String> interestedIn = <String>{};
   // user location (***fixed for now – West Lafayette***)
-  final double userLat = 40.424757517118486;
-  final double userLon = -86.91059763903115;
+  // final double userLat = 40.424757517118486;
+  // final double userLon = -86.91059763903115;
+  final double userLat = 40.43;
+  final double userLon = -86.92;
   // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
   double maxPrice = 1000;
@@ -58,6 +61,37 @@ class _TicketPageState extends State<TicketPage> {
   List<Widget> contactsToAdd = [];
   bool contactsAdded = false;
   List<Contact> contactList = [];
+  bool isRecommended = true;
+
+  Future<void> fetchRecommendedEvents() async {
+    try {
+      final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
+      final response = await api.recommendationsLocationGet(userLat: userLon, userLon: userLat);
+      print(response.data?.toString());
+      print(response.statusCode);
+      setState(() {
+        recommendedEvents = response.data!.map<Map<String, String>>((e) {
+          return {
+            "id": e.eventId!,
+            "name": e.name,
+            "date": e.dateTime.toLocal().toString(),
+            "description": e.description,
+          };
+        }).toList();
+      });
+    } catch (e) {
+      print("Error fetching recommended events: $e");
+      setState(() {
+        recommendedEvents.add(Map<String, String>.from({
+          "id": "recommended",
+          "name": "failure",
+          "date": DateTime.now().toIso8601String(),
+          "description": "failure to fetch recommended events",
+          "ticketsLeft": "0",
+        }));
+      });
+    }
+  }
 
   Future<void> fetchFriendEvents() async {
     //TODO: check that function is correct and logic actually works.
@@ -679,6 +713,41 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(children: [
+          //TODO: check this as well.
+          Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SingleChildScrollView(
+            child:
+              isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : events.isEmpty
+                ? const Center(child: Text("No events found."))
+                : ListView.builder(
+                    itemCount: friendEvents.length,
+                    itemBuilder: (context, index) {
+                      final friendEvent = friendEvents[index];
+                      return buildEventCard(friendEvent);
+                    },
+                  ),
+          ),
+          isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : events.isEmpty
+                ? const Center(child: Text("No events found."))
+                : ListView.builder(
+                    itemCount: events.length,
+                    itemBuilder: (context, index) {
+                      final event = events[index];
+                      return buildEventCard(event);
+                    },
+                  ),
+        ],)
+      ),
+    );
+  }
+  /*
       body: GestureDetector(
         onTap: () {
           _searchFocusNode.unfocus();
@@ -862,9 +931,7 @@ class _TicketPageState extends State<TicketPage> {
             ],
           ),
         ),
-      ),
-    );
-  }
+  */
 
   void _showFilterPopup(BuildContext context) {
     showDialog(

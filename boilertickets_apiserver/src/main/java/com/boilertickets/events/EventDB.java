@@ -68,6 +68,12 @@ public abstract class EventDB {
 
     public abstract void markEventAsInterested(UUID user, UUID event);
 
+    public abstract Optional<List<Event>> getRecommendationsByLocation(Double lat, Double lon, Integer radiusMeters);
+
+    public abstract Optional<Double> getEventLatitude(UUID _EventID);
+    
+    public abstract Optional<Double> getEventLongitude(UUID _EventID);
+
     public abstract List<EventSearchDTO> getRecentSavedSearchesItem(UUID userId);
     
     public abstract List<EventSearchDTO> getRecentUnsavedSearchesItem(UUID userId);
