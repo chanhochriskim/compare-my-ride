@@ -58,6 +58,8 @@ dependencies:
     path: api/contacts_api
   recommendations_api:
     path: api/recommendations_api
+  history_api:
+    path: api/history_api
   social_api:
    path: api/social_api
   tickets_api:
