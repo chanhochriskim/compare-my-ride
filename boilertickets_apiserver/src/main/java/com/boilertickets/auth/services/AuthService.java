@@ -48,8 +48,10 @@ public class AuthService {
                 input.getEmail(),
                 passwordEncoder.encode(input.getPassword()).getBytes(),
                 Util.convertUUIDToBytes(UUID.randomUUID()));
-        sendVerificationEmail(user.getEmail(), user.getPasswordHash());
-        user.accountVerified = false;
+        if (!test) {
+            sendVerificationEmail(user.getEmail(), user.getPasswordHash());
+            user.accountVerified = false;
+        }
         return userRepo.save(user);
     }
 
@@ -104,6 +106,10 @@ public class AuthService {
         } catch (Exception e) {
             LoggerFactory.getLogger(AuthService.class).error("Failed to send verification email to " + email, e);
         }
+    }
+
+    public void deleteUser(UUID id) {
+        userRepo.deleteById(id);
     }
 
     public void verifyEmail(String token) {

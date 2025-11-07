@@ -9,8 +9,8 @@ insert into friendships(user_id, friend_id, status) values
 ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'accepted');
 
 insert into events(event_id, event_name, description, event_date, latitude, longitude, host_id, organizer_id, isprivate, internal_ticket_count, minimum_price) values
-('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Concert in the Park', 'A fun outdoor concert.', '2026-12-15 18:00:00', 40.7128, -74.0060, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', false, 100, 20.00),
-('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Private Gala', 'An exclusive private event.', '2026-11-20 20:00:00', 34.0522, -118.2437, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', FALSE, 50, 100.00);
+('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Concert in the Park', 'A fun outdoor concert.', '2026-12-15 18:00:00', 40.7128, -74.0060, '11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', false, 100, 20.00),
+('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Private Gala', 'An exclusive private event.', '2026-11-20 20:00:00', 34.0522, -118.2437, '11111111-1111-1111-1111-111111111111', '11111111-1111-1111-1111-111111111111', FALSE, 50, 100.00);
 
 insert into will_attend_events(user_id, event_id, rsvp_status, expires_at) values
 ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'attending', '2028-12-14 18:00:00'),
