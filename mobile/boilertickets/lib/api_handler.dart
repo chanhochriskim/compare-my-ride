@@ -270,6 +270,8 @@ class SocialCodeGen {}
   outputDirectory: 'api/contacts_api',
 )
 class ContactsCodeGen {}
+
+@Openapi(
   additionalProperties: DioProperties(pubName: 'history_api'),
   inputSpec: InputSpec(
     path: '../../boilertickets_apischema/schemas/history.yaml',
