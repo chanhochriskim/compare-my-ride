@@ -42,7 +42,7 @@ class _TicketPageState extends State<TicketPage> {
   Future<void> fetchRecommendedEvents() async {
     try {
       final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
-      final response = await api.recommendationsLocationGet(userLat: userLat, userLon: userLon);
+      final response = await api.recommendationsLocationGet(userLat: userLon, userLon: userLat);
       print(response.data?.toString());
       print(response.statusCode);
       setState(() {
