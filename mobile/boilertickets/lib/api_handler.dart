@@ -198,6 +198,17 @@ class NotificationsCodeGen {}
 class SocialCodeGen {}
 
 @Openapi(
+  additionalProperties: DioProperties(pubName: 'recommendations_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/recommendations.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/recommendations_api',
+)
+class RecommendationsCodeGen {}
+
+@Openapi(
   additionalProperties: DioProperties(pubName: 'tickets_api'),
   inputSpec: InputSpec(
     path: '../../boilertickets_apischema/schemas/tickets.yaml',
