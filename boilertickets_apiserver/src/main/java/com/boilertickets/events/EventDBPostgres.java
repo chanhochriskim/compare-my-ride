@@ -44,7 +44,7 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByText = "(LOWER(event_name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
 
-    private static final String insert_search = "INSERT INTO event_searches (user_id, query, latitude, longitude, radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+    private static final String insert_search = "INSERT INTO event_searches (user_id, search_query, latitude, longitude, search_radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     private static final String get_recent_unsaved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = false ORDER BY created_at DESC LIMIT 3";
     private static final String get_recent_saved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = true ORDER BY created_at DESC LIMIT 3";
     private static final String update_save_unsaved_search = "UPDATE event_searches SET saved = true WHERE user_id = ? AND created_at = ?::timestamp";
@@ -457,10 +457,10 @@ public class EventDBPostgres extends EventDB {
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 EventSearchDTO dto = new EventSearchDTO();
-                dto.setSearchQuery(results.getString("query"));
+                dto.setSearchQuery(results.getString("search_query"));
                 dto.setLatitude(results.getDouble("latitude"));
                 dto.setLongitude(results.getDouble("longitude"));
-                dto.setSearchRadiusMeters(results.getInt("radius_meters"));
+                dto.setSearchRadiusMeters(results.getInt("search_radius_meters"));
                 dto.setStartDate(results.getObject("start_date", OffsetDateTime.class));
                 dto.setEndDate(results.getObject("end_date", OffsetDateTime.class));
                 dto.setCreatedAt(results.getObject("created_at", OffsetDateTime.class));
@@ -486,10 +486,10 @@ public class EventDBPostgres extends EventDB {
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 EventSearchDTO dto = new EventSearchDTO();
-                dto.setSearchQuery(results.getString("query"));
+                dto.setSearchQuery(results.getString("search_query"));
                 dto.setLatitude(results.getDouble("latitude"));
                 dto.setLongitude(results.getDouble("longitude"));
-                dto.setSearchRadiusMeters(results.getInt("radius_meters"));
+                dto.setSearchRadiusMeters(results.getInt("search_radius_meters"));
                 dto.setStartDate(results.getObject("start_date", OffsetDateTime.class));
                 dto.setEndDate(results.getObject("end_date", OffsetDateTime.class));
                 dto.setCreatedAt(results.getObject("created_at", OffsetDateTime.class));
