@@ -77,4 +77,6 @@ public abstract class EventDB {
     public abstract void unsaveEventSearch(UUID userId, OffsetDateTime eventSearchDTO);
 
     public abstract void insertEventSearch(UUID userId, EventSearchDTO eventSearchDTO);
+
+    public abstract boolean cancelEvent(UUID ownerId, UUID eventId);
 }
