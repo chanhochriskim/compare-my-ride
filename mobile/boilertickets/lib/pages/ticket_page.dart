@@ -27,15 +27,12 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     fetchEvents();
-<<<<<<< HEAD
     _fetchSearchHistory();
-=======
     fetchContacts(context);
     // Defer loadContacts to avoid calling during build phase
     WidgetsBinding.instance.addPostFrameCallback((_) {
       loadContacts();
     });
->>>>>>> merge-6-7-11
   }
 
   // dummy events data (pulling from events.py API)
