@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-10-23T20:57:51.309049
+// Openapi Generator last run: : 2025-11-07T00:13:59.677372
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -196,6 +196,17 @@ class NotificationsCodeGen {}
   outputDirectory: 'api/social_api',
 )
 class SocialCodeGen {}
+
+@Openapi(
+  additionalProperties: DioProperties(pubName: 'recommendations_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/recommendations.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/recommendations_api',
+)
+class RecommendationsCodeGen {}
 
 @Openapi(
   additionalProperties: DioProperties(pubName: 'tickets_api'),
