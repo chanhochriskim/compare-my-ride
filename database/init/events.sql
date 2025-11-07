@@ -86,7 +86,7 @@ CREATE FUNCTION expire_attended_events() RETURNS trigger
     $$;
 
 CREATE TRIGGER expire_attended_events_trigger
-    AFTER INSERT ON will_attend_events
+    AFTER INSERT ON events
     EXECUTE FUNCTION expire_attended_events();
 
 DROP FUNCTION IF EXISTS mark_occurred_events() CASCADE;
