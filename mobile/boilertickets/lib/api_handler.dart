@@ -5,6 +5,7 @@ import 'package:events_api/events_api.dart' as EventsApi;
 import 'package:notifications_api/notifications_api.dart' as NotificationsApi;
 import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
+import 'package:contacts_api/contacts_api.dart' as ContactsApi;
 import 'package:openapi_generator_annotations/openapi_generator_annotations.dart';
 import 'package:dio/dio.dart';
 
@@ -17,12 +18,19 @@ class ApiHandler {
   NotificationsApi.NotificationsApi NotificationsApiHandle;
   SocialApi.SocialApi SocialApiHandle;
   TicketsApi.TicketsApi TicketsApiHandle;
+  ContactsApi.ContactsApi ContactsApiHandle;
   final String apiUrl;
 
   static ApiHandler? instance;
 
   ApiHandler(apiurl)
     : apiUrl = apiurl,
+      ContactsApiHandle = ContactsApi.ContactsApi(
+        dio: null,
+        serializers: null,
+        basePathOverride: apiurl,
+        interceptors: null,
+      ),
       AuthApiHandle = AuthApi.AuthApi(
         dio: null,
         serializers: null,
@@ -92,6 +100,19 @@ class ApiHandler {
       dio: null,
       serializers: null,
       basePathOverride: apiUrl + '/events',
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.ContactsApiHandle = ContactsApi.ContactsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl,
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {
@@ -196,6 +217,17 @@ class NotificationsCodeGen {}
   outputDirectory: 'api/social_api',
 )
 class SocialCodeGen {}
+
+@Openapi(
+  additionalProperties: DioProperties(pubName: 'contacts_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/contacts.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/contacts_api',
+)
+class ContactsCodeGen {}
 
 @Openapi(
   additionalProperties: DioProperties(pubName: 'tickets_api'),

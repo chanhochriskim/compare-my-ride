@@ -174,17 +174,6 @@ Future<void> signInWithGoogle(BuildContext context) async {
   }
 }
 
-Future<void> fetchContacts(BuildContext context) async {
-  if (!await FlutterContacts.requestPermission()) {
-    showErrorBanner(context, "Permission not granted");
-    return;
-  }
-  final contactList = await FlutterContacts.getContacts();
-  dev.log(contactList.toString());
-  final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-  //TODO: finish this with contacts api
-}
-
 class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
@@ -298,6 +287,7 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
+            */
             BoilerTicketsButton(
               text: "Go to Ticket Page",
               onPressed: () {
@@ -309,13 +299,6 @@ class _LoginPageState extends State<LoginPage> {
               bgColor: UIVariables.secondaryButtonColor,
               textColor: UIVariables.buttonTextColor,
             ),
-            */
-            BoilerTicketsButton(
-              text: "Fetch Contacts",
-              onPressed: () => fetchContacts(context),
-              bgColor: UIVariables.secondaryButtonColor,
-              textColor: UIVariables.buttonTextColor,
-            )
           ],
         ),
       ),

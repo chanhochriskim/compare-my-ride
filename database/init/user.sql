@@ -46,6 +46,7 @@ CREATE TABLE users (
     firstName VARCHAR(256) NOT NULL,
     lastName VARCHAR(256) NOT NULL,
     email TEXT UNIQUE,
+    phone_number TEXT UNIQUE,
     password_hash BYTEA,
     password_salt BYTEA,
     created_at TIMESTAMP DEFAULT NOW(),

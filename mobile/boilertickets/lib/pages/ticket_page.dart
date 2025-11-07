@@ -8,6 +8,10 @@ import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
+import "package:social_api/social_api.dart";
+import "package:contacts_api/contacts_api.dart";
+import "package:flutter_contacts/flutter_contacts.dart";
+import "dart:developer" as developer;
 
 // for making HTTP requests & decoding JSON
 
@@ -23,7 +27,15 @@ class _TicketPageState extends State<TicketPage> {
   void initState() {
     super.initState();
     fetchEvents();
+<<<<<<< HEAD
     _fetchSearchHistory();
+=======
+    fetchContacts(context);
+    // Defer loadContacts to avoid calling during build phase
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      loadContacts();
+    });
+>>>>>>> merge-6-7-11
   }
 
   // dummy events data (pulling from events.py API)
@@ -46,6 +58,9 @@ class _TicketPageState extends State<TicketPage> {
   double radiusMeters = 5000;
   double maxPrice = 1000;
   bool isLoading = true;
+  List<Widget> contactsToAdd = [];
+  bool contactsAdded = false;
+  List<Contact> contactList = [];
 
   Future<void> fetchFriendEvents() async {
     //TODO: check that function is correct and logic actually works.
@@ -533,6 +548,104 @@ class _TicketPageState extends State<TicketPage> {
         ),
       ),
     );
+  }
+  Future<void> fetchContacts(BuildContext context) async {
+    if (!await FlutterContacts.requestPermission()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Permission not granted"),
+        ),
+      );
+      return;
+    }
+    final contacts = await FlutterContacts.getContacts();
+    if (mounted) {
+      setState(() {
+        contactList = contacts;
+      });
+    }
+    developer.log(contactList.toString());
+  }
+
+  Future<void> loadContacts() async {
+    if (contactList.isEmpty) {
+      return;
+    }
+    
+    // Wait for authentication with a timeout instead of blocking loop
+    int retries = 0;
+    while ((authToken == null || authToken!.isEmpty) && retries < 5) {
+      await Future.delayed(Duration(milliseconds: 200));
+      retries++;
+    }
+    if (authToken == null || authToken!.isEmpty) {
+      developer.log("Cannot load contacts: User not authenticated after retries");
+      return;
+    }
+    List<Widget> contacts = [];
+    final api = ApiHandler.instance!.ContactsApiHandle.getDefaultApi();
+    final apiSocial = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+    final phoneNumbers = contactList
+        .where((contact) => contact.phones.isNotEmpty)
+        .map((contact) => contact.phones.first.number)
+        .toList();
+    
+    if (phoneNumbers.isEmpty) {
+      return;
+    }
+    
+    try {
+      final fetchedContacts = await api.contactsGetUsersByPhoneNumbersPost(
+        userContactsRequest: UserContactsRequest((b) => b..phoneNumbers.replace(phoneNumbers)),
+      );
+      
+      if (fetchedContacts.data != null) {
+        for (var contact in fetchedContacts.data!) {
+          contacts.add(
+            Row(
+              children: [
+                Text((contact.firstName ?? "") + " " + (contact.lastName ?? "")),
+                IconButton(
+                  onPressed: () async {
+                    try {
+                      await apiSocial.meFriendsPost(
+                        friendRequest: FriendRequest((b) => b..email = contact.username!),
+                      );
+                    } catch (e) {
+                      developer.log("Error sending friend request: $e");
+                    }
+                  },
+                  icon: Icon(Icons.add),
+                ),
+              ],
+            ),
+          );
+        }
+      }
+      
+      // Update state and show dialog after current frame
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !contactsAdded && contacts.isNotEmpty) {
+            setState(() {
+              contactsToAdd = contacts;
+              contactsAdded = true;
+            });
+            showDialog(
+              context: context,
+              builder: (context) => Dialog(
+                child: Column(
+                  children: contacts,
+                ),
+              ),
+            );
+          }
+        });
+      }
+    } catch (e) {
+      developer.log("Error loading contacts: $e");
+      // Don't show error to user if it's just a timing issue
+    }
   }
 
   @override

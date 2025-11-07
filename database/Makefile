@@ -17,7 +17,7 @@ default: release
 # Default target
 run:
 	@echo "Starting Spring Boot with environment variables from .env..."
-	set -a && source .env && set +a && cd .. && ./mvnw spring-boot:run
+	set -a && source .env && set +a && cd ../boilertickets_apiserver && ./mvnw spring-boot:run
 
 db-connect:
 	psql -U $(PGUSER) -d $(PGDATABASE)

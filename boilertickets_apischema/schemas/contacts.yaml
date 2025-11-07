@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Contacts API
+  version: "1.0.0"
+servers:
+  - url: https://api.boilertickets.example.com
+components:
+  schemas:
+    ContactInfo:
+      type: object
+      properties:
+        username:
+          type: string
+        firstName:
+          type: string
+        lastName:
+          type: string
+    UserContactsRequest:
+      type: object
+      properties:
+        phoneNumbers:
+          type: array
+          items:
+            type: string
+paths:
+  /contacts/getUsersByPhoneNumbers:
+    post:
+      summary: Get user info by phone numbers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserContactsRequest'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactInfo'
