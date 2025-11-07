@@ -713,41 +713,6 @@ class _TicketPageState extends State<TicketPage> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(children: [
-          //TODO: check this as well.
-          Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          SingleChildScrollView(
-            child:
-              isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : events.isEmpty
-                ? const Center(child: Text("No events found."))
-                : ListView.builder(
-                    itemCount: friendEvents.length,
-                    itemBuilder: (context, index) {
-                      final friendEvent = friendEvents[index];
-                      return buildEventCard(friendEvent);
-                    },
-                  ),
-          ),
-          isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : events.isEmpty
-                ? const Center(child: Text("No events found."))
-                : ListView.builder(
-                    itemCount: events.length,
-                    itemBuilder: (context, index) {
-                      final event = events[index];
-                      return buildEventCard(event);
-                    },
-                  ),
-        ],)
-      ),
-    );
-  }
-  /*
       body: GestureDetector(
         onTap: () {
           _searchFocusNode.unfocus();
@@ -756,12 +721,9 @@ class _TicketPageState extends State<TicketPage> {
           });
         },
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            children: [
-              Column(
-                children: [
-                  TextField(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(children: [
+          TextField(
                     controller: searchController,
                     focusNode: _searchFocusNode,
                     decoration: InputDecoration(
@@ -827,30 +789,35 @@ class _TicketPageState extends State<TicketPage> {
                   ),
                   // FIX APPLIED HERE: Show if focused AND there are any recent searches (saved or unsaved)
                   if (_isSearchFocused && _recentSearches.isNotEmpty)
-                    Card(
-                      margin: const EdgeInsets.only(top: 2.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              10.0,
-                              8.0,
-                              10.0,
-                              4.0,
-                            ),
-                            child: Text(
-                              "Recent Searches",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 300),
+                      child: Card(
+                        margin: const EdgeInsets.only(top: 2.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                10.0,
+                                8.0,
+                                10.0,
+                                4.0,
+                              ),
+                              child: Text(
+                                "Recent Searches",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
                               ),
                             ),
-                          ),
-                          ListView.builder(
-                            shrinkWrap: true,
-                            itemCount: _recentSearches.length,
+                            Flexible(
+                              child: ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: _recentSearches.length,
                             itemBuilder: (context, index) {
                               final query = _recentSearches[index];
                               return ListTile(
@@ -902,36 +869,70 @@ class _TicketPageState extends State<TicketPage> {
                                 ),
                               );
                             },
-                          ),
-                        ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                ],
+          const SizedBox(height: 16),
+          Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SizedBox(
+            height: 200,
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : friendEvents.isEmpty
+              ? const Center(child: Text("No friend events found."))
+              : ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: friendEvents.length,
+                  itemBuilder: (context, index) {
+                    final friendEvent = friendEvents[index];
+                    return SizedBox(
+                      width: 300,
+                      child: buildEventCard(friendEvent),
+                    );
+                  },
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : filteredEvents.isEmpty
-                    ? Center(
-                        child: Text(
-                          searchQuery.isEmpty
-                              ? "No events found."
-                              : "No events match \"${searchController.text}\".",
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: filteredEvents.length,
-                        itemBuilder: (context, index) {
-                          final event = filteredEvents[index];
-                          return buildEventCard(event);
-                        },
-                      ),
-              ),
+          ),
+          const SizedBox(height: 16),
+          Text("Discover events:", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          SegmentedButton<bool>(
+            selected: {isRecommended},
+            onSelectionChanged: (value) => setState(() => isRecommended = value.first),
+            segments: [
+              ButtonSegment(value: true, label: Text("Recommended")),
+              ButtonSegment(value: false, label: Text("All")),
             ],
           ),
+          Expanded(
+            child: isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : isRecommended
+                  ? (recommendedEvents.isEmpty
+                      ? const Center(child: Text("No recommended events found."))
+                      : ListView.builder(
+                          itemCount: recommendedEvents.length,
+                          itemBuilder: (context, index) {
+                            final event = recommendedEvents[index];
+                            return buildEventCard(event);
+                          },
+                        ))
+                  : (events.isEmpty
+                      ? const Center(child: Text("No events found."))
+                      : ListView.builder(
+                          itemCount: events.length,
+                          itemBuilder: (context, index) {
+                            final event = events[index];
+                            return buildEventCard(event);
+                          },
+                        )),
+          ),
+        ]),
         ),
-  */
+      ),
+    );
+  }
 
   void _showFilterPopup(BuildContext context) {
     showDialog(
