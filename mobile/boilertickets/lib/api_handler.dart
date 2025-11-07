@@ -1,7 +1,9 @@
 // Openapi Generator last run: : 2025-11-05T10:08:58.145778
+// Openapi Generator last run: : 2025-11-06T22:53:50.833476
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
+import 'package:history_api/history_api.dart' as HistoryApi;
 import 'package:notifications_api/notifications_api.dart' as NotificationsApi;
 import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
@@ -15,6 +17,7 @@ class ApiHandler {
   AuthApi.AuthApi AuthApiHandle;
   ChatsApi.ChatsApi ChatsApiHandle;
   EventsApi.EventsApi EventsApiHandle;
+  HistoryApi.HistoryApi HistoryApiHandle;
   NotificationsApi.NotificationsApi NotificationsApiHandle;
   SocialApi.SocialApi SocialApiHandle;
   TicketsApi.TicketsApi TicketsApiHandle;
@@ -47,6 +50,12 @@ class ApiHandler {
         dio: null,
         serializers: null,
         basePathOverride: apiurl + '/events',
+        interceptors: null,
+      ),
+      HistoryApiHandle = HistoryApi.HistoryApi(
+        dio: null,
+        serializers: null,
+        basePathOverride: apiurl + '/history',
         interceptors: null,
       ),
       NotificationsApiHandle = NotificationsApi.NotificationsApi(
@@ -113,6 +122,19 @@ class ApiHandler {
       dio: null,
       serializers: null,
       basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.HistoryApiHandle = HistoryApi.HistoryApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl + '/history',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {
@@ -228,6 +250,15 @@ class SocialCodeGen {}
   outputDirectory: 'api/contacts_api',
 )
 class ContactsCodeGen {}
+  additionalProperties: DioProperties(pubName: 'history_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/history.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/history_api',
+)
+class HistoryCodeGen {}
 
 @Openapi(
   additionalProperties: DioProperties(pubName: 'tickets_api'),

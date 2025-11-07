@@ -5,7 +5,6 @@ import 'package:boilertickets/api_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:boilertickets/variables.dart';
 import 'package:boilertickets/ui_variables.dart';
 
 class FriendSettingsWidget extends StatefulWidget {
@@ -211,6 +210,85 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     }
   }
 
+  void showFriendsAttendedEventsDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => FutureBuilder(
+        future: _fetchFriendsAttendedEvents(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Dialog(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text('Loading past and future...'),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          if (snapshot.hasError) {
+            return Dialog(
+              child: Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error, color: Colors.red),
+                    const SizedBox(height: 16),
+                    Text('Error loading events: ${snapshot.error}'),
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          
+          final eventsPast = snapshot.data?[0] ?? [];
+          final eventsFuture = snapshot.data?[1] ?? [];
+          
+          return Dialog(
+            child: _FriendsEventsDialogContent(
+              eventsPast: eventsPast,
+              eventsFuture: eventsFuture,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<List<List<String>>> _fetchFriendsAttendedEvents() async {
+    // Ensure HistoryApiHandle has auth interceptors if authToken exists
+    // Re-apply auth to ensure it's set correctly
+    if (authToken != null && ApiHandler.instance != null) {
+      ApiHandler.instance!.setBearerAuth(authToken!);
+    }
+    final api = ApiHandler.instance!.HistoryApiHandle.getDefaultApi();
+    final eventApi = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+    final responsePast = await api.friendsAttendedEventsGet();
+    final responseFuture = await eventApi.friendsAttendingGet();
+    List<String> eventPastNames = [];
+    for (var eventId in responsePast.data!) {
+      final eventResponse = await eventApi.eventIdGet(eventId: eventId);
+      eventPastNames.add(eventResponse.data!.name);
+    }
+    List<String> eventFutureNames = [];
+    for (var event in responseFuture.data!) {;
+      eventFutureNames.add(event.name);
+    }
+    return [eventPastNames, eventFutureNames];
+  }
+
   // removes illegal Expanded widgets (causing render crash issues)
   // replaces with direct ...map() expansions
   @override
@@ -253,7 +331,8 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
           ),
 
           const SizedBox(height: 10),
-
+          TextButton(child: Text("Timeline"), onPressed: () => showFriendsAttendedEventsDialog()),
+          const SizedBox(height: 10),
           // ** Friends List **
           if (isLoading)
             const Center(child: CircularProgressIndicator())
@@ -262,18 +341,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
           else
             ...friends.map(
               (friend) => Card(
-                child: ListTile(
-                  title: Text(friend),
-                  trailing: isModifying
-                      ? IconButton(
-                          icon: const Icon(
-                            Icons.remove_circle,
-                            color: Colors.red,
-                          ),
-                          onPressed: () => removeFriend(friend),
-                        )
-                      : null,
-                ),
+                child: Text(friend),
               ),
             ),
 
@@ -337,6 +405,87 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
               await sendFriendRequest(_controller.text);
             },
             child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FriendsEventsDialogContent extends StatefulWidget {
+  final List<String> eventsPast;
+  final List<String> eventsFuture;
+
+  const _FriendsEventsDialogContent({
+    required this.eventsPast,
+    required this.eventsFuture,
+  });
+
+  @override
+  State<_FriendsEventsDialogContent> createState() => _FriendsEventsDialogContentState();
+}
+
+class _FriendsEventsDialogContentState extends State<_FriendsEventsDialogContent> {
+  bool past = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(20.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Events by your friends:',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          SegmentedButton<bool>(
+            selected: {past},
+            onSelectionChanged: (value) {
+              setState(() {
+                past = value.first;
+              });
+            },
+            segments: [
+              ButtonSegment(value: true, label: Text("Past")),
+              ButtonSegment(value: false, label: Text("Future")),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (widget.eventsPast.isEmpty && widget.eventsFuture.isEmpty)
+            const Text('No events attended')
+          else if (past)
+            SizedBox(
+              height: 300,
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.eventsPast.length,
+                itemBuilder: (context, index) {
+                  return ListTile(
+                    title: Text(widget.eventsPast[index]),
+                  );
+                },
+              ),
+            )
+          else
+            SizedBox(
+              height: 300,
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: widget.eventsFuture.length,
+                itemBuilder: (context, index) {
+                  return ListTile(
+                    title: Text(widget.eventsFuture[index]),
+                  );
+                },
+              ),
+            ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
           ),
         ],
       ),
