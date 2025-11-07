@@ -9,8 +9,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.events.api.model.ExternalTicketOffering;
 import com.boilertickets.events.api.model.InternalTicketOffering;
+import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
 
 public class Util {
@@ -30,6 +32,24 @@ public class Util {
         } catch (Exception e) {
             return Optional.<User>empty();
         }
+    }
+
+    public static EventDTO toEventDTO(Event e) {
+        EventDTO edto = new EventDTO();
+        edto.name(e.getName());
+        edto.eventId(e.getEventId());
+        edto.description(e.getDescription());
+        edto.dateTime(e.getDateTime());
+        edto.location(e.getLocation());
+        edto.hostId(e.getHostID());
+        edto.organizerId(e.getOrganizerId());
+        edto._private(e.getPrivate());
+        edto.internalTicketCount(e.getInternalTicketCount());
+        edto.setExternalOfferings(e.getExternalOfferings());
+        edto.setInternalOfferings(e.getInternalOfferings());
+        edto.minimumPrice(e.getMinimumPrice());
+        edto.createdAt(e.getCreatedAt());
+        return edto;
     }
 
     public static List<ExternalTicketOffering> externalTicketOfferingFromJson(String string) {

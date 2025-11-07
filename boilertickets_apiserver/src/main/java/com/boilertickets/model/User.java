@@ -121,7 +121,7 @@ public class User implements UserDetails {
         this._FirstName = results.getString("firstName");
         this._LastName = results.getString("lastName");
         this._Email = results.getString("email");
-        this._PhoneNumber = results.getString("phoneNumber");
+        this._PhoneNumber = results.getString("phone_number");
         this._PasswordHash = results.getBytes("password_hash");
         this._PasswordSalt = results.getBytes("password_salt");
     }
