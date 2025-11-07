@@ -29,14 +29,14 @@ public class AuthDBPostgres implements AuthDBConn {
 
     static private Connection conn = null;
 
-    private static final String delete_user_by_id = "DELETE FROM users WHERE account_verified AND user_id = %s;";
+    private static final String delete_user_by_id = "DELETE FROM users WHERE account_verified AND user_id = ?::UUID;";
     private static final String get_user_by_id = "Select * FROM users WHERE account_verified AND user_id = %s;";
     private static final String get_user_by_email = "Select * FROM users WHERE account_verified AND email = '%s';";
     private static final String get_user_by_username = "Select * FROM users WHERE account_verified AND username = %s;";
     private static final String get_all_users = "SELECT * FROM users WHERE account_verified;";
     private static final String get_num_users = "SELECT COUNT(*) FROM users;";
     private static final String put_user = "INSERT INTO users (account_verified, username, firstName, lastName, email, password_hash, password_salt) VALUES (?, ?, ?, ?, ?, ?, ?);";
-    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;"; 
+    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;";
     ConcurrentHashMap<UUID, Session> sessionTable;
 
     public AuthDBPostgres() {
@@ -147,15 +147,19 @@ public class AuthDBPostgres implements AuthDBConn {
 
     @Override
     public void deleteById(UUID id) {
-        getConnection().ifPresent(conn -> {
-            try {
-                conn
-                        .createStatement()
-                        .executeUpdate(String.format(delete_user_by_id, id.toString()));
-            } catch (SQLException e) {
-                e.printStackTrace();
+        Optional<Connection> opConn = getConnection();
+        try {
+            if (opConn.isPresent()) {
+                Connection localConn = opConn.get();
+
+                PreparedStatement stmt = localConn.prepareStatement(delete_user_by_id);
+                stmt.setObject(1, id);
+                stmt.executeUpdate();
             }
-        });
+        } catch (SQLException e) {
+            logger.error("Error deleting user: {}", e.getMessage());
+        }
+
     }
 
     @Override
@@ -269,7 +273,7 @@ public class AuthDBPostgres implements AuthDBConn {
 
     @Override
     public void verifyUserByTokenString(String token) {
-        try(PreparedStatement ps = getConnection().get().prepareStatement(verify_user_by_token)) {
+        try (PreparedStatement ps = getConnection().get().prepareStatement(verify_user_by_token)) {
             ps.setObject(1, Base64.getUrlDecoder().decode(token));
             ps.executeUpdate();
         } catch (SQLException e) {

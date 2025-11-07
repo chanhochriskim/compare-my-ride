@@ -100,6 +100,10 @@ public class AuthService {
         }
     }
 
+    public void deleteUser(UUID id)  {
+        userRepo.deleteById(id);
+    }
+
     public void verifyEmail(String token) {
         userRepo.verifyUserByTokenString(token);
     }

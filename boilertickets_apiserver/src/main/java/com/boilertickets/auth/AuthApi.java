@@ -99,6 +99,8 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         return ResponseEntity.ok(new AuthResponse().message(jwtToken));
     }
 
+    
+
     @GetMapping("/verify")
     public ResponseEntity<String> verifyEmail(@RequestParam(name = "token", required = true) String token) {
         authService.verifyEmail(token);
@@ -125,4 +127,13 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         l.info(String.format("Created user %s", userCreate.getEmail()));
         return ResponseEntity.ok().build();
     }
+
+	@Override
+	public ResponseEntity<Void> meDelete() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = (User) authentication.getPrincipal();
+        l.info("DELETE /auth/me triggered for user " + currentUser.getEmail());
+        authService.deleteUser(currentUser.getUserId());
+        return ResponseEntity.ok().build();
+	}
 }
