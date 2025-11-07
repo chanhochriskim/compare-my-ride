@@ -551,7 +551,7 @@ public class EventDBPostgres extends EventDB {
             l.error("Error updating save status for event search for user {}: {}", userId, e.getMessage());
         }
     }
-}
+//}
 
     // latitude method
     @Override
