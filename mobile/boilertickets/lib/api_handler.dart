@@ -50,7 +50,7 @@ class ApiHandler {
       SocialApiHandle = SocialApi.SocialApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl + '/social',
+        basePathOverride: apiurl + '/users',
         interceptors: null,
       ),
       TicketsApiHandle = TicketsApi.TicketsApi(
@@ -117,7 +117,7 @@ class ApiHandler {
     this.SocialApiHandle = SocialApi.SocialApi(
       dio: null,
       serializers: null,
-      basePathOverride: apiUrl + '/social',
+      basePathOverride: apiUrl + '/users',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {

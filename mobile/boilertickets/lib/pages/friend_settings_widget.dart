@@ -83,21 +83,21 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   // GET /friends/pending/{username}
   Future<void> fetchPendingRequests() async {
     try {
-      final response = await http.get(
-        Uri.parse('http://127.0.0.1:8080/friends/pending/$currentUser'),
-        headers: {'X-Session-Token': 'Bearer $authToken'},
-      );
+      // final response = await http.get(
+      //   Uri.parse('http://127.0.0.1:8080/friends/pending/$currentUser'),
+      //   headers: {'X-Session-Token': 'Bearer $authToken'},
+      // );
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        setState(() {
-          pendingRequests = List<String>.from(data['pending_requests']);
-        });
-      } else {
-        print(
-          'Failed to load pending requests. Status code: ${response.statusCode}',
-        );
-      }
+      // if (response.statusCode == 200) {
+      //   final data = json.decode(response.body);
+      //   setState(() {
+      //     pendingRequests = List<String>.from(data['pending_requests']);
+      //   });
+      // } else {
+      //   print(
+      //     'Failed to load pending requests. Status code: ${response.statusCode}',
+      //   );
+      // }
     } catch (e) {
       print('Error fetching pending requests: $e');
     }
@@ -113,38 +113,38 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     }
 
     try {
-      final response = await http.post(
-        Uri.parse('http://127.0.0.1:8080/friends/request'),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Session-Token': 'Bearer $authToken',
-        },
-        body: json.encode({'from_user': currentUser, 'to_user': username}),
-      );
+      // final response = await http.post(
+      //   Uri.parse('http://127.0.0.1:8080/friends/request'),
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //     'X-Session-Token': 'Bearer $authToken',
+      //   },
+      //   body: json.encode({'from_user': currentUser, 'to_user': username}),
+      // );
 
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Friend request sent!')));
-      } else if (response.statusCode == 404) {
-        // Backend says: user not found
-        final data = json.decode(response.body);
-        final msg = data['detail'] ?? 'User not found.';
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Invalid input: $msg')));
-      } else if (response.statusCode == 400) {
-        // e.g. already friends, duplicate request, or self-request
-        final data = json.decode(response.body);
-        final msg = data['detail'] ?? 'Invalid request.';
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(msg)));
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unexpected error: ${response.statusCode}')),
-        );
-      }
+      // if (response.statusCode == 200) {
+      //   ScaffoldMessenger.of(
+      //     context,
+      //   ).showSnackBar(const SnackBar(content: Text('Friend request sent!')));
+      // } else if (response.statusCode == 404) {
+      //   // Backend says: user not found
+      //   final data = json.decode(response.body);
+      //   final msg = data['detail'] ?? 'User not found.';
+      //   ScaffoldMessenger.of(
+      //     context,
+      //   ).showSnackBar(SnackBar(content: Text('Invalid input: $msg')));
+      // } else if (response.statusCode == 400) {
+      //   // e.g. already friends, duplicate request, or self-request
+      //   final data = json.decode(response.body);
+      //   final msg = data['detail'] ?? 'Invalid request.';
+      //   ScaffoldMessenger.of(
+      //     context,
+      //   ).showSnackBar(SnackBar(content: Text(msg)));
+      // } else {
+      //   ScaffoldMessenger.of(context).showSnackBar(
+      //     SnackBar(content: Text('Unexpected error: ${response.statusCode}')),
+      //   );
+      // }
     } catch (e) {
       ScaffoldMessenger.of(
         context,
@@ -155,29 +155,29 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   // POST /friends/respond
   Future<void> respondToRequest(String fromUser, bool accepted) async {
     try {
-      final response = await http.post(
-        Uri.parse('http://127.0.0.1:8080/friends/respond'),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Session-Token': 'Bearer $authToken',
-        },
-        body: json.encode({
-          'from_user': fromUser,
-          'to_user': '$currentUser',
-          'accepted': accepted,
-        }),
-      );
+      // final response = await http.post(
+      //   Uri.parse('http://127.0.0.1:8080/friends/respond'),
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //     'X-Session-Token': 'Bearer $authToken',
+      //   },
+      //   body: json.encode({
+      //     'from_user': fromUser,
+      //     'to_user': '$currentUser',
+      //     'accepted': accepted,
+      //   }),
+      // );
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data['message'] ?? 'Action complete')),
-        );
-        fetchFriends();
-        fetchPendingRequests();
-      } else {
-        print('Failed to respond to request: ${response.statusCode}');
-      }
+      // if (response.statusCode == 200) {
+      //   final data = json.decode(response.body);
+      //   ScaffoldMessenger.of(context).showSnackBar(
+      //     SnackBar(content: Text(data['message'] ?? 'Action complete')),
+      //   );
+      //   fetchFriends();
+      //   fetchPendingRequests();
+      // } else {
+      //   print('Failed to respond to request: ${response.statusCode}');
+      // }
     } catch (e) {
       print('Error responding to request: $e');
     }
@@ -186,26 +186,26 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   // POST /friends/remove --> wonder if this should be DELETE Rest api
   Future<void> removeFriend(String target) async {
     try {
-      final response = await http.post(
-        Uri.parse('http://127.0.0.1:8080/friends/remove'),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Session-Token': 'Bearer $authToken',
-        },
-        body: json.encode({'user': '$currentUser', 'target': target}),
-      );
+      // final response = await http.post(
+      //   Uri.parse('http://127.0.0.1:8080/friends/remove'),
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //     'X-Session-Token': 'Bearer $authToken',
+      //   },
+      //   body: json.encode({'user': '$currentUser', 'target': target}),
+      // );
 
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(data['message'])));
-        fetchFriends();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: ${response.statusCode}')),
-        );
-      }
+      // if (response.statusCode == 200) {
+      //   final data = json.decode(response.body);
+      //   ScaffoldMessenger.of(
+      //     context,
+      //   ).showSnackBar(SnackBar(content: Text(data['message'])));
+      //   fetchFriends();
+      // } else {
+      //   ScaffoldMessenger.of(context).showSnackBar(
+      //     SnackBar(content: Text('Failed: ${response.statusCode}')),
+      //   );
+      // }
     } catch (e) {
       print('Error removing friend: $e');
     }
