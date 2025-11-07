@@ -437,7 +437,7 @@ public class EventDBPostgres extends EventDB {
             interestPs.executeQuery();
 
         } catch (SQLException e) {
-            l.info("Error marking event as interested", e);
+            l.error("Error marking event as interested", e);
         }
 
     }

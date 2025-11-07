@@ -1,5 +1,0 @@
-curl -X 'POST' \
-  -H 'X-Session-Token: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJiaW5nYm9uZ0BnbWFpbC5jb20iLCJpYXQiOjE3NjAyOTgxMTcsImV4cCI6MTc2MDMwMTcxN30.vO-ktdevlk5q4EjlcOrRCVkN4P8EzcifRexXZHxJW6k' \
-  -H 'Content-Type: application/json' \
-  -d '{"email": "newemail@example.com", "firstName": "Chris", "lastName": "Kim" }' \
-  'http://localhost:8080/users/me/change-account'
