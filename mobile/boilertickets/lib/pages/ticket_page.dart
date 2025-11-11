@@ -66,7 +66,10 @@ class _TicketPageState extends State<TicketPage> {
   Future<void> fetchRecommendedEvents() async {
     try {
       final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
-      final response = await api.recommendationsLocationGet(userLat: userLon, userLon: userLat);
+      final response = await api.recommendationsLocationGet(
+        userLat: userLon,
+        userLon: userLat,
+      );
       print(response.data?.toString());
       print(response.statusCode);
       setState(() {
@@ -82,13 +85,15 @@ class _TicketPageState extends State<TicketPage> {
     } catch (e) {
       print("Error fetching recommended events: $e");
       setState(() {
-        recommendedEvents.add(Map<String, String>.from({
-          "id": "recommended",
-          "name": "failure",
-          "date": DateTime.now().toIso8601String(),
-          "description": "failure to fetch recommended events",
-          "ticketsLeft": "0",
-        }));
+        recommendedEvents.add(
+          Map<String, String>.from({
+            "id": "recommended",
+            "name": "failure",
+            "date": DateTime.now().toIso8601String(),
+            "description": "failure to fetch recommended events",
+            "ticketsLeft": "0",
+          }),
+        );
       });
     }
   }
@@ -280,6 +285,7 @@ class _TicketPageState extends State<TicketPage> {
         radiusMeters: (radius ?? radiusMeters).toInt(),
         maxPrice: maxPrice ?? this.maxPrice,
       );
+      final friendsResponse = await api.friendsAttendingGet();
       if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);
@@ -287,6 +293,38 @@ class _TicketPageState extends State<TicketPage> {
       } else {
         setState(() {
           events = response.data!.map<Map<String, String>>((e) {
+            final dateTime = e.dateTime.toLocal();
+            final formattedDate =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+
+            // convert distanceMeters → readable text
+            double? distanceMeters = radius ?? radiusMeters;
+            String distanceDisplay = "N/A";
+            if (distanceMeters < 1000) {
+              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            } else {
+              distanceDisplay =
+                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+            }
+
+            return {
+              "id": e.eventId!,
+              "name": e.name,
+              "date": formattedDate,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
+              "distance": distanceDisplay,
+              "location":
+                  (e.location.latitude != null && e.location.longitude != null)
+                  ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                  : "Coordinates N/A",
+              "price": "",
+              "createdBy": "External Host",
+              "isUserAttending": "false",
+            };
+          }).toList();
+
+          friendEvents = friendsResponse.data!.map<Map<String, String>>((e) {
             final dateTime = e.dateTime.toLocal();
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
@@ -580,13 +618,12 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
+
   Future<void> fetchContacts(BuildContext context) async {
     if (!await FlutterContacts.requestPermission()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Permission not granted"),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Permission not granted")));
       return;
     }
     final contacts = await FlutterContacts.getContacts();
@@ -602,7 +639,7 @@ class _TicketPageState extends State<TicketPage> {
     if (contactList.isEmpty) {
       return;
     }
-    
+
     // Wait for authentication with a timeout instead of blocking loop
     int retries = 0;
     while ((authToken == null || authToken!.isEmpty) && retries < 5) {
@@ -610,7 +647,9 @@ class _TicketPageState extends State<TicketPage> {
       retries++;
     }
     if (authToken == null || authToken!.isEmpty) {
-      developer.log("Cannot load contacts: User not authenticated after retries");
+      developer.log(
+        "Cannot load contacts: User not authenticated after retries",
+      );
       return;
     }
     List<Widget> contacts = [];
@@ -620,27 +659,33 @@ class _TicketPageState extends State<TicketPage> {
         .where((contact) => contact.phones.isNotEmpty)
         .map((contact) => contact.phones.first.number)
         .toList();
-    
+
     if (phoneNumbers.isEmpty) {
       return;
     }
-    
+
     try {
       final fetchedContacts = await api.contactsGetUsersByPhoneNumbersPost(
-        userContactsRequest: UserContactsRequest((b) => b..phoneNumbers.replace(phoneNumbers)),
+        userContactsRequest: UserContactsRequest(
+          (b) => b..phoneNumbers.replace(phoneNumbers),
+        ),
       );
-      
+
       if (fetchedContacts.data != null) {
         for (var contact in fetchedContacts.data!) {
           contacts.add(
             Row(
               children: [
-                Text((contact.firstName ?? "") + " " + (contact.lastName ?? "")),
+                Text(
+                  (contact.firstName ?? "") + " " + (contact.lastName ?? ""),
+                ),
                 IconButton(
                   onPressed: () async {
                     try {
                       await apiSocial.meFriendsPost(
-                        friendRequest: FriendRequest((b) => b..email = contact.username!),
+                        friendRequest: FriendRequest(
+                          (b) => b..email = contact.username!,
+                        ),
                       );
                     } catch (e) {
                       developer.log("Error sending friend request: $e");
@@ -653,7 +698,7 @@ class _TicketPageState extends State<TicketPage> {
           );
         }
       }
-      
+
       // Update state and show dialog after current frame
       if (mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -664,11 +709,7 @@ class _TicketPageState extends State<TicketPage> {
             });
             showDialog(
               context: context,
-              builder: (context) => Dialog(
-                child: Column(
-                  children: contacts,
-                ),
-              ),
+              builder: (context) => Dialog(child: Column(children: contacts)),
             );
           }
         });
@@ -721,103 +762,104 @@ class _TicketPageState extends State<TicketPage> {
           });
         },
         child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(children: [
-          TextField(
-                    controller: searchController,
-                    focusNode: _searchFocusNode,
-                    decoration: InputDecoration(
-                      hintText: "Search events...",
-                      prefixIcon: IconButton(
-                        icon: const Icon(Icons.search),
-                        onPressed: () => _submitSearch(searchController.text),
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _isSearchSaved(searchController.text.trim())
-                              ? Icons.bookmark
-                              : Icons.bookmark_border,
-                        ),
-                        onPressed: () async {
-                          final currentQuery = searchController.text.trim();
-
-                          if (currentQuery.isNotEmpty) {
-                            final query = currentQuery.toLowerCase();
-                            final existingSearch = _findSearchByQuery(query);
-
-                            if (existingSearch != null) {
-                              if (_isSearchSaved(query)) {
-                                // If already saved, allow unsaving
-                                await _unsaveSearch(existingSearch);
-                              } else {
-                                // If found (and unsaved), allow saving
-                                await _saveSearch(existingSearch);
-                              }
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Perform search first to log it, then save.',
-                                  ),
-                                ),
-                              );
-                            }
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Enter a search query to save.'),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onSubmitted: _submitSearch,
-                    onChanged: (value) {
-                      setState(() {
-                        searchQuery = value.toLowerCase();
-                      });
-                    },
-                    onTap: () {
-                      setState(() {
-                        _isSearchFocused = true;
-                      });
-                    },
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            children: [
+              TextField(
+                controller: searchController,
+                focusNode: _searchFocusNode,
+                decoration: InputDecoration(
+                  hintText: "Search events...",
+                  prefixIcon: IconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: () => _submitSearch(searchController.text),
                   ),
-                  // FIX APPLIED HERE: Show if focused AND there are any recent searches (saved or unsaved)
-                  if (_isSearchFocused && _recentSearches.isNotEmpty)
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 300),
-                      child: Card(
-                        margin: const EdgeInsets.only(top: 2.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                10.0,
-                                8.0,
-                                10.0,
-                                4.0,
-                              ),
-                              child: Text(
-                                "Recent Searches",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                  color: Colors.grey.shade600,
-                                ),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _isSearchSaved(searchController.text.trim())
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                    ),
+                    onPressed: () async {
+                      final currentQuery = searchController.text.trim();
+
+                      if (currentQuery.isNotEmpty) {
+                        final query = currentQuery.toLowerCase();
+                        final existingSearch = _findSearchByQuery(query);
+
+                        if (existingSearch != null) {
+                          if (_isSearchSaved(query)) {
+                            // If already saved, allow unsaving
+                            await _unsaveSearch(existingSearch);
+                          } else {
+                            // If found (and unsaved), allow saving
+                            await _saveSearch(existingSearch);
+                          }
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Perform search first to log it, then save.',
                               ),
                             ),
-                            Flexible(
-                              child: ListView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: _recentSearches.length,
+                          );
+                        }
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Enter a search query to save.'),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onSubmitted: _submitSearch,
+                onChanged: (value) {
+                  setState(() {
+                    searchQuery = value.toLowerCase();
+                  });
+                },
+                onTap: () {
+                  setState(() {
+                    _isSearchFocused = true;
+                  });
+                },
+              ),
+              // FIX APPLIED HERE: Show if focused AND there are any recent searches (saved or unsaved)
+              if (_isSearchFocused && _recentSearches.isNotEmpty)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  child: Card(
+                    margin: const EdgeInsets.only(top: 2.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            10.0,
+                            8.0,
+                            10.0,
+                            4.0,
+                          ),
+                          child: Text(
+                            "Recent Searches",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ),
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: _recentSearches.length,
                             itemBuilder: (context, index) {
                               final query = _recentSearches[index];
                               return ListTile(
@@ -869,66 +911,76 @@ class _TicketPageState extends State<TicketPage> {
                                 ),
                               );
                             },
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
-          const SizedBox(height: 16),
-          Text("Care to join your friends?", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          SizedBox(
-            height: 200,
-            child: isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : friendEvents.isEmpty
-              ? const Center(child: Text("No friend events found."))
-              : ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: friendEvents.length,
-                  itemBuilder: (context, index) {
-                    final friendEvent = friendEvents[index];
-                    return SizedBox(
-                      width: 300,
-                      child: buildEventCard(friendEvent),
-                    );
-                  },
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Text(
+                "Care to join your friends?",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
-          ),
-          const SizedBox(height: 16),
-          Text("Discover events:", style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          SegmentedButton<bool>(
-            selected: {isRecommended},
-            onSelectionChanged: (value) => setState(() => isRecommended = value.first),
-            segments: [
-              ButtonSegment(value: true, label: Text("Recommended")),
-              ButtonSegment(value: false, label: Text("All")),
+              SizedBox(
+                height: 200,
+                child: isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : friendEvents.isEmpty
+                    ? const Center(child: Text("No friend events found."))
+                    : ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: friendEvents.length,
+                        itemBuilder: (context, index) {
+                          final friendEvent = friendEvents[index];
+                          return SizedBox(
+                            width: 300,
+                            child: buildEventCard(friendEvent),
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                "Discover events:",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              SegmentedButton<bool>(
+                selected: {isRecommended},
+                onSelectionChanged: (value) =>
+                    setState(() => isRecommended = value.first),
+                segments: [
+                  ButtonSegment(value: true, label: Text("Recommended")),
+                  ButtonSegment(value: false, label: Text("All")),
+                ],
+              ),
+              Expanded(
+                child: isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : isRecommended
+                    ? (recommendedEvents.isEmpty
+                          ? const Center(
+                              child: Text("No recommended events found."),
+                            )
+                          : ListView.builder(
+                              itemCount: recommendedEvents.length,
+                              itemBuilder: (context, index) {
+                                final event = recommendedEvents[index];
+                                return buildEventCard(event);
+                              },
+                            ))
+                    : (events.isEmpty
+                          ? const Center(child: Text("No events found."))
+                          : ListView.builder(
+                              itemCount: events.length,
+                              itemBuilder: (context, index) {
+                                final event = events[index];
+                                return buildEventCard(event);
+                              },
+                            )),
+              ),
             ],
           ),
-          Expanded(
-            child: isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : isRecommended
-                  ? (recommendedEvents.isEmpty
-                      ? const Center(child: Text("No recommended events found."))
-                      : ListView.builder(
-                          itemCount: recommendedEvents.length,
-                          itemBuilder: (context, index) {
-                            final event = recommendedEvents[index];
-                            return buildEventCard(event);
-                          },
-                        ))
-                  : (events.isEmpty
-                      ? const Center(child: Text("No events found."))
-                      : ListView.builder(
-                          itemCount: events.length,
-                          itemBuilder: (context, index) {
-                            final event = events[index];
-                            return buildEventCard(event);
-                          },
-                        )),
-          ),
-        ]),
         ),
       ),
     );
