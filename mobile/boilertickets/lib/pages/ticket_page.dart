@@ -475,6 +475,8 @@ class _TicketPageState extends State<TicketPage> {
                       ],
                     ),
                     const SizedBox(height: 20),
+                    Text("Current weather (placeholder): 52ºF"),
+                    const SizedBox(height: 10),
                     const Text(
                       "Event Description:",
                       style: TextStyle(fontWeight: FontWeight.bold),
