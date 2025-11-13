@@ -44,6 +44,8 @@ class _TicketPageState extends State<TicketPage> {
     _searchFocusNode.removeListener(_onFocusChange); // <-- FIXED TYPO HERE
     _searchFocusNode.dispose();
     searchController.dispose();
+    minPriceController.dispose();
+    maxPriceTextController.dispose();
     super.dispose();
   }
 
@@ -128,6 +130,10 @@ class _TicketPageState extends State<TicketPage> {
       setState(() => isLoading = false);
     }
   }
+
+  // Filter controllers (sprint 3, story 2)
+  final TextEditingController minPriceController = TextEditingController();
+  final TextEditingController maxPriceTextController = TextEditingController();
 
   final TextEditingController searchController = TextEditingController();
   String searchQuery = "";
@@ -318,7 +324,7 @@ class _TicketPageState extends State<TicketPage> {
                   (e.location.latitude != null && e.location.longitude != null)
                   ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
                   : "Coordinates N/A",
-              "price": "",
+              "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
             };
@@ -350,7 +356,7 @@ class _TicketPageState extends State<TicketPage> {
                   (e.location.latitude != null && e.location.longitude != null)
                   ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
                   : "Coordinates N/A",
-              "price": "",
+              "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
             };
@@ -611,6 +617,17 @@ class _TicketPageState extends State<TicketPage> {
               ),
               const SizedBox(height: 8),
               Text(event["description"] ?? "No details."),
+              if (event["price"] != null && event["price"]!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  "Price: \$${event["price"]}",
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 8),
             ],
           ),
@@ -1042,22 +1059,79 @@ class _TicketPageState extends State<TicketPage> {
                     },
                     child: const Text("Apply Radius Filter"),
                   ),
-                  Slider(
-                    value: maxPrice,
-                    min: 0,
-                    max: 1000,
-                    divisions: 1000,
-                    label: 'Max Price: \$${maxPrice.toStringAsFixed(2)}',
-                    onChanged: (value) {
-                      setStateDialog(() {
-                        maxPrice = value;
-                      });
-                    },
+                  const Divider(),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Filter by Price",
+                    style: TextStyle(fontWeight: FontWeight.bold),
                   ),
+
+                  // MIN PRICE INPUT
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: minPriceController,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: "Minimum Price",
+                      prefixText: "\$ ",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+
+                  // MAX PRICE INPUT
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: maxPriceTextController,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: "Maximum Price",
+                      prefixText: "\$ ",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
                   TextButton(
                     onPressed: () async {
                       Navigator.pop(context);
-                      await fetchEvents(maxPrice: maxPrice);
+
+                      double? minPrice = double.tryParse(
+                        minPriceController.text.trim(),
+                      );
+                      double? maxPrice = double.tryParse(
+                        maxPriceTextController.text.trim(),
+                      );
+
+                      // Always call backend using maxPrice (if user entered it)
+                      setState(() => isLoading = true);
+                      await fetchEvents(maxPrice: maxPrice ?? this.maxPrice);
+
+                      // Additional frontend min-price filtering
+                      if (minPrice != null) {
+                        setState(() {
+                          events = events.where((event) {
+                            final p = double.tryParse(event["price"] ?? "");
+                            if (p == null) return false;
+                            return p >= minPrice;
+                          }).toList();
+                        });
+                      }
+
+                      // Also apply maxPrice on frontend for safety (optional)
+                      if (maxPrice != null) {
+                        setState(() {
+                          events = events.where((event) {
+                            final p = double.tryParse(event["price"] ?? "");
+                            if (p == null) return false;
+                            return p <= maxPrice;
+                          }).toList();
+                        });
+                      }
                     },
                     child: const Text("Apply Price Filter"),
                   ),
