@@ -27,6 +27,33 @@ CREATE TABLE events (
     occurred BOOLEAN DEFAULT false
 );
 
+CREATE TABLE event_searches (
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    search_query TEXT,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    search_radius_meters INTEGER,
+    start_date TIMESTAMP,
+    end_date TIMESTAMP,
+    created_at TIMESTAMP DEFAULT NOW(),
+    saved BOOLEAN DEFAULT FALSE,
+    PRIMARY KEY(user_id, created_at)
+);
+
+CREATE OR REPLACE FUNCTION delete_oldest_unsaved_event_search_from_user() RETURNS TRIGGER AS 
+$$
+BEGIN
+    Delete from event_searches
+    WHERE saved = FALSE and created_at < Now() - INTERVAL '1 month';
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE TRIGGER trg_delete_oldest_unsaved_event_search
+BEFORE INSERT ON event_searches
+FOR EACH ROW
+EXECUTE FUNCTION delete_oldest_unsaved_event_search_from_user();
+
 Create table will_attend_events (
     user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
     event_id UUID REFERENCES events(event_id) ON DELETE CASCADE,

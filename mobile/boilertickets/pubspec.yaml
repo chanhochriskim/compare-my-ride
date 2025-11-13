@@ -54,8 +54,10 @@ dependencies:
     path: api/events_api
   notifications_api:
     path: api/notifications_api
-  # recommendations_api:
-  #   path: api/recommendations_api
+  contacts_api:
+    path: api/contacts_api
+  recommendations_api:
+    path: api/recommendations_api
   history_api:
     path: api/history_api
   social_api:

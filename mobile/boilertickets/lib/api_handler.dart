@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-11-06T22:53:50.833476
+// Openapi Generator last run: : 2025-11-07T06:46:40.619452
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -6,6 +6,8 @@ import 'package:history_api/history_api.dart' as HistoryApi;
 import 'package:notifications_api/notifications_api.dart' as NotificationsApi;
 import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
+import 'package:contacts_api/contacts_api.dart' as ContactsApi;
+import 'package:recommendations_api/recommendations_api.dart' as RecommendationsApi;
 import 'package:openapi_generator_annotations/openapi_generator_annotations.dart';
 import 'package:dio/dio.dart';
 
@@ -19,12 +21,20 @@ class ApiHandler {
   NotificationsApi.NotificationsApi NotificationsApiHandle;
   SocialApi.SocialApi SocialApiHandle;
   TicketsApi.TicketsApi TicketsApiHandle;
+  ContactsApi.ContactsApi ContactsApiHandle;
+  RecommendationsApi.RecommendationsApi RecommendationsApiHandle;
   final String apiUrl;
 
   static ApiHandler? instance;
 
   ApiHandler(apiurl)
     : apiUrl = apiurl,
+      ContactsApiHandle = ContactsApi.ContactsApi(
+        dio: null,
+        serializers: null,
+        basePathOverride: apiurl,
+        interceptors: null,
+      ),
       AuthApiHandle = AuthApi.AuthApi(
         dio: null,
         serializers: null,
@@ -58,13 +68,19 @@ class ApiHandler {
       SocialApiHandle = SocialApi.SocialApi(
         dio: null,
         serializers: null,
-        basePathOverride: apiurl + '/social',
+        basePathOverride: apiurl + '/users',
         interceptors: null,
       ),
       TicketsApiHandle = TicketsApi.TicketsApi(
         dio: null,
         serializers: null,
         basePathOverride: apiurl,
+        interceptors: null,
+      ),
+      RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
+        dio: null,
+        serializers: null,
+        basePathOverride: apiurl + '/events',
         interceptors: null,
       );
 
@@ -138,7 +154,7 @@ class ApiHandler {
     this.SocialApiHandle = SocialApi.SocialApi(
       dio: null,
       serializers: null,
-      basePathOverride: apiUrl + '/social',
+      basePathOverride: apiUrl + '/users',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {
@@ -153,6 +169,19 @@ class ApiHandler {
       dio: null,
       serializers: null,
       basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
+    this.RecommendationsApiHandle = RecommendationsApi.RecommendationsApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl + '/events',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {
@@ -219,6 +248,17 @@ class NotificationsCodeGen {}
 class SocialCodeGen {}
 
 @Openapi(
+  additionalProperties: DioProperties(pubName: 'contacts_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/contacts.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/contacts_api',
+)
+class ContactsCodeGen {}
+
+@Openapi(
   additionalProperties: DioProperties(pubName: 'history_api'),
   inputSpec: InputSpec(
     path: '../../boilertickets_apischema/schemas/history.yaml',
@@ -228,6 +268,17 @@ class SocialCodeGen {}
   outputDirectory: 'api/history_api',
 )
 class HistoryCodeGen {}
+
+@Openapi(
+  additionalProperties: DioProperties(pubName: 'recommendations_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/recommendations.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/recommendations_api',
+)
+class RecommendationsCodeGen {}
 
 @Openapi(
   additionalProperties: DioProperties(pubName: 'tickets_api'),

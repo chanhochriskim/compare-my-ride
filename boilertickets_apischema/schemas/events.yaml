@@ -107,6 +107,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExternalTicketOffering"
+        minimum_price:
+          type: number
+          format: double
+        createdAt:
+          type: string
+          format: date-time
+    EventSearchDTO:
+      type: object
+      properties:
+        searchQuery:
+          type: string
+        latitude:
+          type: number
+          format: double
+        longitude:
+          type: number
+          format: double
+        searchRadiusMeters:
+          type: integer
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        maxPrice:
+          type: number
+          format: double
+        saved:
+          type: boolean
+    EventSearchSaveDTO:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
     EventList:
       type: array
       items:
@@ -161,6 +200,11 @@ paths:
           schema:
             type: string
             format: date-time
+        - in: query
+          name: maxPrice
+          schema:
+            type: number
+            format: double
       responses:
         "200":
           description: Success
@@ -170,6 +214,73 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/EventDTO"
+  /searches:
+    get:
+      summary: Get recent event searches
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recentSavedSearches:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EventSearchDTO"
+                  recentUnsavedSearches:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EventSearchDTO"
+  /searches/saved:
+    get:
+      summary: Get saved event searches
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EventSearchDTO"
+    post:
+      summary: Save an event search
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventSearchSaveDTO"
+      responses:
+        "201":
+          description: Created
+        "404":
+          description: Search not found
+    delete:
+      summary: Delete a saved event search
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventSearchSaveDTO"
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Search not found
   /{eventId}:
     parameters:
       - in: path

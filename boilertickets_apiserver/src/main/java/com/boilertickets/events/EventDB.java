@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
+import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
@@ -37,7 +38,7 @@ public abstract class EventDB {
     public abstract boolean updateEvent(UUID ownerId, UUID eventId, Event updated);
 
     public abstract Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
-            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate);
+            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate, Double maxPrice);
 
     public abstract Optional<Event> createEvent(UUID ownerId, Event toCreate);
 
@@ -66,4 +67,20 @@ public abstract class EventDB {
     public abstract void markUserAsAttending(UUID user, UUID event);
 
     public abstract void markEventAsInterested(UUID user, UUID event);
+
+    public abstract Optional<List<Event>> getRecommendationsByLocation(Double lat, Double lon, Integer radiusMeters);
+
+    public abstract Optional<Double> getEventLatitude(UUID _EventID);
+    
+    public abstract Optional<Double> getEventLongitude(UUID _EventID);
+
+    public abstract List<EventSearchDTO> getRecentSavedSearchesItem(UUID userId);
+    
+    public abstract List<EventSearchDTO> getRecentUnsavedSearchesItem(UUID userId);
+
+    public abstract void saveEventSearch(UUID userId, OffsetDateTime eventSearchDTO);
+
+    public abstract void unsaveEventSearch(UUID userId, OffsetDateTime eventSearchDTO);
+
+    public abstract void insertEventSearch(UUID userId, EventSearchDTO eventSearchDTO);
 }

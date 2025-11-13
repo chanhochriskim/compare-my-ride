@@ -69,6 +69,16 @@ public class User implements UserDetails {
         this._Email = value;
     }
 
+    private String _PhoneNumber;
+
+    public String getPhoneNumber() {
+        return this._PhoneNumber;
+    }
+
+    public void setPhoneNumber(String value) {
+        this._PhoneNumber = value;
+    }
+
     private byte[] _PasswordHash;
 
     public byte[] getPasswordHash() {
@@ -94,12 +104,13 @@ public class User implements UserDetails {
         this._PasswordSalt = value;
     }
 
-    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, byte[] PasswordHash_, byte[] PasswordSalt_) {
+    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, String PhoneNumber_, byte[] PasswordHash_, byte[] PasswordSalt_) {
         this._UserId = UserId_;
         this._UserName = UserName_;
         this._FirstName = FirstName_;
         this._LastName = LastName_;
         this._Email = Email_;
+        this._PhoneNumber = PhoneNumber_;
         this._PasswordHash = PasswordHash_;
         this._PasswordSalt = PasswordSalt_;
     }
@@ -110,6 +121,7 @@ public class User implements UserDetails {
         this._FirstName = results.getString("firstName");
         this._LastName = results.getString("lastName");
         this._Email = results.getString("email");
+        this._PhoneNumber = results.getString("phone_number");
         this._PasswordHash = results.getBytes("password_hash");
         this._PasswordSalt = results.getBytes("password_salt");
     }

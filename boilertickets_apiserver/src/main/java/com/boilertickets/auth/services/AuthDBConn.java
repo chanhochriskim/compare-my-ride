@@ -1,6 +1,7 @@
 package com.boilertickets.auth.services;
 
 import java.util.UUID;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.repository.CrudRepository;
@@ -17,6 +18,8 @@ public interface AuthDBConn extends CrudRepository<User, UUID> {
     public Optional<User> getUserByUsername(String username);
 
     public Optional<User> getUserById(UUID userId);
+
+    public List<User> getUsersByPhoneNumbers(List<String> phoneNumbers);
 
     public void putUser(User user) throws Exception;
 

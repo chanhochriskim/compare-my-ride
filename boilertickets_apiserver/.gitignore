@@ -31,3 +31,6 @@ build/
 
 ### Generated code ###
 src/gen/**
+
+# Secret properties -> api codes will be here.
+/src/main/resources/application-secrets.properties
