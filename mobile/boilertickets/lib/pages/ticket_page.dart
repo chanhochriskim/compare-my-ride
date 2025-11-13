@@ -808,7 +808,7 @@ class _TicketPageState extends State<TicketPage> {
                                     },
                                     icon: const Icon(Icons.edit, color: Colors.blue),
                                     label: const Text(
-                                      "Edit Event",
+                                      "Edit",
                                       style: TextStyle(fontSize: 18, color: Colors.blue),
                                     ),
                                     style: OutlinedButton.styleFrom(
@@ -969,7 +969,7 @@ class _TicketPageState extends State<TicketPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showCreateEventDialog(context),
         icon: const Icon(Icons.add),
-        label: const Text("Create Event"),
+        label: const Text("Create"),
       ),
       body: GestureDetector(
         onTap: () {
