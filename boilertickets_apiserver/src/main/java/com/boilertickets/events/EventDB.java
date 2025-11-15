@@ -46,8 +46,6 @@ public abstract class EventDB {
 
     public abstract Optional<Event> getEventByID(UUID _EventID);
 
-    public abstract Optional<Event> getEventByTitle(String eventTitle);
-
     public abstract void deleteEventByID(UUID _EventID);
 
     public abstract void insertEvent(Event event);

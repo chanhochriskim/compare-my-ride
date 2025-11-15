@@ -30,7 +30,6 @@ public class EventDBPostgres extends EventDB {
     private static String user = System.getenv("PGUSER");
 
     private static final String get_event_from_id = "SELECT * FROM Events WHERE _EventID = ?";
-    private static final String get_event_from_title = "SELECT * FROM events WHERE event_name = ? LIMIT 1";
     private static final String delete_event_by_id = "DELETE * FROM Events Where _EventID = ?";
     private static final String insert_event = "INSERT INTO Events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?, ?, ?)";
     private static final String modify_event_location = "UPDATE Events SET Location ? WHERE _EventID = ?";
@@ -94,22 +93,6 @@ public class EventDBPostgres extends EventDB {
             }
         } catch (SQLException e) {
             l.error("Error getting event by id", e);
-        }
-        return Optional.empty();
-    }
-
-    @Override
-    public Optional<Event> getEventByTitle(String eventTitle) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_event_from_title)) {
-
-            pstmt.setString(1, eventTitle);
-            ResultSet results = pstmt.executeQuery();
-
-            if (results.next()) {
-                return Optional.<Event>of(new Event(results));
-            }
-        } catch (SQLException e) {
-            l.error("Error getting event by title: {}", eventTitle, e);
         }
         return Optional.empty();
     }
