@@ -34,18 +34,3 @@ public abstract class CommentDB {
     public abstract Optional<Comment> createComment(Comment comment);
     
 }
-            // Verify event exists
-            Optional<Event> eventOpt = eventDB.getEventById(req.getEventId());
-            if (eventOpt.isEmpty()) {
-                return ResponseEntity.badRequest().build();
-            }
-
-            Comment newComment = commentDB.createComment(req).orElseThrow();
-            return ResponseEntity.ok(newComment);
-
-        } catch (Exception e) {
-            l.error("Error creating comment for event {}", req.getEventId(), e);
-            return ResponseEntity.status(500).build();
-        }
-    }
-}

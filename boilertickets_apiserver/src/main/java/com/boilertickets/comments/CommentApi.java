@@ -47,7 +47,7 @@ public class CommentApi {
 
     // POST /comments
     @PostMapping
-    public ResponseEntity<Comment> createComment(@RequestBody Comment req) {d
+    public ResponseEntity<Comment> createComment(@RequestBody Comment req) {
         if (commentDB == null || eventDB == null) {
             l.error("Database connection not initialized");
             return ResponseEntity.status(500).build();
