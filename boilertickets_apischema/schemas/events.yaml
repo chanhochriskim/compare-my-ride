@@ -94,6 +94,9 @@ components:
           $ref: "#/components/schemas/UUID"
         organizerId:
           $ref: "#/components/schemas/UUID"
+        isCanceled:
+          type: boolean
+          description: True if the event has been logically canceled by the host.
         private:
           description: Whether the event is private (invite-only) or public
           type: boolean

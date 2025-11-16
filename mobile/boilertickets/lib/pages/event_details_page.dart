@@ -5,7 +5,6 @@ import 'package:built_collection/built_collection.dart';
 
 class CreateEventForm extends StatefulWidget {
   final Function()? onEventCreated;
-  
   const CreateEventForm({super.key, this.onEventCreated});
 
   @override

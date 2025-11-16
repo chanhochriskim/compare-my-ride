@@ -2,18 +2,337 @@ import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
+
+import "package:boilertickets/pages/event_details_page.dart";
 import "package:events_api/events_api.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:intl/intl.dart';
+
 import "package:social_api/social_api.dart";
 import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
 
+typedef EventData = Map<String, String>;
 // for making HTTP requests & decoding JSON
+
+class EditEventScreen extends StatefulWidget {
+  final EventData event;
+  final Function onEventUpdated;
+
+  const EditEventScreen({
+    super.key,
+    required this.event,
+    required this.onEventUpdated,
+  });
+
+  @override
+  State<EditEventScreen> createState() => _EditEventScreenState();
+}
+
+class _EditEventScreenState extends State<EditEventScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late TextEditingController _nameController;
+  late TextEditingController _descriptionController;
+  late TextEditingController _latitudeController;
+  late TextEditingController _longitudeController;
+
+  late DateTime _selectedDate;
+  late TimeOfDay _selectedTime;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _nameController = TextEditingController(text: widget.event["name"]);
+    _descriptionController = TextEditingController(text: widget.event["description"]);
+
+    final locationParts = (widget.event["location"] ?? "0.0, 0.0").split(", ");
+    _latitudeController = TextEditingController(text: locationParts[0]);
+    _longitudeController = TextEditingController(text: locationParts.length > 1 ? locationParts[1] : "0.0");
+
+  final fullDateTimeString = widget.event["fullDateTimeIso"];
+  DateTime initialDateTime;
+
+  if (fullDateTimeString != null) {
+    initialDateTime = DateTime.parse(fullDateTimeString);
+  } else {
+    final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
+    initialDateTime = DateTime(
+      int.parse(dateParts[2]),
+      int.parse(dateParts[0]),
+      int.parse(dateParts[1]),
+      18, 
+    );
+    }
+  _selectedDate = initialDateTime;
+  _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
+}
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _latitudeController.dispose();
+    _longitudeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime(2026, 12),
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
+  }
+
+  Future<void> _selectTime(BuildContext context) async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime,
+    );
+    if (picked != null && picked != _selectedTime) {
+      setState(() {
+        _selectedTime = picked;
+      });
+    }
+  }
+
+  Future<void> _submitUpdate() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() => _isSubmitting = true);
+
+      try {
+        final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+        final eventDateTime = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+          _selectedTime.hour,
+          _selectedTime.minute,
+        );
+
+        final lat = double.tryParse(_latitudeController.text.trim());
+        final lon = double.tryParse(_longitudeController.text.trim());
+
+        if (lat == null || lon == null) {
+          throw Exception('Invalid latitude or longitude');
+        }
+
+        final eventCreate = EventCreate(
+          (b) => b
+            ..name = _nameController.text.trim()
+            ..description = _descriptionController.text.trim()
+            ..dateTime = eventDateTime.toUtc()
+            ..location = Location(
+              (l) => l
+                ..latitude = lat
+                ..longitude = lon,
+            ).toBuilder()
+            ..private = false,
+        );
+
+        await api.eventIdPatch(
+          eventId: widget.event["id"]!,
+          eventCreate: eventCreate,
+        );
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Event updated successfully!')),
+          );
+          Navigator.pop(context);
+          widget.onEventUpdated();
+        }
+      } catch (e) {
+        print("Error updating event: $e");
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to update event: ${e.toString()}')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Edit ${widget.event["name"]}'),
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Event Name *',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.event),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter an event name';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: _descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description *',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.description),
+                  ),
+                  maxLines: 3,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter a description';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _selectDate(context),
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Date',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.calendar_today),
+                          ),
+                          child: Text(
+                            "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}",
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _selectTime(context),
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Time',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.access_time),
+                          ),
+                          child: Text(
+                            _selectedTime.format(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _latitudeController,
+                        decoration: const InputDecoration(
+                          labelText: 'Latitude *',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.location_on),
+                        ),
+                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Required';
+                          }
+                          if (double.tryParse(value.trim()) == null) {
+                            return 'Invalid';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _longitudeController,
+                        decoration: const InputDecoration(
+                          labelText: 'Longitude *',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.location_on),
+                        ),
+                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Required';
+                          }
+                          if (double.tryParse(value.trim()) == null) {
+                            return 'Invalid';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submitUpdate,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save Changes',
+                            style: TextStyle(fontSize: 18),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
@@ -140,7 +459,6 @@ class _TicketPageState extends State<TicketPage> {
 
   List<EventSearchDTO> recentSavedSearches = [];
   List<EventSearchDTO> recentUnsavedSearches = [];
-  // Removed List<EventSearchDTO> sessionSearches = [];
 
   bool _isSearchFocused = false;
   bool _hasSearchedInSession = false;
@@ -269,6 +587,39 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
+  Future<void> _cancelEvent(String eventId) async {
+    try {
+      setState(() => isLoading = true);
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+      await api.eventIdDelete(eventId: eventId); 
+
+      await fetchEvents(); 
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Event canceled successfully!')),
+      );
+    } catch (e) {
+      print("Error canceling event: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to cancel event')),
+      );
+      setState(() => isLoading = false);
+    }
+  }
+
+  void _editEvent(EventData event) {
+    Navigator.pop(context);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => EditEventScreen(
+          event: event,
+          onEventUpdated: fetchEvents,
+        ),
+      ),
+    );
+  }
+
   Future<void> fetchEvents({
     String? startDate,
     String? endDate,
@@ -298,9 +649,12 @@ class _TicketPageState extends State<TicketPage> {
         return;
       } else {
         setState(() {
-          events = response.data!.map<Map<String, String>>((e) {
+
+          events = response.data!
+              .where((e) => !(e.isCanceled ?? false))
+              .map<EventData>((e) {
             final dateTime = e.dateTime.toLocal();
-            final formattedDate =
+            final formattedDateTime =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
             // convert distanceMeters → readable text
@@ -316,7 +670,7 @@ class _TicketPageState extends State<TicketPage> {
             return {
               "id": e.eventId!,
               "name": e.name,
-              "date": formattedDate,
+              "date": formattedDateTime,
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
@@ -359,8 +713,12 @@ class _TicketPageState extends State<TicketPage> {
               "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
+              "isUserCreator": "true", 
+              "isCanceled": (e.isCanceled ?? false).toString(), 
+              "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
             };
           }).toList();
+          
           isLoading = false;
         });
       }
@@ -415,9 +773,43 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
+  
+  void _confirmDelete(BuildContext context, EventData event) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirm Event Cancellation'),
+          content: Text(
+            'Are you sure you want to cancel the event: "${event["name"] ?? 'this event'}"? This action cannot be undone.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Keep Event'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                final eventId = event["id"];
+                if (eventId != null) {
+                  _cancelEvent(eventId);
+                }
+              },
+              child: const Text(
+                'Cancel Event',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   void _showEventDetails(EventData event) {
     final bool isUserAttending = event["isUserAttending"] == "true";
+    final bool isUserCreator = event["isUserCreator"] == "true"; 
 
     String actionButtonText = "Get Tickets";
     IconData actionButtonIcon = Icons.shopping_cart;
@@ -462,15 +854,31 @@ class _TicketPageState extends State<TicketPage> {
                         const Icon(Icons.calendar_today, size: 20),
                         const SizedBox(width: 8),
                         Text(
-                          event["date"] ?? "Date Unknown",
+                          event["date"] ?? "Date Unknown", 
                           style: const TextStyle(fontSize: 16),
                         ),
                         const SizedBox(width: 20),
+                        if (event["distance"]?.isNotEmpty ?? false) ...[
+                          const Icon(Icons.near_me, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            event["distance"]!,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ]
+                      ],
+                    ),
+                    const SizedBox(height: 8), 
+
+                    Row(
+                      children: [
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          event["location"] ?? "Location Not Set",
-                          style: const TextStyle(fontSize: 16),
+                        Flexible( 
+                          child: Text(
+                            event["location"] ?? "Location Not Set",
+                            style: const TextStyle(fontSize: 16),
+                          ),
                         ),
                       ],
                     ),
@@ -552,6 +960,56 @@ class _TicketPageState extends State<TicketPage> {
                           ),
                         ),
                       ),
+                    
+                    if (isUserCreator)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 20.0),
+                        child: Column(
+                          children: [
+                            const Divider(),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      _editEvent(event);
+                                    },
+                                    icon: const Icon(Icons.edit, color: Colors.blue),
+                                    label: const Text(
+                                      "Edit",
+                                      style: TextStyle(fontSize: 18, color: Colors.blue),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
+                                      side: const BorderSide(color: Colors.blue),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                      _confirmDelete(context, event);
+                                    },
+                                    icon: const Icon(Icons.close, color: Colors.red),
+                                    label: const Text(
+                                      "Cancel",
+                                      style: TextStyle(fontSize: 18, color: Colors.red),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
+                                      side: const BorderSide(color: Colors.red),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
 
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
@@ -638,6 +1096,18 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  void _showCreateEventDialog(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: true,
+      builder: (context) => CreateEventForm(
+        onEventCreated: () {
+          fetchEvents();
+        },
+      ),
+    );
+  }
   Future<void> fetchContacts(BuildContext context) async {
     if (!await FlutterContacts.requestPermission()) {
       ScaffoldMessenger.of(
@@ -772,6 +1242,11 @@ class _TicketPageState extends State<TicketPage> {
             icon: Variables.profilePicture,
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCreateEventDialog(context),
+        icon: const Icon(Icons.add),
+        label: const Text("Create"),
       ),
       body: GestureDetector(
         onTap: () {
@@ -1206,7 +1681,6 @@ class _TicketPageState extends State<TicketPage> {
                     ),
                   );
                 });
-
                 ScaffoldMessenger.of(
                   context,
                 ).showSnackBar(const SnackBar(content: Text('Sorted: Z → A')));

@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
@@ -141,10 +142,12 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.status(501).build();
         }
 
-        // Example intended behavior: only event owner can delete; return 204 on success
-        boolean deleted = eventDB.deleteEvent(u.getUserId(), eventId);
-        if (deleted) {
-            return ResponseEntity.status(204).build();
+        // Instead of deleting physically, mark as canceled
+        boolean canceled = eventDB.cancelEvent(u.getUserId(), eventId);
+
+        if (canceled) {
+            l.info("Event {} canceled successfully by host {}", eventId, u.getUserId());
+            return ResponseEntity.noContent().build(); // 204 matches spec
         } else {
             return ResponseEntity.status(403).build();
         }
@@ -412,5 +415,6 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         eventDB.unsaveEventSearch(u.getUserId(), eventSearchSaveDTO.getCreatedAt());
         return ResponseEntity.ok().build();
     }
+
 
 }
