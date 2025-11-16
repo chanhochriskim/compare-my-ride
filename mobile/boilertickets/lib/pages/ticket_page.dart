@@ -12,7 +12,6 @@ import "package:social_api/social_api.dart";
 import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
-import "package:fl_chart/fl_chart.dart";
 
 // for making HTTP requests & decoding JSON
 
@@ -551,19 +550,6 @@ class _TicketPageState extends State<TicketPage> {
                               backgroundColor: Colors.orange,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text("Price history:"),
-                      LineChart(
-                        LineChartData(
-                          lineBarsData: [
-                            LineChartBarData(
-                              spots: [
-                                event["priceHistory"]?.map((e) => FlSpot(e.x, e.y)).toList() ?? [100, 30, 50, 130, 20, 5],
-                              ],
-                            ),
-                          ],
                         ),
                       ),
 
