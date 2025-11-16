@@ -191,6 +191,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.19.1"
+  contacts_api:
+    dependency: "direct main"
+    description:
+      path: "api/contacts_api"
+      relative: true
+    source: path
+    version: "1.0.0"
   convert:
     dependency: transitive
     description:
@@ -331,6 +338,14 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  flutter_contacts:
+    dependency: "direct main"
+    description:
+      name: flutter_contacts
+      sha256: "388d32cd33f16640ee169570128c933b45f3259bddbfae7a100bb49e5ffea9ae"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.9+2"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -429,6 +444,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.2"
+  history_api:
+    dependency: "direct main"
+    description:
+      path: "api/history_api"
+      relative: true
+    source: path
+    version: "1.0.0"
   http:
     dependency: "direct main"
     description:
@@ -668,6 +690,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.2.2"
+  recommendations_api:
+    dependency: "direct main"
+    description:
+      path: "api/recommendations_api"
+      relative: true
+    source: path
+    version: "1.0.0"
   shelf:
     dependency: transitive
     description:

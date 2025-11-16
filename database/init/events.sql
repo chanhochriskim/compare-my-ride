@@ -24,7 +24,8 @@ CREATE TABLE events (
     external_offerings JSONB,
     is_canceled BOOLEAN DEFAULT FALSE,
     minimum_price DOUBLE PRECISION,
-    created_at TIMESTAMP DEFAULT NOW()
+    created_at TIMESTAMP DEFAULT NOW(),
+    occurred BOOLEAN DEFAULT false
 );
 
 CREATE TABLE event_searches (
@@ -86,5 +87,30 @@ CREATE FUNCTION expire_attended_events() RETURNS trigger
     $$;
 
 CREATE TRIGGER expire_attended_events_trigger
-    AFTER INSERT ON will_attend_events
+    AFTER INSERT ON events
     EXECUTE FUNCTION expire_attended_events();
+
+DROP FUNCTION IF EXISTS mark_occurred_events() CASCADE;
+CREATE OR REPLACE FUNCTION mark_occurred_events() -- also fills out attended_events
+RETURNS TRIGGER AS $$
+BEGIN
+    WITH updated_events AS (
+        UPDATE events
+        SET occurred = true
+        WHERE event_date < NOW() AND occurred = false
+        RETURNING event_id
+    )
+    INSERT INTO attended_events (user_id, event_id)
+    SELECT w.user_id, ue.event_id
+    FROM will_attend_events w
+    JOIN updated_events ue ON w.event_id = ue.event_id
+    ON CONFLICT (user_id, event_id) DO NOTHING;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_mark_occurred_events
+    AFTER INSERT ON will_attend_events
+    FOR EACH STATEMENT
+    EXECUTE FUNCTION mark_occurred_events();

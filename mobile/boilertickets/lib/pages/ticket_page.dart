@@ -1,8 +1,10 @@
-import 'package:events_api/events_api.dart';
 import "package:boilertickets/api_handler.dart";
+import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
+
 import "package:boilertickets/pages/event_details_page.dart";
+import "package:events_api/events_api.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
@@ -10,7 +12,13 @@ import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:intl/intl.dart';
 
+import "package:social_api/social_api.dart";
+import "package:contacts_api/contacts_api.dart";
+import "package:flutter_contacts/flutter_contacts.dart";
+import "dart:developer" as developer;
+
 typedef EventData = Map<String, String>;
+// for making HTTP requests & decoding JSON
 
 class EditEventScreen extends StatefulWidget {
   final EventData event;
@@ -337,57 +345,168 @@ class _TicketPageState extends State<TicketPage> {
   @override
   void initState() {
     super.initState();
-    _searchFocusNode.addListener(_onFocusChange);
     fetchEvents();
     _fetchSearchHistory();
+    fetchContacts(context);
+    // Defer loadContacts to avoid calling during build phase
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      loadContacts();
+    });
   }
 
+  // dummy events data (pulling from events.py API)
+  List<Map<String, String>> events = [];
+  List<Map<String, String>> recommendedEvents = [];
+  List<Map<String, String>> friendEvents = [];
   @override
   void dispose() {
-    _searchFocusNode.removeListener(_onFocusChange);
+    _searchFocusNode.removeListener(_onFocusChange); // <-- FIXED TYPO HERE
     _searchFocusNode.dispose();
     searchController.dispose();
+    minPriceController.dispose();
+    maxPriceTextController.dispose();
     super.dispose();
   }
 
-  List<EventData> events = [];
+  // List<EventData> events = [];
   final Set<String> interestedIn = <String>{};
-  final double userLat = 40.424757517118486;
-  final double userLon = -86.91059763903115;
+  // user location (***fixed for now – West Lafayette***)
+  // final double userLat = 40.424757517118486;
+  // final double userLon = -86.91059763903115;
+  final double userLat = 40.43;
+  final double userLon = -86.92;
+  // radius filter (default 5000m = 5km)
   double radiusMeters = 5000;
-
+  double maxPrice = 1000;
   bool isLoading = true;
+  List<Widget> contactsToAdd = [];
+  bool contactsAdded = false;
+  List<Contact> contactList = [];
+  bool isRecommended = true;
+
+  Future<void> fetchRecommendedEvents() async {
+    try {
+      final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
+      final response = await api.recommendationsLocationGet(
+        userLat: userLon,
+        userLon: userLat,
+      );
+      print(response.data?.toString());
+      print(response.statusCode);
+      setState(() {
+        recommendedEvents = response.data!.map<Map<String, String>>((e) {
+          return {
+            "id": e.eventId!,
+            "name": e.name,
+            "date": e.dateTime.toLocal().toString(),
+            "description": e.description,
+          };
+        }).toList();
+      });
+    } catch (e) {
+      print("Error fetching recommended events: $e");
+      setState(() {
+        recommendedEvents.add(
+          Map<String, String>.from({
+            "id": "recommended",
+            "name": "failure",
+            "date": DateTime.now().toIso8601String(),
+            "description": "failure to fetch recommended events",
+            "ticketsLeft": "0",
+          }),
+        );
+      });
+    }
+  }
+
+  Future<void> fetchFriendEvents() async {
+    //TODO: check that function is correct and logic actually works.
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final response = await api.friendsGet();
+      if (response.data != null) {
+        setState(() {
+          friendEvents = response.data!.map<Map<String, String>>((e) {
+            final dateTime = e.dateTime.toLocal();
+            final formattedDate =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+
+            // convert distanceMeters → readable text
+
+            return {
+              "id": e.eventId!,
+              "name": e.name,
+              "date": formattedDate,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
+            };
+          }).toList();
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print("Error fetching friend events: $e");
+      setState(() => isLoading = false);
+    }
+  }
+
+  // Filter controllers (sprint 3, story 2)
+  final TextEditingController minPriceController = TextEditingController();
+  final TextEditingController maxPriceTextController = TextEditingController();
 
   final TextEditingController searchController = TextEditingController();
   String searchQuery = "";
 
   List<EventSearchDTO> recentSavedSearches = [];
   List<EventSearchDTO> recentUnsavedSearches = [];
-  List<EventSearchDTO> sessionSearches = [];
 
   bool _isSearchFocused = false;
+  bool _hasSearchedInSession = false;
   final FocusNode _searchFocusNode = FocusNode();
 
   List<String> get _recentSearches {
-    final all = [
-      ...recentSavedSearches.map((e) => e.searchQuery ?? ""),
-      ...sessionSearches.map((e) => e.searchQuery ?? ""),
-    ];
-    return all.where((s) => s.isNotEmpty).toList();
+    // 1. Collect all saved queries
+    final savedQueries = recentSavedSearches
+        .map((e) => e.searchQuery ?? "")
+        .where((s) => s.isNotEmpty)
+        .map((s) => s.trim())
+        .toList();
+
+    // 2. Collect unsaved queries, only if a search has been done this session,
+    //    and apply a strict limit of 2 (assuming the list is chronologically ordered from the server).
+    final unsavedQueriesLimited = _hasSearchedInSession
+        ? recentUnsavedSearches
+              .where((e) => e.searchQuery != null && e.searchQuery!.isNotEmpty)
+              .map((e) => e.searchQuery!.trim())
+              .take(2)
+        : const Iterable<String>.empty();
+
+    // 3. Combine both lists
+    final combinedQueries = [...savedQueries, ...unsavedQueriesLimited];
+
+    // 4. Remove duplicates and limit the total display to 5
+    return combinedQueries.toSet().toList().take(5).toList();
   }
 
   bool _isSearchSaved(String query) {
-    return recentSavedSearches.any((e) => e.searchQuery == query);
+    return recentSavedSearches.any(
+      (e) => e.searchQuery?.toLowerCase() == query.toLowerCase(),
+    );
   }
 
   EventSearchDTO? _findSearchByQuery(String query) {
-    final saved = recentSavedSearches.where((e) => e.searchQuery == query);
+    final lowerCaseQuery = query.toLowerCase();
+
+    // Find in saved list
+    final saved = recentSavedSearches.where(
+      (e) => e.searchQuery?.toLowerCase() == lowerCaseQuery,
+    );
     if (saved.isNotEmpty) return saved.first;
 
-    final session = sessionSearches.where((e) => e.searchQuery == query);
-    if (session.isNotEmpty) return session.first;
-
-    final unsaved = recentUnsavedSearches.where((e) => e.searchQuery == query);
+    // Find in unsaved list (newly logged searches from server will be here)
+    final unsaved = recentUnsavedSearches.where(
+      (e) => e.searchQuery?.toLowerCase() == lowerCaseQuery,
+    );
     if (unsaved.isNotEmpty) return unsaved.first;
 
     return null;
@@ -401,19 +520,32 @@ class _TicketPageState extends State<TicketPage> {
 
   void _submitSearch(String query) async {
     if (query.trim().isNotEmpty) {
-      setState(() {
-        searchQuery = query.toLowerCase();
-      });
+      final currentQuery = query.trim();
+      final lowerCaseQuery = currentQuery.toLowerCase();
+
       _searchFocusNode.unfocus();
+
+      setState(() {
+        searchQuery = lowerCaseQuery;
+        _hasSearchedInSession = true;
+      });
+
+      // 1. Perform search (logs it on server with server's timestamp)
       await fetchEvents();
+
+      // 2. Fetch history (get the accurate server timestamp for the search we just ran)
       await Future.delayed(const Duration(milliseconds: 500));
       await _fetchSearchHistory();
-      print("Search history fetched. Unsaved: ${recentUnsavedSearches.length}, Saved: ${recentSavedSearches.length}");
+
+      print(
+        "Search history fetched. Unsaved: ${recentUnsavedSearches.length}, Saved: ${recentSavedSearches.length}",
+      );
     }
   }
 
   Future<void> _saveSearch(EventSearchDTO search) async {
     try {
+      // Use the server-generated timestamp from the EventSearchDTO
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       await api.searchesSavedPost(
         eventSearchSaveDTO: EventSearchSaveDTO(
@@ -421,35 +553,35 @@ class _TicketPageState extends State<TicketPage> {
         ),
       );
 
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Search saved!')));
+
+      // Re-fetch history to update the UI correctly
       await _fetchSearchHistory();
-
-      setState(() {
-        sessionSearches.removeWhere((s) => s.searchQuery == search.searchQuery);
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Search saved!')),
-      );
     } catch (e) {
       print("Error saving search: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save search')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to save search')));
     }
   }
 
   Future<void> _unsaveSearch(EventSearchDTO search) async {
     try {
+      // Use the server-generated timestamp from the EventSearchDTO
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       await api.searchesSavedDelete(
         eventSearchSaveDTO: EventSearchSaveDTO(
           (b) => b..createdAt = search.createdAt,
         ),
       );
+
+      // Re-fetch history to update the UI correctly
       await _fetchSearchHistory();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Search unsaved')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Search unsaved')));
     } catch (e) {
       print("Error unsaving search: $e");
     }
@@ -494,37 +626,46 @@ class _TicketPageState extends State<TicketPage> {
     double? lat,
     double? lon,
     double? radius,
+    double? maxPrice,
   }) async {
-    setState(() => isLoading = true);
     try {
+      //faulty
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
       print("Fetching events with query: '$searchQuery'");
 
       final response = await api.rootGet(
+        name: searchQuery.isNotEmpty ? searchQuery : null,
         startDate: DateTime.tryParse(startDate ?? ""),
         endDate: DateTime.tryParse(endDate ?? ""),
         lat: lat ?? userLat,
         lon: lon ?? userLon,
         radiusMeters: (radius ?? radiusMeters).toInt(),
-        name: searchQuery.isNotEmpty ? searchQuery : null,
+        maxPrice: maxPrice ?? this.maxPrice,
       );
-
+      final friendsResponse = await api.friendsAttendingGet();
       if (response.data == null) {
         print("Failed to load events: response is null");
         setState(() => isLoading = false);
         return;
       } else {
         setState(() {
+
           events = response.data!
               .where((e) => !(e.isCanceled ?? false))
               .map<EventData>((e) {
-            
             final dateTime = e.dateTime.toLocal();
-            final formattedDateTime = DateFormat('MMM d, yyyy h:mm a').format(dateTime);
-            double distanceMetersValue = radius ?? radiusMeters;
-            String distanceDisplay = distanceMetersValue < 1000
-                ? "${distanceMetersValue.toStringAsFixed(0)} m"
-                : "${(distanceMetersValue / 1000).toStringAsFixed(2)} km";
+            final formattedDateTime =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+
+            // convert distanceMeters → readable text
+            double? distanceMeters = radius ?? radiusMeters;
+            String distanceDisplay = "N/A";
+            if (distanceMeters < 1000) {
+              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            } else {
+              distanceDisplay =
+                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+            }
 
             return {
               "id": e.eventId!,
@@ -533,11 +674,43 @@ class _TicketPageState extends State<TicketPage> {
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
               "distance": distanceDisplay,
-              "location": (e.location.latitude != null &&
-                      e.location.longitude != null)
+              "location":
+                  (e.location.latitude != null && e.location.longitude != null)
                   ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
                   : "Coordinates N/A",
-              "price": "",
+              "price": e.minimumPrice?.toString() ?? "",
+              "createdBy": "External Host",
+              "isUserAttending": "false",
+            };
+          }).toList();
+
+          friendEvents = friendsResponse.data!.map<Map<String, String>>((e) {
+            final dateTime = e.dateTime.toLocal();
+            final formattedDate =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+
+            // convert distanceMeters → readable text
+            double? distanceMeters = radius ?? radiusMeters;
+            String distanceDisplay = "N/A";
+            if (distanceMeters < 1000) {
+              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            } else {
+              distanceDisplay =
+                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+            }
+
+            return {
+              "id": e.eventId!,
+              "name": e.name,
+              "date": formattedDate,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
+              "distance": distanceDisplay,
+              "location":
+                  (e.location.latitude != null && e.location.longitude != null)
+                  ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                  : "Coordinates N/A",
+              "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
               "isUserCreator": "true", 
@@ -564,19 +737,17 @@ class _TicketPageState extends State<TicketPage> {
       final searches = response.data;
       print("Received search history response");
       print("Saved searches: ${searches?.recentSavedSearches?.length ?? 0}");
-      print("Unsaved searches: ${searches?.recentUnsavedSearches?.length ?? 0}");
-
-      if (searches?.recentUnsavedSearches != null) {
-        for (var search in searches!.recentUnsavedSearches!) {
-          print("Unsaved: '${search.searchQuery}' at ${search.createdAt}");
-        }
-      }
+      print(
+        "Unsaved searches: ${searches?.recentUnsavedSearches?.length ?? 0}",
+      );
 
       setState(() {
         recentSavedSearches =
-            (searches?.recentSavedSearches ?? BuiltList<EventSearchDTO>()).toList();
+            (searches?.recentSavedSearches ?? BuiltList<EventSearchDTO>())
+                .toList();
         recentUnsavedSearches =
-            (searches?.recentUnsavedSearches ?? BuiltList<EventSearchDTO>()).toList();
+            (searches?.recentUnsavedSearches ?? BuiltList<EventSearchDTO>())
+                .toList();
       });
     } catch (e) {
       print("Error fetching search history: $e");
@@ -598,9 +769,7 @@ class _TicketPageState extends State<TicketPage> {
   void _setReminder(EventData event) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          "Reminder set for ${event["name"] ?? 'this event'}!",
-        ),
+        content: Text("Reminder set for ${event["name"] ?? 'this event'}!"),
       ),
     );
   }
@@ -714,14 +883,16 @@ class _TicketPageState extends State<TicketPage> {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    const SizedBox(height: 20),
+                    Text("Current weather (placeholder): 52ºF"),
+                    const SizedBox(height: 10),
                     const Text(
                       "Event Description:",
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      event["description"] ?? "No detailed description provided.",
+                      event["description"] ??
+                          "No detailed description provided.",
                       style: const TextStyle(fontSize: 16),
                     ),
                     const SizedBox(height: 20),
@@ -740,9 +911,7 @@ class _TicketPageState extends State<TicketPage> {
 
                     const Divider(),
                     const SizedBox(height: 10),
-                    Text(
-                      "Hosted by: ${event["createdBy"] ?? "Anonymous"}",
-                    ),
+                    Text("Hosted by: ${event["createdBy"] ?? "Anonymous"}"),
                     const SizedBox(height: 8),
 
                     Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
@@ -880,10 +1049,10 @@ class _TicketPageState extends State<TicketPage> {
                     ),
                   ),
                   IconButton(
-                    onPressed: () {
-                      if (event["id"] != null) {
-                        _toggleInterested(event["id"]!);
-                      }
+                    onPressed: () => {
+                      event["id"] == null
+                          ? _toggleInterested(event["id"]!)
+                          : null,
                     },
                     icon: Icon(
                       isInterested ? Icons.star : Icons.star_border,
@@ -907,13 +1076,19 @@ class _TicketPageState extends State<TicketPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                event["description"] ?? "No details.",
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              Text(event["description"] ?? "No details."),
+              if (event["price"] != null && event["price"]!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  "Price: \$${event["price"]}",
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 8),
-              Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
             ],
           ),
         ),
@@ -933,18 +1108,120 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
+  Future<void> fetchContacts(BuildContext context) async {
+    if (!await FlutterContacts.requestPermission()) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Permission not granted")));
+      return;
+    }
+    final contacts = await FlutterContacts.getContacts();
+    if (mounted) {
+      setState(() {
+        contactList = contacts;
+      });
+    }
+    developer.log(contactList.toString());
+  }
+
+  Future<void> loadContacts() async {
+    if (contactList.isEmpty) {
+      return;
+    }
+
+    // Wait for authentication with a timeout instead of blocking loop
+    int retries = 0;
+    while ((authToken == null || authToken!.isEmpty) && retries < 5) {
+      await Future.delayed(Duration(milliseconds: 200));
+      retries++;
+    }
+    if (authToken == null || authToken!.isEmpty) {
+      developer.log(
+        "Cannot load contacts: User not authenticated after retries",
+      );
+      return;
+    }
+    List<Widget> contacts = [];
+    final api = ApiHandler.instance!.ContactsApiHandle.getDefaultApi();
+    final apiSocial = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+    final phoneNumbers = contactList
+        .where((contact) => contact.phones.isNotEmpty)
+        .map((contact) => contact.phones.first.number)
+        .toList();
+
+    if (phoneNumbers.isEmpty) {
+      return;
+    }
+
+    try {
+      final fetchedContacts = await api.contactsGetUsersByPhoneNumbersPost(
+        userContactsRequest: UserContactsRequest(
+          (b) => b..phoneNumbers.replace(phoneNumbers),
+        ),
+      );
+
+      if (fetchedContacts.data != null) {
+        for (var contact in fetchedContacts.data!) {
+          contacts.add(
+            Row(
+              children: [
+                Text(
+                  (contact.firstName ?? "") + " " + (contact.lastName ?? ""),
+                ),
+                IconButton(
+                  onPressed: () async {
+                    try {
+                      await apiSocial.meFriendsPost(
+                        friendRequest: FriendRequest(
+                          (b) => b..email = contact.username!,
+                        ),
+                      );
+                    } catch (e) {
+                      developer.log("Error sending friend request: $e");
+                    }
+                  },
+                  icon: Icon(Icons.add),
+                ),
+              ],
+            ),
+          );
+        }
+      }
+
+      // Update state and show dialog after current frame
+      if (mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !contactsAdded && contacts.isNotEmpty) {
+            setState(() {
+              contactsToAdd = contacts;
+              contactsAdded = true;
+            });
+            showDialog(
+              context: context,
+              builder: (context) => Dialog(child: Column(children: contacts)),
+            );
+          }
+        });
+      }
+    } catch (e) {
+      developer.log("Error loading contacts: $e");
+      // Don't show error to user if it's just a timing issue
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Please note that sliding box doesnt correctly work with hot reloads
     final filteredEvents = events
-        .where((event) =>
-            event["name"]!.toLowerCase().contains(searchQuery) ||
-            event["description"]!.toLowerCase().contains(searchQuery))
+        .where(
+          (event) =>
+              event["name"]!.toLowerCase().contains(searchQuery) ||
+              event["description"]!.toLowerCase().contains(searchQuery),
+        )
         .toList();
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Where to next?"),
+        title: Text("Where to next?"),
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_alt_outlined),
@@ -982,96 +1259,113 @@ class _TicketPageState extends State<TicketPage> {
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
-              Column(
-                children: [
-                  TextField(
-                    controller: searchController,
-                    focusNode: _searchFocusNode,
-                    decoration: InputDecoration(
-                      hintText: "Search events...",
-                      prefixIcon: IconButton(
-                        icon: const Icon(Icons.search),
-                        onPressed: () => _submitSearch(searchController.text),
-                      ),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.bookmark_border),
-                        onPressed: () async {
-                          final currentQuery = searchController.text.trim();
-
-                          if (currentQuery.isNotEmpty) {
-                            final query = currentQuery.toLowerCase();
-
-                            final existingSearch = _findSearchByQuery(query);
-
-                            if (existingSearch != null) {
-                              if (_isSearchSaved(query)) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Search already saved!')),
-                                );
-                              } else {
-                                await _saveSearch(existingSearch);
-                              }
-                            } else {
-                              final newSearch = EventSearchDTO(
-                                (b) => b
-                                  ..searchQuery = currentQuery
-                                  ..createdAt = DateTime.now().toUtc(),
-                              );
-
-                              await _saveSearch(newSearch);
-                            }
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Enter a search query to save.')),
-                            );
-                          }
-                        },
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onSubmitted: _submitSearch,
-                    onChanged: (value) {
-                      setState(() {
-                        searchQuery = value.toLowerCase();
-                      });
-                    },
-                    onTap: () {
-                      setState(() {
-                        _isSearchFocused = true;
-                      });
-                    },
+              TextField(
+                controller: searchController,
+                focusNode: _searchFocusNode,
+                decoration: InputDecoration(
+                  hintText: "Search events...",
+                  prefixIcon: IconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: () => _submitSearch(searchController.text),
                   ),
-                  if (_isSearchFocused && _recentSearches.isNotEmpty)
-                    Card(
-                      margin: const EdgeInsets.only(top: 2.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(10.0, 8.0, 10.0, 4.0),
-                            child: Text(
-                              "Recent Searches",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                color: Colors.grey.shade600,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _isSearchSaved(searchController.text.trim())
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                    ),
+                    onPressed: () async {
+                      final currentQuery = searchController.text.trim();
+
+                      if (currentQuery.isNotEmpty) {
+                        final query = currentQuery.toLowerCase();
+                        final existingSearch = _findSearchByQuery(query);
+
+                        if (existingSearch != null) {
+                          if (_isSearchSaved(query)) {
+                            // If already saved, allow unsaving
+                            await _unsaveSearch(existingSearch);
+                          } else {
+                            // If found (and unsaved), allow saving
+                            await _saveSearch(existingSearch);
+                          }
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Perform search first to log it, then save.',
                               ),
                             ),
+                          );
+                        }
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Enter a search query to save.'),
                           ),
-                          ListView.builder(
+                        );
+                      }
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onSubmitted: _submitSearch,
+                onChanged: (value) {
+                  setState(() {
+                    searchQuery = value.toLowerCase();
+                  });
+                },
+                onTap: () {
+                  setState(() {
+                    _isSearchFocused = true;
+                  });
+                },
+              ),
+              // FIX APPLIED HERE: Show if focused AND there are any recent searches (saved or unsaved)
+              if (_isSearchFocused && _recentSearches.isNotEmpty)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 300),
+                  child: Card(
+                    margin: const EdgeInsets.only(top: 2.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            10.0,
+                            8.0,
+                            10.0,
+                            4.0,
+                          ),
+                          child: Text(
+                            "Recent Searches",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ),
+                        Flexible(
+                          child: ListView.builder(
                             shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
                             itemCount: _recentSearches.length,
                             itemBuilder: (context, index) {
                               final query = _recentSearches[index];
                               return ListTile(
                                 dense: true,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 0,
+                                ),
                                 leading: const Icon(Icons.history, size: 18),
                                 title: Text(
                                   query,
-                                  style: const TextStyle(fontSize: 16)
+                                  style: const TextStyle(fontSize: 16),
                                 ),
                                 onTap: () {
                                   setState(() {
@@ -1080,17 +1374,22 @@ class _TicketPageState extends State<TicketPage> {
                                     _isSearchFocused = false;
                                     _searchFocusNode.unfocus();
                                   });
+                                  _submitSearch(query);
                                 },
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     IconButton(
                                       icon: Icon(
-                                        _isSearchSaved(query) ? Icons.bookmark : Icons.bookmark_border,
+                                        _isSearchSaved(query)
+                                            ? Icons.bookmark
+                                            : Icons.bookmark_border,
                                         size: 18,
                                       ),
                                       onPressed: () {
-                                        final search = _findSearchByQuery(query);
+                                        final search = _findSearchByQuery(
+                                          query,
+                                        );
                                         if (search != null) {
                                           if (_isSearchSaved(query)) {
                                             _unsaveSearch(search);
@@ -1107,24 +1406,72 @@ class _TicketPageState extends State<TicketPage> {
                               );
                             },
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                ],
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Text(
+                "Care to join your friends?",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              SizedBox(
+                height: 200,
+                child: isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : friendEvents.isEmpty
+                    ? const Center(child: Text("No friend events found."))
+                    : ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: friendEvents.length,
+                        itemBuilder: (context, index) {
+                          final friendEvent = friendEvents[index];
+                          return SizedBox(
+                            width: 300,
+                            child: buildEventCard(friendEvent),
+                          );
+                        },
+                      ),
               ),
               const SizedBox(height: 16),
+              Text(
+                "Discover events:",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              ),
+              SegmentedButton<bool>(
+                selected: {isRecommended},
+                onSelectionChanged: (value) =>
+                    setState(() => isRecommended = value.first),
+                segments: [
+                  ButtonSegment(value: true, label: Text("Recommended")),
+                  ButtonSegment(value: false, label: Text("All")),
+                ],
+              ),
               Expanded(
                 child: isLoading
                     ? const Center(child: CircularProgressIndicator())
-                    : filteredEvents.isEmpty
-                          ? Center(child: Text(searchQuery.isEmpty ? "No events found." : "No events match \"${searchController.text}\"."))
+                    : isRecommended
+                    ? (recommendedEvents.isEmpty
+                          ? const Center(
+                              child: Text("No recommended events found."),
+                            )
                           : ListView.builder(
-                              itemCount: filteredEvents.length,
+                              itemCount: recommendedEvents.length,
                               itemBuilder: (context, index) {
-                                final event = filteredEvents[index];
+                                final event = recommendedEvents[index];
                                 return buildEventCard(event);
                               },
-                            ),
+                            ))
+                    : (events.isEmpty
+                          ? const Center(child: Text("No events found."))
+                          : ListView.builder(
+                              itemCount: events.length,
+                              itemBuilder: (context, index) {
+                                final event = events[index];
+                                return buildEventCard(event);
+                              },
+                            )),
               ),
             ],
           ),
@@ -1189,6 +1536,82 @@ class _TicketPageState extends State<TicketPage> {
                     },
                     child: const Text("Apply Radius Filter"),
                   ),
+                  const Divider(),
+                  const SizedBox(height: 10),
+                  const Text(
+                    "Filter by Price",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+
+                  // MIN PRICE INPUT
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: minPriceController,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: "Minimum Price",
+                      prefixText: "\$ ",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+
+                  // MAX PRICE INPUT
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: maxPriceTextController,
+                    keyboardType: TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: "Maximum Price",
+                      prefixText: "\$ ",
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  TextButton(
+                    onPressed: () async {
+                      Navigator.pop(context);
+
+                      double? minPrice = double.tryParse(
+                        minPriceController.text.trim(),
+                      );
+                      double? maxPrice = double.tryParse(
+                        maxPriceTextController.text.trim(),
+                      );
+
+                      // Always call backend using maxPrice (if user entered it)
+                      setState(() => isLoading = true);
+                      await fetchEvents(maxPrice: maxPrice ?? this.maxPrice);
+
+                      // Additional frontend min-price filtering
+                      if (minPrice != null) {
+                        setState(() {
+                          events = events.where((event) {
+                            final p = double.tryParse(event["price"] ?? "");
+                            if (p == null) return false;
+                            return p >= minPrice;
+                          }).toList();
+                        });
+                      }
+
+                      // Also apply maxPrice on frontend for safety (optional)
+                      if (maxPrice != null) {
+                        setState(() {
+                          events = events.where((event) {
+                            final p = double.tryParse(event["price"] ?? "");
+                            if (p == null) return false;
+                            return p <= maxPrice;
+                          }).toList();
+                        });
+                      }
+                    },
+                    child: const Text("Apply Price Filter"),
+                  ),
                 ],
               ),
             );
@@ -1198,6 +1621,8 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  // placeholder for date range picker *** will be refined ***
+  // user picks a data range. convert to ISO string format. call fetchevent. setstate() triggers a rebuild.
   void _showDateRangePicker(BuildContext context) async {
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,
@@ -1206,9 +1631,11 @@ class _TicketPageState extends State<TicketPage> {
     );
 
     if (picked != null) {
+      // convert to ISO-8601 strings
       final String startIso = picked.start.toIso8601String();
       final String endIso = picked.end.toIso8601String();
 
+      // re-fetch data from backend with date range applied
       setState(() {
         isLoading = true;
       });
@@ -1216,6 +1643,8 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
+  // placeholder for alphabetical options *** will be refined ***
+  // sorting is instant (does not need API call) --> setState() to trigger rebuild
   void _showAlphabeticalOptions(BuildContext context) {
     showDialog(
       context: context,
@@ -1229,8 +1658,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => (a)["name"]!.toLowerCase().compareTo(
-                      (b)["name"]!.toLowerCase(),
+                    (a, b) => a["name"]!.toLowerCase().compareTo(
+                      b["name"]!.toLowerCase(),
                     ),
                   );
                 });
@@ -1247,8 +1676,8 @@ class _TicketPageState extends State<TicketPage> {
 
                 setState(() {
                   events.sort(
-                    (a, b) => (b)["name"]!.toLowerCase().compareTo(
-                      (a)["name"]!.toLowerCase(),
+                    (a, b) => b["name"]!.toLowerCase().compareTo(
+                      a["name"]!.toLowerCase(),
                     ),
                   );
                 });

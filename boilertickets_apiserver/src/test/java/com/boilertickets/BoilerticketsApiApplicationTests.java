@@ -3,11 +3,17 @@ package com.boilertickets;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.time.OffsetDateTime;
+import java.time.temporal.TemporalAmount;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static org.hamcrest.Matchers.greaterThan;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Order;
@@ -21,6 +27,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,9 +39,15 @@ import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.services.AuthDBPostgres;
 import com.boilertickets.auth.services.AuthService;
+import com.boilertickets.contacts.api.model.UserContactsRequest;
+import com.boilertickets.events.EventDB;
+import com.boilertickets.events.EventDBPostgres;
+import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.EventSearchSaveDTO;
+import com.boilertickets.events.api.model.Location;
 import com.boilertickets.events.api.model.SearchesGet200Response;
+import com.boilertickets.model.Event;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 // @ActiveProfiles(value = "test")
@@ -42,8 +56,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class BoilerticketsApiApplicationTests {
     Logger logger = Logger.getLogger(BoilerticketsApiApplicationTests.class.getName());
-    String testUserEmail = "registertest@boilertickets.com";
-    String testUserPassword = "securepassword";
+    String testUserEmail = "chrisEvans@gmail.com";
+    String testUserPassword = "Googlele";
     String testUserUsername = "registertestuser";
     String testUserFirstName = "Register";
     String testUserLastName = "Test";
@@ -56,174 +70,106 @@ class BoilerticketsApiApplicationTests {
     private MockMvc mockMvc;
 
     String sessionToken = "";
-    // @Test
-    // @Order(1)
-    // void register() throws Exception {
-    // ObjectMapper objectMapper = new ObjectMapper();
-    // UserCreate userCreate = new UserCreate(testUserEmail, testUserPassword,
-    // testUserFirstName, testUserLastName,
-    // testUserUsername);
-    // String jsonUserCreate = objectMapper.writeValueAsString(userCreate);
-    // this.mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(jsonUserCreate))
-    // .andExpect(status().isOk());
-    // }
 
-    // @Test
-    // @Order(2)
-    // void loginWithoutVerifying() throws Exception {
-    // AuthService.test = true;
-    // ObjectMapper objectMapper = new ObjectMapper();
-    // AuthRequest authRequest = new AuthRequest("registertest@boilertickets.com",
-    // "securepassword");
-    // String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
-    // this.mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest))
-    // .andExpect(status().is(greaterThan(399)));
-    // }
+    @Test
+    void localTest() throws Exception {
+        // Simple test to check DB connection works
+        mockMvc.perform(post("/auth/login"));
+        ObjectMapper objectMapper = new ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+        AuthRequest authRequest = new AuthRequest("chrisEvans@gmail.com", "Googlele");
+        String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
+        ResultActions resultActs = this.mockMvc
+                .perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest));
+        String responseString = resultActs.andReturn().getResponse().getContentAsString();
+        logger.log(Level.INFO, "Login response: {0}", responseString);
+        // Extract token from response
+        // Assuming response is like: {"message":"<token>"}
+        loginToken = objectMapper.readTree(responseString).get("message").asText();
+        EventDB db = EventDBPostgres.getInstance().get();
+        EventDTO expensiveEvent = new EventDTO()
+                .eventId(null)
+                .name("expensive event")
+                .description("expensive event description")
+                .dateTime(OffsetDateTime.now().plusDays(1))
+                .location(
+                        new Location().latitude(0.0).longitude(0.0))
+                .hostId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                .organizerId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                ._private(false)
+                .internalTicketCount(20)
+                .internalOfferings(null)
+                .externalOfferings(null)
+                .minimumPrice(3000.0);
+        EventDTO cheapEvent = new EventDTO()
+                .eventId(null)
+                .name("cheap event")
+                .description("cheap event description")
+                .dateTime(OffsetDateTime.now().plusDays(1))
+                .location(
+                        new Location().latitude(0.0).longitude(0.0))
+                .hostId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                .organizerId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
+                ._private(false)
+                .internalTicketCount(20)
+                .internalOfferings(null)
+                .externalOfferings(null)
+                .minimumPrice(3.0);
+        db.insertEvent(new Event(cheapEvent));
+        db.insertEvent(new Event(expensiveEvent));
+        // Executing empty search
+        MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
+        map.add("q", "");
+        map.add("maxPrice", "30.0");
+        map.add("lat", "0.0");
+        map.add("lon", "0.0");
+        map.add("radiusMeters","30000");
+        map.add("startDate", "");
+        map.add("endDate", "");
 
-    // @Test
-    // @Order(3)
-    // void verifyEmail() throws Exception {
-    // String verificationCode = getVerificationCode();
-    // // The password hash is used as the verification code
-    // this.mockMvc.perform(get("/auth/verify?token=" +
-    // verificationCode)).andExpect(status().isOk());
-    // assertTrue(checkUserVerified(testUserEmail));
-    // }
+        MockHttpServletResponse result = mockMvc
+                .perform(get("/events/").params(map).header("X-Session-Token", "Bearer " + loginToken)).andReturn().getResponse();
+        logger.info(result.getContentAsString());
+    }
 
-    // @Test
-    // @Order(4)
-    // void testAttempt() throws Exception {
-    // this.mockMvc.perform(get("/events/friends/attending")).andDo(((mvcResult) ->
-    // {
-    // String responseContent = mvcResult.getResponse().getContentAsString();
-    // // logger.info("Response Content: " + responseContent);
-    // })).andDo((response) -> {
-    // // logger.info("Response Status: " + response.getResponse().getStatus());
-    // });
-    // }
+    @Test
+    void ContactsTest() throws Exception {
+        ObjectMapper objectMapper = new ObjectMapper()
+                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
 
-    // @Test
-    // @Order(5)
-    // void testTearDown() throws Exception {
-    // // Clean up test user
-    // Connection conn = AuthDBPostgres.getConnection()
-    // .orElseThrow(() -> new Exception("Failed to get DB connection"));
-    // String deleteQuery = String.format("DELETE FROM users WHERE email = '%s';",
-    // "registertest@boilertickets.com");
-    // conn.createStatement().executeUpdate(deleteQuery);
-    // }
+        // Login to get a session token
+        AuthRequest authRequest = new AuthRequest("chrisEvans@gmail.com", "Googlele");
+        String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
+        ResultActions resultActs = this.mockMvc
+                .perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest));
+        String responseString = resultActs.andReturn().getResponse().getContentAsString();
+        String loginToken = objectMapper.readTree(responseString).get("message").asText();
 
-    // // Retrieve the verification code from the database for the test user
-    // String getVerificationCode() throws Exception {
-    // Connection conn = AuthDBPostgres.getConnection()
-    // .orElseThrow(() -> new Exception("Failed to get DB connection"));
-    // String selectQuery = String.format("SELECT password_hash FROM users WHERE
-    // email = '%s';", testUserEmail);
-    // ResultSet result = conn.createStatement().executeQuery(selectQuery);
-    // if (result.next()) {
-    // String verificationCode = Base64.getUrlEncoder().withoutPadding()
-    // .encodeToString(result.getBytes("password_hash"));
-    // logger.info("Hash from DB: " + result.getString("password_hash"));
-    // logger.info("Verification Code: " + verificationCode);
-    // return verificationCode;
-    // } else {
-    // throw new Exception("Test user not found in database");
-    // }
-    // }
+        // Assume users with these phone numbers exist in the test database
+        List<String> phoneNumbers = Arrays.asList("0987654321", "1111111111");
+        UserContactsRequest contactsRequest = new UserContactsRequest().phoneNumbers(phoneNumbers);
+        String jsonContactsRequest = objectMapper.writeValueAsString(contactsRequest);
 
-    // @Test
-    // void localTest() throws Exception {
-    // // Simple test to check DB connection works
-    // mockMvc.perform(post("/auth/login"));
-    // ObjectMapper objectMapper = new ObjectMapper()
-    // .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
-    // AuthRequest authRequest = new AuthRequest("chrisEvans@gmail.com",
-    // "Googlele");
-    // String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
-    // ResultActions resultActs = this.mockMvc
-    // .perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(jsonAuthRequest));
-    // String responseString =
-    // resultActs.andReturn().getResponse().getContentAsString();
-    // logger.log(Level.INFO, "Login response: {0}", responseString);
-    // // Extract token from response
-    // // Assuming response is like: {"message":"<token>"}
-    // loginToken = objectMapper.readTree(responseString).get("message").asText();
+        MvcResult result = mockMvc.perform(post("/contacts/getUsersByPhoneNumbers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonContactsRequest)
+                .header("X-Session-Token", "Bearer " + loginToken))
+                .andExpect(status().isOk())
+                .andReturn();
 
-    // // Executing empty search
-    // EventSearchDTO searchBody = new EventSearchDTO()
-    // .searchQuery("testQuery")
-    // .latitude(0.0)
-    // .longitude(0.0)
-    // .searchRadiusMeters(20)
-    // .startDate(OffsetDateTime.now().plusDays(2))
-    // .endDate(OffsetDateTime.now().plusDays(4))
-    // .saved(false);
-    // String jsonSearch = objectMapper.writeValueAsString(searchBody);
-    // MvcResult result = mockMvc.perform(get("/events").header("X-Session-Token",
-    // "Bearer " + loginToken)
-    // .contentType(MediaType.APPLICATION_JSON).content(jsonSearch)).andReturn();
+        String content = result.getResponse().getContentAsString();
+        logger.info(content);
+        List<Map<String, String>> users = objectMapper.readValue(content, new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, String>>>() {});
 
-    // String resBody = result.getResponse().getContentAsString();
-    // logger.log(Level.INFO, "Search response:\n\t{0}", resBody);
+        // Assuming 2 of the 3 phone numbers are found
+        assertEquals(2, users.size());
 
-    // // listing searches
-    // MockHttpServletResponse resp = mockMvc
-    // .perform(get("/events/searches").header("X-Session-Token", "Bearer " +
-    // loginToken)).andReturn()
-    // .getResponse();
-    // String respString = resp.getContentAsString();
-    // logger.log(Level.INFO, "SearchList: \n\t{0}", respString);
-    // SearchesGet200Response respObj = objectMapper.readValue(respString,
-    // SearchesGet200Response.class);
-    // OffsetDateTime createdAt =
-    // respObj.getRecentUnsavedSearches().get(0).getCreatedAt();
+        Map<String, String> userAInfo = users.stream().filter(u -> u.get("username").equals("benAdmin@gmail.com")).findFirst().get();
+        assertEquals("Ben", userAInfo.get("firstName"));
+        assertEquals("Admin", userAInfo.get("lastName"));
 
-    // // save most recent search
-    // EventSearchSaveDTO searchSaveDTO = new
-    // EventSearchSaveDTO().createdAt(createdAt);
-    // String jsonSearchSaveDTO = objectMapper.writeValueAsString(searchSaveDTO);
-    // MockHttpServletResponse searchSaveResp = mockMvc
-    // .perform(post("/events/searches/saved").header("X-Session-Token", "Bearer " +
-    // loginToken)
-    // .contentType(MediaType.APPLICATION_JSON).content(jsonSearchSaveDTO))
-    // .andReturn().getResponse();
-
-    // // list searches again
-    // resp = mockMvc.perform(get("/events/searches").header("X-Session-Token",
-    // "Bearer " + loginToken)).andReturn()
-    // .getResponse();
-    // respString = resp.getContentAsString();
-    // logger.log(Level.INFO, "SearchList: \n\t{0}", respString);
-
-    // // unsave previously saved search
-    // EventSearchSaveDTO searchUnsaveDTO = new
-    // EventSearchSaveDTO().createdAt(createdAt);
-    // String jsonSearchUnsaveDTO =
-    // objectMapper.writeValueAsString(searchUnsaveDTO);
-    // MockHttpServletResponse searchUnsaveResp = mockMvc
-    // .perform(delete("/events/searches/saved").header("X-Session-Token", "Bearer "
-    // + loginToken)
-    // .contentType(MediaType.APPLICATION_JSON).content(jsonSearchUnsaveDTO))
-    // .andReturn().getResponse();
-
-    // // list searches again
-    // resp = mockMvc.perform(get("/events/searches").header("X-Session-Token",
-    // "Bearer " + loginToken)).andReturn()
-    // .getResponse();
-    // respString = resp.getContentAsString();
-    // logger.log(Level.INFO, "SearchList: \n\t{0}", respString);
-    // }
-
-    // boolean checkUserVerified(String email) throws Exception {
-    // Connection conn = AuthDBPostgres.getConnection()
-    // .orElseThrow(() -> new Exception("Failed to get DB connection"));
-    // String selectQuery = String.format("SELECT account_verified FROM users WHERE
-    // email = '%s';", email);
-    // ResultSet result = conn.createStatement().executeQuery(selectQuery);
-    // if (result.next()) {
-    // return result.getBoolean("account_verified");
-    // } else {
-    // throw new Exception("Test user not found in database");
-    // }
-    // }
+        Map<String, String> userBInfo = users.stream().filter(u -> u.get("username").equals("tmccabe@example.com")).findFirst().get();
+        assertEquals("Thomas", userBInfo.get("firstName"));
+        assertEquals("McCabe", userBInfo.get("lastName"));
+    }
 }

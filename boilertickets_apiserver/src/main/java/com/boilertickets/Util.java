@@ -27,6 +27,9 @@ public class Util {
     public static Optional<User> getCurrentUser() {
         try {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || authentication.getPrincipal() == null) {
+                return Optional.<User>empty();
+            }
             User user = (User) authentication.getPrincipal();
             return Optional.of(user);
         } catch (Exception e) {
@@ -35,16 +38,23 @@ public class Util {
     }
 
     public static EventDTO toEventDTO(Event e) {
-        EventDTO edto = (new EventDTO(e.getName(), e.getDescription(), e.getDateTime(), e.getLocation(), e.getHostID(),
-                e.getOrganizerId()));
-
+        EventDTO edto = new EventDTO();
+        edto.name(e.getName());
+        edto.eventId(e.getEventId());
+        edto.description(e.getDescription());
+        edto.dateTime(e.getDateTime());
+        edto.location(e.getLocation());
+        edto.hostId(e.getHostID());
+        edto.organizerId(e.getOrganizerId());
         edto._private(e.getPrivate());
         edto.internalTicketCount(e.getInternalTicketCount());
         edto.setExternalOfferings(e.getExternalOfferings());
         edto.setInternalOfferings(e.getInternalOfferings());
+        edto.minimumPrice(e.getMinimumPrice());
+        edto.createdAt(e.getCreatedAt());
         return edto;
     }
-
+    
     public static List<ExternalTicketOffering> externalTicketOfferingFromJson(String string) {
         LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingFromJson not implemented");
         return List.of();

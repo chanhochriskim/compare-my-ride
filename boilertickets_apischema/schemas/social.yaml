@@ -74,6 +74,24 @@ components:
           type: string
           format: date-time
 paths:
+  /{userId}:
+    get:
+      summary: Get user profile by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '404':
+          description: User not found
   /me:
     get:
       summary: Get current user's profile
@@ -104,6 +122,8 @@ paths:
                 bio:
                   type: string
                 password:
+                  type: string
+                phoneNumber:
                   type: string
       responses:
         '200':

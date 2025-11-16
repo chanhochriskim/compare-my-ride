@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:boilertickets/api_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:boilertickets/pages/login_page.dart';
@@ -6,11 +8,28 @@ import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'dart:async';
+import 'dart:developer' as developer;
 
 Future<void> queryUpdates() async {
-  // TODO: check for updates on the server
+  while (authToken == null || authToken!.isEmpty) {
+    await Future.delayed(Duration(seconds: 10));
+  }
+  final api = ApiHandler.instance!.NotificationsApiHandle.getDefaultApi();
   while (true) {
+    final response = await api.notificationsGet();
+    developer.log(response.toString());
     await Future.delayed(Duration(seconds: 10)); // every 10 sec
+    for (var notification in response.data!) {
+      developer.log(notification.toString());
+      AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          channelKey: 'basic_channel',
+          id: int.parse(notification.notificationId ?? "0"),
+          title: "Check out this event!",
+          body: notification.message,
+        ),
+      );
+    }
   }
 }
 
@@ -19,7 +38,13 @@ Future<void> main() async {
   await Firebase.initializeApp();
 
   // android emulator: 10.0.2.2 if not, localhost:8080
-  final String apiUrl = "http://localhost:8080"; 
+  String apiUrl = "";
+  // Check your device's ip
+  if (Platform.isAndroid) {
+    apiUrl = "http://192.168.4.59:8080";
+  } else {
+    apiUrl = "http://localhost:8080";
+  }
   ApiHandler.instance = ApiHandler(apiUrl);
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [

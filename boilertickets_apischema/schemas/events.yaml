@@ -110,6 +110,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExternalTicketOffering"
+        minimum_price:
+          type: number
+          format: double
+        createdAt:
+          type: string
+          format: date-time
     EventSearchDTO:
       type: object
       properties:
@@ -132,6 +138,9 @@ components:
         createdAt:
           type: string
           format: date-time
+        maxPrice:
+          type: number
+          format: double
         saved:
           type: boolean
     EventSearchSaveDTO:
@@ -194,6 +203,11 @@ paths:
           schema:
             type: string
             format: date-time
+        - in: query
+          name: maxPrice
+          schema:
+            type: number
+            format: double
       responses:
         "200":
           description: Success

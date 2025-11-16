@@ -13,6 +13,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
+import org.springframework.web.bind.annotation.RequestParam; 
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
@@ -197,7 +199,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
-            @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate) {
+            @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
         // search for events
         if (eventDB == null) {
             l.error("Could not build db connection");
@@ -212,16 +214,15 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         l.info("searching for events q=" + q + " lat=" + lat + " lon=" + lon + " radiusMeters=" + radiusMeters
                 + " startDate=" + startDate + " endDate=" + endDate);
 
-        Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate);
-        l.info("Searched events");
+        Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate, maxPrice);
         eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO()
                 .searchQuery(q)
                 .latitude(lat)
                 .longitude(lon)
                 .searchRadiusMeters(radiusMeters)
                 .startDate(startDate)
-                .endDate(endDate));
-        l.info("Logged event search");
+                .endDate(endDate)
+                .maxPrice(maxPrice));
         if (opEvents.isEmpty()) {
             l.info("Returning no events");
             return ResponseEntity.notFound().build();//(List.of());
@@ -229,7 +230,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         l.info("Returning some events");
         List<EventDTO> dtos = new ArrayList<>();
         for (Event e : opEvents.get()) {
-            dtos.add((EventDTO) e);
+            dtos.add(Util.toEventDTO(e));
             l.info("DTO: {}", dtos.get(dtos.size() - 1));
         }
         return ResponseEntity.ok(dtos);
@@ -319,6 +320,49 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
         eventDB.markEventAsInterested(opUser.get().getUserId(), body);
         return ResponseEntity.ok().build();
+    }
+
+    // get the current authenticated user, find location, and pass it to your new database method
+    // TODO: implement Util.getCurrentUser(), which gets user's location
+    // This is new endpoint 4 location based recommendation
+    @GetMapping("/recommendations/location") // TODO: might needed to be changed based on our structure (ask Ben later)
+    public ResponseEntity<List<EventDTO>> getLocationRecommendations(@Valid Double userLat, @Valid Double userLon) {
+        Optional<User> opUser = Util.getCurrentUser();
+        User u = null;
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user");
+            return ResponseEntity.status(501).build();
+        } else {
+            u = opUser.get();
+        }
+
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(501).build();
+        }
+
+        if (userLat == null || userLon == null) {
+            l.warn("User {} has no location set, cannot provide location recommendations.", u.getUserId());
+            return ResponseEntity.ok(List.of()); 
+        }
+
+        Integer radiusMeters = 50000; // HACK : 50km
+
+        // call database
+        // Note: getRecommendationsByLocation expects (lat, lon) but SQL uses (lon, lat) internally
+        Optional<List<Event>> opEvents = eventDB.getRecommendationsByLocation(userLat, userLon, radiusMeters);
+
+        // return result
+        if (opEvents.isPresent()) {
+            List<Event> events = opEvents.get();
+            // XXX: convert List<Event> to List<EventDTO> : copied from other endpoints, might be wrong.
+            List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
+                    .collect(Collectors.toList());
+            return ResponseEntity.ok(eventDTOs);
+        } else {
+            // failed?!
+            return ResponseEntity.status(501).build();
+        }
     }
 
     @Override

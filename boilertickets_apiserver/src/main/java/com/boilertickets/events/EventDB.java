@@ -38,7 +38,7 @@ public abstract class EventDB {
     public abstract boolean updateEvent(UUID ownerId, UUID eventId, Event updated);
 
     public abstract Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
-            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate);
+            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate, Double maxPrice);
 
     public abstract Optional<Event> createEvent(UUID ownerId, Event toCreate);
 
@@ -67,6 +67,12 @@ public abstract class EventDB {
     public abstract void markUserAsAttending(UUID user, UUID event);
 
     public abstract void markEventAsInterested(UUID user, UUID event);
+
+    public abstract Optional<List<Event>> getRecommendationsByLocation(Double lat, Double lon, Integer radiusMeters);
+
+    public abstract Optional<Double> getEventLatitude(UUID _EventID);
+    
+    public abstract Optional<Double> getEventLongitude(UUID _EventID);
 
     public abstract List<EventSearchDTO> getRecentSavedSearchesItem(UUID userId);
     
