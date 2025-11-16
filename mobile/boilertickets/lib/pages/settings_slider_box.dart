@@ -4,10 +4,16 @@ import 'package:boilertickets/variables.dart';
 import 'package:boilertickets/ui_variables.dart';
 import 'dart:developer' as developer;
 import 'package:boilertickets/ui_elements.dart';
+import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
-class SettingsSliderBox extends StatelessWidget {
+class SettingsSliderBox extends StatefulWidget {
   const SettingsSliderBox({super.key});
 
+  @override
+  State<SettingsSliderBox> createState() => _SettingsSliderBoxState();
+}
+
+class _SettingsSliderBoxState extends State<SettingsSliderBox> {
   void selectNewPhoto() {
     developer.log("Select New Photo");
   }
@@ -43,6 +49,29 @@ class SettingsSliderBox extends StatelessWidget {
               ),
             );
           },
+        );
+      },
+    );
+  }
+
+  void changeColorScheme(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          child: Column(
+            children: [
+              Text("Change Color Scheme"),
+              ColorPicker(
+                pickerColor: UIVariables.buttonAccentColor,
+                onColorChanged: (color) {
+                  setState(() {
+                  UIVariables.buttonAccentColor = color;
+                });
+                },
+              ),
+            ],
+          ),
         );
       },
     );
@@ -105,6 +134,12 @@ class SettingsSliderBox extends StatelessWidget {
                 color: UIVariables.buttonAccentColor,
               ),
             ],
+          ),
+          BoilerTicketsButton(
+            text: "Change color scheme",
+            onPressed: () => changeColorScheme(context),
+            bgColor: UIVariables.buttonAccentColor,
+            textColor: UIVariables.buttonTextColor,
           ),
           SizedBox(height: 16),
           BoilerTicketsButton(
