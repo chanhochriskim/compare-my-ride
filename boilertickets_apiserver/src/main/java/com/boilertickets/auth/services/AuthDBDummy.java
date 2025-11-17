@@ -8,8 +8,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
-import org.springframework.stereotype.Repository;
-
 import com.boilertickets.model.Session;
 import com.boilertickets.model.User;
 

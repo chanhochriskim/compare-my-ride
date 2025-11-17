@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
-import org.springframework.web.bind.annotation.RequestParam; 
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;

@@ -5,8 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
-import java.lang.StackWalker.Option;
-import java.net.ConnectException;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
