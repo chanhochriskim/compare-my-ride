@@ -1,92 +1,125 @@
-// // SQL logic -- JDBC logic for INSERT / SELECT (from commentDB abstract class)
-// package com.boilertickets.comments;
+package com.boilertickets.comments;
 
-// import java.sql.Connection;
-// import java.sql.DriverManager;
-// import java.sql.PreparedStatement;
-// import java.sql.ResultSet;
-// import java.sql.SQLException;
-// import java.util.ArrayList;
-// import java.util.List;
-// import java.util.Optional;
-// import java.util.UUID;
+import com.boilertickets.model.Comment;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Repository;
 
-// import org.slf4j.Logger;
-// import org.springframework.stereotype.Repository;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
-// import com.boilertickets.model.Comment;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
-// @Repository
-// public class CommentDBPostgres extends CommentDB {
+/**
+ * Postgres implementation of CommentDB using plain JDBC.
+ */
+@Repository
+public class CommentDBPostgres extends CommentDB {
 
-//     // Logger for debugging / monitoring
-//     Logger l = org.slf4j.LoggerFactory.getLogger(CommentDBPostgres.class);
+    private static final Logger l = LoggerFactory.getLogger(CommentDBPostgres.class);
 
-//     // Connection details (same pattern used in EventDBPostgres)
-//     private static String url = "jdbc:postgresql://localhost:5432";
-//     private static String database = System.getenv("PGDATABASE");
-//     private static String password = System.getenv("PGPASSWORD");
-//     private static String user = System.getenv("PGUSER");
+    // These match the style from EventDBPostgres
+    private static final String URL      = "jdbc:postgresql://localhost:5432";
+    private static final String DATABASE = System.getenv("PGDATABASE");
+    private static final String USER     = System.getenv("PGUSER");
+    private static final String PASSWORD = System.getenv("PGPASSWORD");
 
-//     private static final String INSERT_COMMENT
-//             = "INSERT INTO comments (comment_id, event_id, username, content, created_at) VALUES (?, ?, ?, ?, ?)";
-//     private static final String SELECT_COMMENTS
-//             = "SELECT * FROM comments WHERE event_id = ? ORDER BY created_at ASC";
+    // ----- SQL queries -----
+    private static final String GET_COMMENTS_FOR_EVENT =
+            "SELECT c.comment_id, c.event_id, c.user_id, c.content, " +
+            "       c.created_at, c.updated_at, c.is_deleted, u.username " +
+            "FROM comments c " +
+            "JOIN users u ON c.user_id = u.user_id " +
+            "WHERE c.event_id = ? " +
+            "  AND c.is_deleted = FALSE " +
+            "ORDER BY c.created_at ASC";
 
-//     private static CommentDBPostgres instance = null;
+    private static final String INSERT_COMMENT =
+            "INSERT INTO comments (event_id, user_id, content) " +
+            "VALUES (?, ?, ?) " +
+            "RETURNING comment_id, event_id, user_id, content, " +
+            "          created_at, updated_at, is_deleted";
 
-//     public static Optional<CommentDB> getInstance() {
-//         if (instance == null) {
-//             instance = new CommentDBPostgres();
-//         }
-//         return Optional.of(instance);
-//     }
+    private static final String SOFT_DELETE_COMMENT =
+            "UPDATE comments " +
+            "SET is_deleted = TRUE, updated_at = NOW() " +
+            "WHERE comment_id = ? AND user_id = ? AND is_deleted = FALSE";
 
-//     private static Connection getConnection() throws SQLException {
-//         String dbUrl = url + "/" + database;
-//         return DriverManager.getConnection(dbUrl, user, password);
-//     }
 
-//     // abstract methods from CommentDB
-//     @Override
-//     public List<Comment> getCommentsForEvent(UUID eventId) {
-//         List<Comment> comments = new ArrayList<>();
-//         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(SELECT_COMMENTS)) {
+    private Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL + "/" + DATABASE, USER, PASSWORD);
+    }
 
-//             ps.setObject(1, eventId);
-//             ResultSet rs = ps.executeQuery();
+    // ----- Implement CommentDB methods -----
+    @Override
+    public List<Comment> getCommentsForEvent(UUID eventId) {
+        List<Comment> comments = new ArrayList<>();
 
-//             while (rs.next()) {
-//                 comments.add(new Comment(rs));
-//             }
-//             l.info("Fetched {} comments for event {}", comments.size(), eventId);
-//         } catch (SQLException e) {
-//             l.error("Error fetching comments for event {}", eventId, e);
-//         }
-//         return comments;
-//     }
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(GET_COMMENTS_FOR_EVENT)) {
 
-//     @Override
-//     public Optional<Comment> createComment(Comment comment) {
-//         try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement(INSERT_COMMENT)) {
+            stmt.setObject(1, eventId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    comments.add(new Comment(rs));
+                }
+            }
+        } catch (SQLException e) {
+            l.error("Error fetching comments for event {}", eventId, e);
+        }
 
-//             ps.setObject(1, comment.getCommentId());
-//             ps.setObject(2, comment.getEventId());
-//             ps.setString(3, comment.getUsername());
-//             ps.setString(4, comment.getContent());
-//             ps.setObject(5, comment.getCreatedAt());
+        return comments;
+    }
 
-//             ps.executeUpdate();
-//             l.info("Inserted comment {} for event {}", comment.getCommentId(), comment.getEventId());
-//             return Optional.of(comment);
+    @Override
+    public Comment addComment(UUID eventId, UUID userId, String content) {
+        // Basic guard; you can add more validation later if needed
+        if (content == null || content.trim().isEmpty()) {
+            l.warn("Attempted to add empty comment for event {}", eventId);
+            return null;
+        }
 
-//         } catch (SQLException e) {
-//             if ("23503".equals(e.getSQLState())) { // foreign key violation
-//                 l.warn("Invalid event_id {} for comment {}", comment.getEventId(), comment.getCommentId());
-//             } else {
-//                 l.error("Error inserting comment", e);
-//             }
-//             return Optional.empty();
-//         }
-//     }
-// }
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(INSERT_COMMENT)) {
+
+            stmt.setObject(1, eventId);
+            stmt.setObject(2, userId);
+            stmt.setString(3, content.trim());
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    // NOTE: this ResultSet does not include username; that's fine
+                    // for now since the API can refetch or you can extend the RETURNING
+                    return new Comment(rs);
+                }
+            }
+        } catch (SQLException e) {
+            l.error("Error adding comment for event {} and user {}", eventId, userId, e);
+        }
+
+        return null;
+    }
+
+    @Override
+    public boolean softDeleteComment(UUID commentId, UUID userId) {
+        int rowsUpdated = 0;
+
+        try (Connection conn = getConnection();
+             PreparedStatement stmt = conn.prepareStatement(SOFT_DELETE_COMMENT)) {
+
+            stmt.setObject(1, commentId);
+            stmt.setObject(2, userId);
+
+            rowsUpdated = stmt.executeUpdate();
+        } catch (SQLException e) {
+            l.error("Error soft-deleting comment {} by user {}", commentId, userId, e);
+        }
+
+        return rowsUpdated > 0;
+    }
+}

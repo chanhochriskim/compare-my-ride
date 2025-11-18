@@ -1,73 +1,167 @@
-// // model class for comments --> defines data & constructor including ResultSet
-// package com.boilertickets.model;
+package com.boilertickets.model;
 
-// import java.sql.ResultSet; // converts db results (resultset) into Comment objects
-// import java.sql.SQLException;
-// import java.time.OffsetDateTime;
-// import java.util.UUID;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.UUID;
 
-// public class Comment {
+/**
+ * Represents a comment left by a user on an event.
+ *
+ * DB mapping:
+ *  - comments.comment_id   -> commentId
+ *  - comments.event_id     -> eventId
+ *  - comments.user_id      -> userId
+ *  - comments.content      -> content
+ *  - comments.created_at   -> createdAt
+ *  - comments.updated_at   -> updatedAt
+ *  - comments.is_deleted   -> isDeleted
+ *
+ *  When joined with users:
+ *  - users.username        -> username
+ */
+public class Comment {
 
-//     public Comment() {
-//     } // default constructor
+    private UUID commentId;
+    private UUID eventId;
+    private UUID userId;
+    private String username;        // populated when we JOIN with users 
+    private String content;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
+    private boolean isDeleted;
 
-//     private UUID commentId;
-//     private UUID eventId;
-//     private String eventTitle; // temporary bridge field (user story #5 related)
-//     private String username;
-//     private String content;
-//     private OffsetDateTime createdAt;
+    public Comment() {
+        // default constructor
+    }
 
-//     // used when a new comment is created by user (frontend sends POST) ex: in commentAPI, when someone posts a comment.
-//     public Comment(UUID eventId, String username, String content) {
-//         this.commentId = UUID.randomUUID();
-//         this.eventId = eventId;
-//         this.username = username;
-//         this.content = content;
-//         this.createdAt = OffsetDateTime.now();
-//     }
+    public Comment(UUID commentId,
+                   UUID eventId,
+                   UUID userId,
+                   String username,
+                   String content,
+                   OffsetDateTime createdAt,
+                   OffsetDateTime updatedAt,
+                   boolean isDeleted) {
+        this.commentId = commentId;
+        this.eventId = eventId;
+        this.userId = userId;
+        this.username = username;
+        this.content = content;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.isDeleted = isDeleted;
+    }
 
-//     // temporary eventTitle constructor (user story #5 related)
-//     public Comment(String eventTitle, String username, String content) {
-//         this.commentId = UUID.randomUUID();
-//         this.eventTitle = eventTitle;
-//         this.username = username;
-//         this.content = content;
-//         this.createdAt = OffsetDateTime.now();
-//     }
+    /**
+     * Convenience constructor for mapping directly from a ResultSet.
+     * Expects columns:
+     *   comment_id, event_id, user_id, content, created_at, updated_at, is_deleted
+     * and optionally "username" if joined with users.
+     */
+    public Comment(ResultSet rs) throws SQLException {
+        this.commentId = (UUID) rs.getObject("comment_id");
+        this.eventId = (UUID) rs.getObject("event_id");
+        this.userId = (UUID) rs.getObject("user_id");
+        this.content = rs.getString("content");
 
-//     // used when reading comments from db, ex: in CommentDBPostgres when we do a SELECT query 
-//     public Comment(ResultSet rs) throws SQLException {
-//         this.commentId = (UUID) rs.getObject("comment_id");
-//         this.eventId = (UUID) rs.getObject("event_id");
-//         this.username = rs.getString("username");
-//         this.content = rs.getString("content"); // content = text basically just fyi 
-//         this.createdAt = rs.getObject("created_at", OffsetDateTime.class);
-//     }
+        // Map timestamps; handle possible nulls defensively
+        java.sql.Timestamp createdTs = rs.getTimestamp("created_at");
+        if (createdTs != null) {
+            this.createdAt = createdTs.toInstant().atOffset(ZoneOffset.UTC);
+        }
 
-//     // --> followings are all getters
-//     public UUID getCommentId() {
-//         return commentId;
-//     }
+        java.sql.Timestamp updatedTs = null;
+        try {
+            updatedTs = rs.getTimestamp("updated_at");
+        } catch (SQLException ignored) {
+            // some queries might not select updated_at; safe to ignore
+        }
+        if (updatedTs != null) {
+            this.updatedAt = updatedTs.toInstant().atOffset(ZoneOffset.UTC);
+        }
 
-//     public UUID getEventId() {
-//         return eventId;
-//     }
+        boolean deleted = false;
+        try {
+            deleted = rs.getBoolean("is_deleted");
+        } catch (SQLException ignored) {
+            // if column not selected, leave default false
+        }
+        this.isDeleted = deleted;
 
-//     // getter for event Title. 
-//     public String getEventTitle() {
-//         return eventTitle;
-//     }
+        // username is optional (only when JOINing with users)
+        try {
+            this.username = rs.getString("username");
+        } catch (SQLException ignored) {
+            this.username = null;
+        }
+    }
 
-//     public String getUsername() {
-//         return username;
-//     }
+    // ---------- Getters & Setters ----------
 
-//     public String getContent() {
-//         return content;
-//     }
+    public UUID getCommentId() {
+        return commentId;
+    }
 
-//     public OffsetDateTime getCreatedAt() {
-//         return createdAt;
-//     }
-// }
+    public void setCommentId(UUID commentId) {
+        this.commentId = commentId;
+    }
+
+    public UUID getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(UUID eventId) {
+        this.eventId = eventId;
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public void setUserId(UUID userId) {
+        this.userId = userId;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public OffsetDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(OffsetDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public OffsetDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(OffsetDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public boolean isDeleted() {
+        return isDeleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        isDeleted = deleted;
+    }
+
+}

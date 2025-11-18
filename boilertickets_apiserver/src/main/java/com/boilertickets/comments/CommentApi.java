@@ -1,80 +1,125 @@
-// package com.boilertickets.comments;
+package com.boilertickets.comments;
 
-// import java.util.List;
-// import java.util.Optional;
-// import java.util.UUID;
-// import org.slf4j.Logger;
-// import org.slf4j.LoggerFactory;
-// import org.springframework.http.ResponseEntity;
-// import org.springframework.web.bind.annotation.*;
+import com.boilertickets.Util;
+import com.boilertickets.model.Comment;
+import com.boilertickets.model.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
-// import com.boilertickets.model.Comment;
-// import com.boilertickets.events.EventDBPostgres;
-// import com.boilertickets.model.Event;
+import jakarta.validation.Valid;
 
-// @RestController
-// @RequestMapping("/comments")
-// public class CommentApi {
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
-//     private static final Logger l = LoggerFactory.getLogger(CommentApi.class);
-//     private static final CommentDB commentDB = CommentDBPostgres.getInstance().orElse(null);
-//     private static final EventDBPostgres eventDB = (EventDBPostgres) EventDBPostgres.getInstance().orElse(null);
+@RestController
+@RequestMapping("/events") // same base as EventsApi
+public class CommentApi {
 
-//     // GET /comments/{eventTitle}
-//     @GetMapping("/{eventTitle}")
-//     public ResponseEntity<List<Comment>> getComments(@PathVariable String eventTitle) {
-//         if (commentDB == null || eventDB == null) {
-//             l.error("Database connection not initialized");
-//             return ResponseEntity.status(500).build();
-//         }
+    Logger l = LoggerFactory.getLogger(CommentApi.class);
 
-//         try {
-//             // Look up event_id first by eventTitle
-//             Optional<Event> eventOpt = eventDB.getEventByTitle(eventTitle);
-//             if (eventOpt.isEmpty()) {
-//                 return ResponseEntity.notFound().build();
-//             }
+    // We let Spring inject the CommentDB (backed by CommentDBPostgres)
+    private final CommentDB commentDB;
 
-//             UUID eventId = eventOpt.get().getEventID();
-//             List<Comment> comments = commentDB.getCommentsForEvent(eventId);
-//             return ResponseEntity.ok(comments);
+    public CommentApi(CommentDB commentDB) {
+        this.commentDB = commentDB;
+    }
 
-//         } catch (Exception e) {
-//             l.error("Error fetching comments for {}", eventTitle, e);
-//             return ResponseEntity.status(500).build();
-//         }
-//     }
+    // ----- DTOs for requests -----
 
-//     // POST /comments
-//     @PostMapping
-//     public ResponseEntity<Comment> createComment(@RequestBody Comment req) {
-//         if (commentDB == null || eventDB == null) {
-//             l.error("Database connection not initialized");
-//             return ResponseEntity.status(500).build();
-//         }
+    public static class NewCommentRequest {
+        public String content;
 
-//         if (req.getContent() == null || req.getContent().trim().isEmpty()) {
-//             return ResponseEntity.badRequest().build();
-//         }
+        public NewCommentRequest() {}
+    }
 
-//         try {
-//             // Look up event_id first by title
-//             Optional<Event> eventOpt = eventDB.getEventByTitle(req.getEventTitle());
-//             if (eventOpt.isEmpty()) {
-//                 return ResponseEntity.notFound().build();
-//             }
+    // For delete we don't actually need fields if we use the authenticated user.
 
-//             UUID eventId = eventOpt.get().getEventID();
-//             Comment newComment = new Comment(eventId, req.getUsername(), req.getContent());
-//             Optional<Comment> created = commentDB.createComment(newComment);
+    // ----- Endpoints -----
 
-//             return created
-//                     .map(ResponseEntity::ok)
-//                     .orElseGet(() -> ResponseEntity.status(500).build());
+    /**
+     * GET /events/{eventId}/comments
+     * Returns all non-deleted comments for an event.
+     */
+    @GetMapping("/{eventId}/comments")
+    public ResponseEntity<List<Comment>> getCommentsForEvent(@PathVariable("eventId") UUID eventId) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in getCommentsForEvent");
+            return ResponseEntity.status(501).build();
+        }
 
-//         } catch (Exception e) {
-//             l.error("Error creating comment", e);
-//             return ResponseEntity.status(500).build();
-//         }
-//     }
-// }
+        if (commentDB == null) {
+            l.error("CommentDB not available in getCommentsForEvent");
+            return ResponseEntity.status(501).build();
+        }
+
+        List<Comment> comments = commentDB.getCommentsForEvent(eventId);
+        // Consistent with other endpoints: OK with [] if none
+        return ResponseEntity.ok(comments);
+    }
+
+    /**
+     * POST /events/{eventId}/comments
+     * Creates a new comment for the given event by the current authenticated user.
+     */
+    @PostMapping("/{eventId}/comments")
+    public ResponseEntity<Comment> addComment(@PathVariable("eventId") UUID eventId,
+                                              @Valid @RequestBody NewCommentRequest request) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in addComment");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in addComment");
+            return ResponseEntity.status(501).build();
+        }
+
+        if (request == null || request.content == null || request.content.trim().isEmpty()) {
+            l.warn("Empty comment content for user {}", u.getUserId());
+            return ResponseEntity.badRequest().build();
+        }
+
+        Comment created = commentDB.addComment(eventId, u.getUserId(), request.content);
+        if (created == null) {
+            // DB insert failed
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    /**
+     * DELETE /events/{eventId}/comments/{commentId}
+     * Soft-deletes a comment if it belongs to the current user (or user has permission).
+     */
+    @DeleteMapping("/{eventId}/comments/{commentId}")
+    public ResponseEntity<Void> deleteComment(@PathVariable("eventId") UUID eventId,
+                                              @PathVariable("commentId") UUID commentId) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in deleteComment");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in deleteComment");
+            return ResponseEntity.status(501).build();
+        }
+
+        boolean deleted = commentDB.softDeleteComment(commentId, u.getUserId());
+        if (!deleted) {
+            // Could be not found or not owned by this user → 403 to match your style
+            return ResponseEntity.status(403).build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+}
