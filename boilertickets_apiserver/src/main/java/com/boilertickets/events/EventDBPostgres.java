@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Repository;
 import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
+import com.boilertickets.model.User;
 
 @Repository
 public class EventDBPostgres extends EventDB {
@@ -33,6 +35,7 @@ public class EventDBPostgres extends EventDB {
     private static final String modify_event_description = "UPDATE events SET description = ? WHERE event_id = ?";
     private static final String modify_event_ticket_count = "UPDATE events SET internal_ticket_count = ? WHERE event_id = ?";
 
+    private static final String get_event_atendees_by_id = "select user_id from will_attend_events where event_id = (?::UUID)";
     private static final String get_event_from_id = "SELECT * FROM events WHERE event_id = ?";
     private static final String delete_event_by_id = "DELETE * FROM events Where event_id = ?";
     private static final String insert_event = "INSERT INTO events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?::jsonb, ?::jsonb, ?)";
@@ -669,6 +672,24 @@ public class EventDBPostgres extends EventDB {
 
         } catch (SQLException e) {
             l.error("Error fetching location-based recommendations", e);
+            return Optional.empty();
+        }
+    }
+
+    @Override
+    public Optional<List<UUID>> getEventAtendees(UUID eventId) {
+        List<UUID> ret = new ArrayList<>();
+        try (Connection conn = getConnection();
+                PreparedStatement pstmt = conn.prepareStatement(get_event_atendees_by_id)) {
+            int i = 1;
+            pstmt.setObject(i++, eventId);
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                ret.add((UUID) results.getObject("user_id"));
+            }
+            return Optional.of(ret);
+        } catch (SQLException e) {
+            l.error("unable to get event atendees: {}", e.getMessage());
             return Optional.empty();
         }
     }

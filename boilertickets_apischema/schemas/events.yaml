@@ -153,6 +153,11 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/EventDTO"
+    EventMassMessage:
+      type: object
+      properties:
+        message: 
+          type: string
 paths:
   /:
     post:
@@ -319,6 +324,26 @@ paths:
       responses:
         "204":
           description: Deleted
+  /{eventId}/message:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    post:
+      summary: Send message to all event atendees
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventMassMessage"
+      security:
+        - SessionAuth: []
+      responses:
+        "202": 
+          description: success
   /friends:
     summary: Managing friends' events
     get:

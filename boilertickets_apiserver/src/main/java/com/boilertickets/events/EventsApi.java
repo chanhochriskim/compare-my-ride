@@ -35,7 +35,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/events")
-public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsApi, InterestedApi, SearchesApi {
+public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, InterestedApi, SearchesApi {
 
     Logger l = LoggerFactory.getLogger(EventsApi.class);
     private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
@@ -127,74 +127,6 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
     }
 
-    @Override
-    public ResponseEntity<Void> eventIdDelete(UUID eventId) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user");
-            return ResponseEntity.status(501).build();
-        }
-        User u = opUser.get();
-
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-
-        // Instead of deleting physically, mark as canceled
-        boolean canceled = eventDB.cancelEvent(u.getUserId(), eventId);
-
-        if (canceled) {
-            l.info("Event {} canceled successfully by host {}", eventId, u.getUserId());
-            return ResponseEntity.noContent().build(); // 204 matches spec
-        } else {
-            return ResponseEntity.status(403).build();
-        }
-    }
-
-    @Override
-    public ResponseEntity<EventDTO> eventIdGet(UUID eventId) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user");
-            return ResponseEntity.status(501).build();
-        }
-
-        Optional<Event> opEvent = eventDB.getEventByID(eventId);
-        if (opEvent.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Event e = opEvent.get();
-        return ResponseEntity.ok((EventDTO) e);
-    }
-
-    @Override
-    public ResponseEntity<Void> eventIdPatch(UUID eventId, @Valid EventCreate eventCreate) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user");
-            return ResponseEntity.status(501).build();
-        }
-        User u = opUser.get();
-
-        Event validated;
-        try {
-            validated = EventsUtil.validateEventCreate(eventCreate);
-        } catch (IllegalArgumentException ex) {
-            l.error("Invalid eventCreate: {}", ex.getMessage());
-            return ResponseEntity.badRequest().build();
-        }
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-        boolean ok = eventDB.updateEvent(u.getUserId(), eventId, validated);
-        if (ok) {
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.status(403).build();
-        }
-    }
 
     @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,

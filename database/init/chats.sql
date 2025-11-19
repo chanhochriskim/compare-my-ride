@@ -23,7 +23,10 @@ create table messages (
 );
 
 -- delete from chats;
--- insert into chats (user_id_1, user_id_2) values (LEAST('11111111-1111-1111-1111-111111111111'::UUID, '33333333-3333-3333-3333-333333333333'::UUID), GREATEST('11111111-1111-1111-1111-111111111111'::UUID, '33333333-3333-3333-3333-333333333333'::UUID))
+-- insert into chats (user_id_1, user_id_2) values (LEAST('11111111-1111-1111-1111-111111111111'::UUID, '33333333-3333-3333-3333-333333333333'::UUID), GREATEST('11111111-1111-1111-1111-111111111111'::UUID, '33333333-3333-3333-3333-333333333333'::UUID)),
+-- (LEAST('11111111-1111-1111-1111-111111111111'::UUID, '22222222-2222-2222-2222-222222222222'::UUID), GREATEST('11111111-1111-1111-1111-111111111111'::UUID, '22222222-2222-2222-2222-222222222222'::UUID)) returning user_id_1, user_id_2, chat_id
 -- select * from chats where user_id_1 = ('11111111-1111-1111-1111-111111111111'::UUID) or user_id_2 = ('11111111-1111-1111-1111-111111111111'::UUID)
 -- select * from chats where user_id_1 = GREATEST('11111111-1111-1111-1111-111111111111'::UUID, '22222222-2222-2222-2222-222222222222'::UUID) and user_id_2 = LEAST('11111111-1111-1111-1111-111111111111'::UUID, '22222222-2222-2222-2222-222222222222'::UUID)
 -- select * from messages where chat_id = ('11111111-1111-1111-1111-111111111111'::UUID) order by created_at desc
+-- select * from will_attend_events where event_id = '';
+-- select user_id from will_attend_events where event_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
