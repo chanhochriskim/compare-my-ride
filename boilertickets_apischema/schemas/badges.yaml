@@ -1,0 +1,76 @@
+openapi: 3.0.3
+info:
+  title: BoilerTickets - Badges API
+  version: "1.0.0"
+servers:
+  - url: https://api.boilertickets.example.com/badges
+components:
+  securitySchemes:
+    SessionAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+  schemas:
+    UUID:
+      type: string
+      format: uuid
+    Badge:
+      type: object
+      properties:
+        userId:
+          $ref: '#/components/schemas/UUID'
+        badgeName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    BadgeCreate:
+      type: object
+      required: [userId, badgeName]
+      properties:
+        userId:
+          $ref: '#/components/schemas/UUID'
+        badgeName:
+          type: string
+paths:
+  /badges:
+    post:
+      summary: Add a badge to a user
+      security:
+        - SessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeCreate'
+      responses:
+        '201':
+          description: Badge added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Badge'
+        '409':
+          description: Badge already exists for this user
+    get:
+      summary: Get badges for a user
+      security:
+        - SessionAuth: []
+      parameters:
+        - in: query
+          name: userId
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Badge'
+        '404':
+          description: User not found
