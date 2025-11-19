@@ -1,5 +1,13 @@
 package com.boilertickets.events;
 
+import org.springframework.beans.factory.annotation.Autowired; // tf is even this lmao ooooohhh for commentDB. 
+import org.springframework.http.HttpStatus;
+
+import com.boilertickets.comments.CommentDB;
+import com.boilertickets.model.Comment;
+import com.boilertickets.events.api.model.CommentCreate;
+import com.boilertickets.events.api.model.CommentDTO;
+
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
-import org.springframework.web.bind.annotation.RequestParam; 
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
@@ -40,6 +48,25 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
     Logger l = LoggerFactory.getLogger(EventsApi.class);
     private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
+    @Autowired
+    private CommentDB commentDB; // spring will inject the correct implementation here (commentdbpostgres)
+
+    private CommentDTO toCommentDTO(Comment c) {
+        if (c == null) {
+            return null;
+        }
+
+        CommentDTO dto = new CommentDTO();
+        dto.setCommentId(c.getCommentId());
+        dto.setEventId(c.getEventId());
+        dto.setUserId(c.getUserId());
+        dto.setUsername(c.getUsername());
+        dto.setContent(c.getContent());
+        dto.setCreatedAt(c.getCreatedAt());
+        dto.setUpdatedAt(c.getUpdatedAt());
+        dto.setDeleted(c.isDeleted());
+        return dto;
+    }
 
     @Override
     public ResponseEntity<List<EventDTO>> friendsAttendingFriendIdGet(UUID friendId) {
@@ -198,6 +225,85 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
     }
 
     @Override
+    public ResponseEntity<List<CommentDTO>> eventIdCommentsGet(UUID eventId) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in eventIdCommentsGet");
+            return ResponseEntity.status(501).build();
+        }
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in eventIdCommentsGet");
+            return ResponseEntity.status(501).build();
+        }
+
+        List<Comment> comments = commentDB.getCommentsForEvent(eventId);
+        List<CommentDTO> dtos = comments.stream()
+                .map(this::toCommentDTO)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(dtos);
+    }
+
+    @Override
+    public ResponseEntity<CommentDTO> eventIdCommentsPost(
+            UUID eventId,
+            @Valid CommentCreate commentCreate) {
+
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in eventIdCommentsPost");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in eventIdCommentsPost");
+            return ResponseEntity.status(501).build();
+        }
+
+        if (commentCreate == null || commentCreate.getContent() == null
+                || commentCreate.getContent().trim().isEmpty()) {
+            l.warn("Empty comment content for user {}", u.getUserId());
+            return ResponseEntity.badRequest().build();
+        }
+
+        Comment created = commentDB.addComment(eventId, u.getUserId(), commentCreate.getContent());
+        if (created == null) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        CommentDTO dto = toCommentDTO(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
+    }
+
+    @Override
+    public ResponseEntity<Void> eventIdCommentsCommentIdDelete(
+            UUID eventId,
+            UUID commentId) {
+
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in eventIdCommentsCommentIdDelete");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in eventIdCommentsCommentIdDelete");
+            return ResponseEntity.status(501).build();
+        }
+
+        boolean deleted = commentDB.softDeleteComment(commentId, u.getUserId());
+        if (!deleted) {
+            // either not found or not owned by this user
+            return ResponseEntity.status(403).build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
             @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
         // search for events
@@ -343,7 +449,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
         if (userLat == null || userLon == null) {
             l.warn("User {} has no location set, cannot provide location recommendations.", u.getUserId());
-            return ResponseEntity.ok(List.of()); 
+            return ResponseEntity.ok(List.of());
         }
 
         Integer radiusMeters = 50000; // HACK : 50km
@@ -415,6 +521,5 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         eventDB.unsaveEventSearch(u.getUserId(), eventSearchSaveDTO.getCreatedAt());
         return ResponseEntity.ok().build();
     }
-
 
 }
