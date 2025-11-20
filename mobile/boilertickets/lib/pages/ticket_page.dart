@@ -429,7 +429,7 @@ class _TicketPageState extends State<TicketPage> {
 
       final BuiltList<CommentDTO>? built = response.data;
 
-      print("📥 RAW backend: ${response.data ?? 'NULL'}");
+      print("RAW backend: ${response.data ?? 'NULL'}");
       if (response.data != null) {
         print("Type = ${response.data.runtimeType}");
       }
