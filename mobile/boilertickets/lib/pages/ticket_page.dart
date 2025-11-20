@@ -50,29 +50,33 @@ class _EditEventScreenState extends State<EditEventScreen> {
     super.initState();
 
     _nameController = TextEditingController(text: widget.event["name"]);
-    _descriptionController = TextEditingController(text: widget.event["description"]);
+    _descriptionController = TextEditingController(
+      text: widget.event["description"],
+    );
 
     final locationParts = (widget.event["location"] ?? "0.0, 0.0").split(", ");
     _latitudeController = TextEditingController(text: locationParts[0]);
-    _longitudeController = TextEditingController(text: locationParts.length > 1 ? locationParts[1] : "0.0");
-
-  final fullDateTimeString = widget.event["fullDateTimeIso"];
-  DateTime initialDateTime;
-
-  if (fullDateTimeString != null) {
-    initialDateTime = DateTime.parse(fullDateTimeString);
-  } else {
-    final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
-    initialDateTime = DateTime(
-      int.parse(dateParts[2]),
-      int.parse(dateParts[0]),
-      int.parse(dateParts[1]),
-      18, 
+    _longitudeController = TextEditingController(
+      text: locationParts.length > 1 ? locationParts[1] : "0.0",
     );
+
+    final fullDateTimeString = widget.event["fullDateTimeIso"];
+    DateTime initialDateTime;
+
+    if (fullDateTimeString != null) {
+      initialDateTime = DateTime.parse(fullDateTimeString);
+    } else {
+      final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
+      initialDateTime = DateTime(
+        int.parse(dateParts[2]),
+        int.parse(dateParts[0]),
+        int.parse(dateParts[1]),
+        18,
+      );
     }
-  _selectedDate = initialDateTime;
-  _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
-}
+    _selectedDate = initialDateTime;
+    _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
+  }
 
   @override
   void dispose() {
@@ -174,9 +178,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Edit ${widget.event["name"]}'),
-      ),
+      appBar: AppBar(title: Text('Edit ${widget.event["name"]}')),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -245,9 +247,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.access_time),
                           ),
-                          child: Text(
-                            _selectedTime.format(context),
-                          ),
+                          child: Text(_selectedTime.format(context)),
                         ),
                       ),
                     ),
@@ -265,7 +265,9 @@ class _EditEventScreenState extends State<EditEventScreen> {
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.location_on),
                         ),
-                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Required';
@@ -286,7 +288,9 @@ class _EditEventScreenState extends State<EditEventScreen> {
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.location_on),
                         ),
-                        keyboardType: TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Required';
@@ -333,7 +337,6 @@ class _EditEventScreenState extends State<EditEventScreen> {
   }
 }
 
-
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
 
@@ -342,9 +345,19 @@ class TicketPage extends StatefulWidget {
 }
 
 class _TicketPageState extends State<TicketPage> {
+  // ----- Comments state -----
+  final TextEditingController _commentController = TextEditingController();
+  List<CommentDTO> _currentComments = [];
+  String? _currentCommentsEventId;
+  bool _isLoadingComments = false;
+  bool _isSubmittingComment = false;
+  String? loggedInUsername;
+
   @override
   void initState() {
     super.initState();
+    _loadLoggedInUser();
+
     fetchEvents();
     _fetchSearchHistory();
     fetchContacts(context);
@@ -352,6 +365,24 @@ class _TicketPageState extends State<TicketPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       loadContacts();
     });
+  }
+
+  Future<void> _loadLoggedInUser() async {
+    try {
+      final api = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+      final response = await api.meGet();
+
+      setState(() {
+        loggedInUsername = response.data?.username ?? "Anonymous";
+      });
+
+      print("Loaded logged-in username: $loggedInUsername");
+    } catch (e) {
+      print("Error fetching logged-in username: $e");
+      setState(() {
+        loggedInUsername = "Anonymous";
+      });
+    }
   }
 
   // dummy events data (pulling from events.py API)
@@ -365,6 +396,7 @@ class _TicketPageState extends State<TicketPage> {
     searchController.dispose();
     minPriceController.dispose();
     maxPriceTextController.dispose();
+    _commentController.dispose();
     super.dispose();
   }
 
@@ -383,6 +415,100 @@ class _TicketPageState extends State<TicketPage> {
   bool contactsAdded = false;
   List<Contact> contactList = [];
   bool isRecommended = true;
+
+  Future<void> _loadCommentsForEvent(String eventId) async {
+    setState(() {
+      _isLoadingComments = true;
+      _currentCommentsEventId = eventId;
+      _currentComments = [];
+    });
+
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final response = await api.eventIdCommentsGet(eventId: eventId);
+
+      final BuiltList<CommentDTO>? built = response.data;
+
+      print("📥 RAW backend: ${response.data ?? 'NULL'}");
+      if (response.data != null) {
+        print("Type = ${response.data.runtimeType}");
+      }
+
+      if (built != null) {
+        setState(() {
+          _currentComments = built.toList();
+          _isLoadingComments = false;
+        });
+      } else {
+        print(
+          "Deserializer returned NULL. Raw data probably not a JSON array.",
+        );
+        setState(() {
+          _currentComments = [];
+          _isLoadingComments = false;
+        });
+      }
+    } catch (e, st) {
+      print("Error loading comments for $eventId: $e");
+      print(st);
+      setState(() {
+        _isLoadingComments = false;
+        _currentComments = [];
+      });
+    }
+  }
+
+  Future<void> _submitCommentForEvent(String eventId) async {
+    final rawText = _commentController.text.trim();
+    if (rawText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a comment first.')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmittingComment = true;
+    });
+
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+      final commentCreate = CommentCreate((b) => b..content = rawText);
+
+      final response = await api.eventIdCommentsPost(
+        eventId: eventId,
+        commentCreate: commentCreate,
+      );
+      final created = response.data;
+      if (created != null) {
+        // Patch in the logged-in username
+        final patched = created.rebuild((b) => b..username = loggedInUsername);
+
+        setState(() {
+          _currentComments.insert(0, patched);
+          if (modalSetState != null) {
+            modalSetState!(() {
+              modalComments.insert(0, patched);
+            });
+          }
+        });
+      }
+
+      _commentController.clear();
+    } catch (e) {
+      print("Error submitting comment for event $eventId: $e");
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to post comment.')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmittingComment = false;
+        });
+      }
+    }
+  }
 
   Future<void> fetchRecommendedEvents() async {
     try {
@@ -592,18 +718,18 @@ class _TicketPageState extends State<TicketPage> {
       setState(() => isLoading = true);
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
 
-      await api.eventIdDelete(eventId: eventId); 
+      await api.eventIdDelete(eventId: eventId);
 
-      await fetchEvents(); 
+      await fetchEvents();
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Event canceled successfully!')),
       );
     } catch (e) {
       print("Error canceling event: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to cancel event')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to cancel event')));
       setState(() => isLoading = false);
     }
   }
@@ -612,10 +738,8 @@ class _TicketPageState extends State<TicketPage> {
     Navigator.pop(context);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => EditEventScreen(
-          event: event,
-          onEventUpdated: fetchEvents,
-        ),
+        builder: (context) =>
+            EditEventScreen(event: event, onEventUpdated: fetchEvents),
       ),
     );
   }
@@ -649,40 +773,41 @@ class _TicketPageState extends State<TicketPage> {
         return;
       } else {
         setState(() {
-
           events = response.data!
               .where((e) => !(e.isCanceled ?? false))
               .map<EventData>((e) {
-            final dateTime = e.dateTime.toLocal();
-            final formattedDateTime =
-                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+                final dateTime = e.dateTime.toLocal();
+                final formattedDateTime =
+                    "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
-            double? distanceMeters = radius ?? radiusMeters;
-            String distanceDisplay = "N/A";
-            if (distanceMeters < 1000) {
-              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
-            } else {
-              distanceDisplay =
-                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
-            }
+                // convert distanceMeters → readable text
+                double? distanceMeters = radius ?? radiusMeters;
+                String distanceDisplay = "N/A";
+                if (distanceMeters < 1000) {
+                  distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+                } else {
+                  distanceDisplay =
+                      "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+                }
 
-            return {
-              "id": e.eventId!,
-              "name": e.name,
-              "date": formattedDateTime,
-              "description": e.description,
-              "ticketsLeft": e.internalTicketCount.toString(),
-              "distance": distanceDisplay,
-              "location":
-                  (e.location.latitude != null && e.location.longitude != null)
-                  ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
-                  : "Coordinates N/A",
-              "price": e.minimumPrice?.toString() ?? "",
-              "createdBy": "External Host",
-              "isUserAttending": "false",
-            };
-          }).toList();
+                return {
+                  "id": e.eventId!,
+                  "name": e.name,
+                  "date": formattedDateTime,
+                  "description": e.description,
+                  "ticketsLeft": e.internalTicketCount.toString(),
+                  "distance": distanceDisplay,
+                  "location":
+                      (e.location.latitude != null &&
+                          e.location.longitude != null)
+                      ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                      : "Coordinates N/A",
+                  "price": e.minimumPrice?.toString() ?? "",
+                  "createdBy": "External Host",
+                  "isUserAttending": "false",
+                };
+              })
+              .toList();
 
           friendEvents = friendsResponse.data!.map<Map<String, String>>((e) {
             final dateTime = e.dateTime.toLocal();
@@ -713,12 +838,12 @@ class _TicketPageState extends State<TicketPage> {
               "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
-              "isUserCreator": "true", 
-              "isCanceled": (e.isCanceled ?? false).toString(), 
+              "isUserCreator": "true",
+              "isCanceled": (e.isCanceled ?? false).toString(),
               "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
             };
           }).toList();
-          
+
           isLoading = false;
         });
       }
@@ -773,7 +898,7 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
-  
+
   void _confirmDelete(BuildContext context, EventData event) {
     showDialog(
       context: context,
@@ -807,11 +932,33 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  StateSetter? modalSetState;
+  List<CommentDTO> modalComments = [];
+  bool modalLoading = true;
   void _showEventDetails(EventData event) {
     final bool isUserAttending = event["isUserAttending"] == "true";
-    final bool isUserCreator = event["isUserCreator"] == "true"; 
+    final bool isUserCreator = event["isUserCreator"] == "true";
+
+    final String? eventId = event["id"];
+    if (eventId != null) {
+      _commentController.clear();
+
+      // Initial state before comments load
+      modalComments = [];
+      modalLoading = true;
+
+      _loadCommentsForEvent(eventId).then((_) {
+        if (modalSetState != null) {
+          modalSetState!(() {
+            modalComments = List.from(_currentComments);
+            modalLoading = false;
+          });
+        }
+      });
+    }
 
     String actionButtonText = "Get Tickets";
+
     IconData actionButtonIcon = Icons.shopping_cart;
     String snackBarMessage =
         "Redirecting to ticket portal for ${event["name"] ?? 'this event'}...";
@@ -854,7 +1001,7 @@ class _TicketPageState extends State<TicketPage> {
                         const Icon(Icons.calendar_today, size: 20),
                         const SizedBox(width: 8),
                         Text(
-                          event["date"] ?? "Date Unknown", 
+                          event["date"] ?? "Date Unknown",
                           style: const TextStyle(fontSize: 16),
                         ),
                         const SizedBox(width: 20),
@@ -865,16 +1012,16 @@ class _TicketPageState extends State<TicketPage> {
                             event["distance"]!,
                             style: const TextStyle(fontSize: 16),
                           ),
-                        ]
+                        ],
                       ],
                     ),
-                    const SizedBox(height: 8), 
+                    const SizedBox(height: 8),
 
                     Row(
                       children: [
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Flexible( 
+                        Flexible(
                           child: Text(
                             event["location"] ?? "Location Not Set",
                             style: const TextStyle(fontSize: 16),
@@ -960,7 +1107,7 @@ class _TicketPageState extends State<TicketPage> {
                           ),
                         ),
                       ),
-                    
+
                     if (isUserCreator)
                       Padding(
                         padding: const EdgeInsets.only(top: 20.0),
@@ -975,14 +1122,24 @@ class _TicketPageState extends State<TicketPage> {
                                     onPressed: () {
                                       _editEvent(event);
                                     },
-                                    icon: const Icon(Icons.edit, color: Colors.blue),
+                                    icon: const Icon(
+                                      Icons.edit,
+                                      color: Colors.blue,
+                                    ),
                                     label: const Text(
                                       "Edit",
-                                      style: TextStyle(fontSize: 18, color: Colors.blue),
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: Colors.blue,
+                                      ),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(vertical: 15),
-                                      side: const BorderSide(color: Colors.blue),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 15,
+                                      ),
+                                      side: const BorderSide(
+                                        color: Colors.blue,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -993,13 +1150,21 @@ class _TicketPageState extends State<TicketPage> {
                                       Navigator.pop(context);
                                       _confirmDelete(context, event);
                                     },
-                                    icon: const Icon(Icons.close, color: Colors.red),
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: Colors.red,
+                                    ),
                                     label: const Text(
                                       "Cancel",
-                                      style: TextStyle(fontSize: 18, color: Colors.red),
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: Colors.red,
+                                      ),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(vertical: 15),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 15,
+                                      ),
                                       side: const BorderSide(color: Colors.red),
                                     ),
                                   ),
@@ -1010,6 +1175,114 @@ class _TicketPageState extends State<TicketPage> {
                         ),
                       ),
 
+                    // ---------- COMMENTS SECTION ----------
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "Comments",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    StatefulBuilder(
+                      builder: (context, setState) {
+                        modalSetState =
+                            setState; // SAVE so loader can update modal
+
+                        if (modalLoading) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16.0),
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+
+                        if (modalComments.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8.0),
+                            child: Text(
+                              "No comments yet. Be the first to comment!",
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.builder(
+                          shrinkWrap: true,
+                          physics: NeverScrollableScrollPhysics(),
+                          itemCount: modalComments.length,
+                          itemBuilder: (context, index) {
+                            final c = modalComments[index];
+                            return ListTile(
+                              dense: true,
+                              leading: const Icon(Icons.person, size: 20),
+                              title: Text(
+                                c.username ?? "Anonymous",
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                c.content ?? "",
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _commentController,
+                            minLines: 1,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              hintText: "Write a comment...",
+                              border: OutlineInputBorder(),
+                            ),
+                            onSubmitted: (_) {
+                              final id = eventId;
+                              if (id != null && !_isSubmittingComment) {
+                                _submitCommentForEvent(id);
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: _isSubmittingComment
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.send),
+                          onPressed: _isSubmittingComment
+                              ? null
+                              : () {
+                                  final id = eventId;
+                                  if (id != null) {
+                                    _submitCommentForEvent(id);
+                                  }
+                                },
+                        ),
+                      ],
+                    ),
 
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
@@ -1108,6 +1381,7 @@ class _TicketPageState extends State<TicketPage> {
       ),
     );
   }
+
   Future<void> fetchContacts(BuildContext context) async {
     if (!await FlutterContacts.requestPermission()) {
       ScaffoldMessenger.of(
