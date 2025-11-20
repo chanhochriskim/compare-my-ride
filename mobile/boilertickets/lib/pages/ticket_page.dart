@@ -932,6 +932,63 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
+  void _confirmDeleteComment(String eventId, String commentId) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text("Delete Comment?"),
+          content: const Text("This action cannot be undone."),
+          actions: [
+            TextButton(
+              child: const Text("Cancel"),
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            TextButton(
+              child: const Text("Delete", style: TextStyle(color: Colors.red)),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _deleteComment(eventId, commentId);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteComment(String eventId, String commentId) async {
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+      await api.eventIdCommentsCommentIdDelete(
+        eventId: eventId,
+        commentId: commentId,
+      );
+
+      // Remove from main page comments
+      setState(() {
+        _currentComments.removeWhere((c) => c.commentId == commentId);
+      });
+
+      // Remove from modal comments
+      if (modalSetState != null) {
+        modalSetState!(() {
+          modalComments.removeWhere((c) => c.commentId == commentId);
+        });
+      }
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Comment deleted.")));
+    } catch (e) {
+      print("Error deleting comment: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Failed to delete comment.")),
+      );
+    }
+  }
+
   StateSetter? modalSetState;
   List<CommentDTO> modalComments = [];
   bool modalLoading = true;
@@ -1221,15 +1278,58 @@ class _TicketPageState extends State<TicketPage> {
                           itemCount: modalComments.length,
                           itemBuilder: (context, index) {
                             final c = modalComments[index];
+
+                            final bool isMine =
+                                c.userId ==
+                                "11111111-1111-1111-1111-111111111111"; // chrisEvans delete comment part 
+
                             return ListTile(
                               dense: true,
                               leading: const Icon(Icons.person, size: 20),
-                              title: Text(
-                                c.username ?? "Anonymous",
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
+
+                              title: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      c.username ?? "Anonymous",
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+
+                                  if (isMine)
+                                    PopupMenuButton<String>(
+                                      padding: EdgeInsets.zero,
+                                      onSelected: (value) {
+                                        if (value == 'delete') {
+                                          _confirmDeleteComment(
+                                            eventId!,
+                                            c.commentId!,
+                                          );
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        const PopupMenuItem(
+                                          value: 'delete',
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.delete,
+                                                color: Colors.red,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text("Delete"),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
                               ),
+
                               subtitle: Text(
                                 c.content ?? "",
                                 style: const TextStyle(fontSize: 14),
