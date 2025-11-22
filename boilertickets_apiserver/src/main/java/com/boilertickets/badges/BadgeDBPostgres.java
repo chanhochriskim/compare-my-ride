@@ -46,7 +46,7 @@ public class BadgeDBPostgres extends BadgeDB {
             pstmt.setString(2, badge.getBadgeName());
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error adding badge", e);
+            l.error("Error adding badge", e.getMessage());
         }
     }
 
@@ -60,7 +60,7 @@ public class BadgeDBPostgres extends BadgeDB {
                 badges.add(new Badge(rs));
             }
         } catch (SQLException e) {
-            l.error("Error getting badges by user id", e);
+            l.error("Error getting badges by user id", e.getMessage());
         }
         return badges;
     }

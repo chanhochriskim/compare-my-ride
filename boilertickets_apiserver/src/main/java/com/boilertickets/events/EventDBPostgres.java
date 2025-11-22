@@ -94,7 +94,7 @@ public class EventDBPostgres extends EventDB {
                 return Optional.<Event>of(new Event(results));
             }
         } catch (SQLException e) {
-            l.error("Error getting event by id", e);
+            l.error("Error getting event by id", e.getMessage());
         }
         return Optional.empty();
     }
@@ -270,7 +270,7 @@ public class EventDBPostgres extends EventDB {
             }
             return Optional.of(events);
         } catch (Exception e) {
-            l.error("Error executing sql query", e);
+            l.error("Error executing sql query", e.getMessage());
             return Optional.empty();
         }
     }
@@ -303,7 +303,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.executeQuery();
 
         } catch (SQLException e) {
-            l.error("Error deleting event by id", e);
+            l.error("Error deleting event by id", e.getMessage());
         }
     }
 
@@ -345,7 +345,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error modifying event date/time", e);
+            l.error("Error modifying event date/time", e.getMessage());
         }
     }
 
@@ -360,7 +360,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error modifying event location", e);
+            l.error("Error modifying event location", e.getMessage());
         }
     }
 
@@ -373,7 +373,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error modifying event name", e);
+            l.error("Error modifying event name", e.getMessage());
         }
     }
 
@@ -387,7 +387,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error modifying event description", e);
+            l.error("Error modifying event description", e.getMessage());
         }
     }
 
@@ -401,7 +401,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error modifying event ticket count", e);
+            l.error("Error modifying event ticket count", e.getMessage());
         }
     }
 
@@ -435,7 +435,7 @@ public class EventDBPostgres extends EventDB {
                 pstmt2.executeUpdate();
             }
         } catch (SQLException e) {
-            l.error("Error inviting user to event", e);
+            l.error("Error inviting user to event", e.getMessage());
         }
     }
 
@@ -449,7 +449,7 @@ public class EventDBPostgres extends EventDB {
 
             pstmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error marking user as attending event", e);
+            l.error("Error marking user as attending event", e.getMessage());
         }
     }
 
@@ -473,7 +473,7 @@ public class EventDBPostgres extends EventDB {
             interestPs.executeQuery();
 
         } catch (SQLException e) {
-            l.error("Error marking event as interested", e);
+            l.error("Error marking event as interested", e.getMessage());
         }
 
     }
@@ -670,7 +670,7 @@ public class EventDBPostgres extends EventDB {
             return Optional.of(events);
 
         } catch (SQLException e) {
-            l.error("Error fetching location-based recommendations", e);
+            l.error("Error fetching location-based recommendations", e.getMessage());
             return Optional.empty();
         }
     }

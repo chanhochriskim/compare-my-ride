@@ -992,7 +992,7 @@ class _TicketPageState extends State<TicketPage> {
   StateSetter? modalSetState;
   List<CommentDTO> modalComments = [];
   bool modalLoading = true;
-  void _showEventDetails(EventData event) {
+  void _showEventDetails(EventData event) async {
     final bool isUserAttending = event["isUserAttending"] == "true";
     final bool isUserCreator = event["isUserCreator"] == "true";
 
@@ -1026,7 +1026,8 @@ class _TicketPageState extends State<TicketPage> {
       snackBarMessage =
           "Displaying your ticket for ${event["name"] ?? 'this event'}...";
     }
-
+    final authApi = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
+    final user = await authApi.meGet();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1278,10 +1279,11 @@ class _TicketPageState extends State<TicketPage> {
                           itemCount: modalComments.length,
                           itemBuilder: (context, index) {
                             final c = modalComments[index];
-
                             final bool isMine =
                                 c.userId ==
-                                "11111111-1111-1111-1111-111111111111"; // chrisEvans delete comment part 
+                                user
+                                    .data
+                                    ?.userId; // chrisEvans delete comment part
 
                             return ListTile(
                               dense: true,

@@ -70,7 +70,7 @@ public class CommentDBPostgres extends CommentDB {
                 }
             }
         } catch (SQLException e) {
-            l.error("Error fetching comments for event {}", eventId, e);
+            l.error("Error fetching comments for event {}\n{}", eventId, e.getMessage());
         }
 
         return comments;
@@ -99,7 +99,7 @@ public class CommentDBPostgres extends CommentDB {
                 }
             }
         } catch (SQLException e) {
-            l.error("Error adding comment for event {} and user {}", eventId, userId, e);
+            l.error("Error adding comment for event {} and user {}\n{}", eventId, userId, e.getMessage());
         }
 
         return null;
@@ -117,7 +117,7 @@ public class CommentDBPostgres extends CommentDB {
 
             rowsUpdated = stmt.executeUpdate();
         } catch (SQLException e) {
-            l.error("Error soft-deleting comment {} by user {}", commentId, userId, e);
+            l.error("Error soft-deleting comment {} by user {}\n{}", commentId, userId, e.getMessage());
         }
 
         return rowsUpdated > 0;
