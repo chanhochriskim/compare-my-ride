@@ -160,9 +160,42 @@ class _CreateEventFormState extends State<CreateEventForm> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context),
+                      // share button thing
+                      Row(
+                        children: [
+                          Builder(
+                            builder: (ctx) {
+                              return IconButton(
+                                icon: const Icon(Icons.share),
+                                tooltip: 'Share Draft',
+                                onPressed: () {
+                                  final String eventName = _nameController.text.isNotEmpty 
+                                      ? _nameController.text 
+                                      : "New Event";
+                                  final String date = "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}";
+                                  final String time = _selectedTime.format(context);
+                                  
+                                  final String shareText = 
+                                      "I'm planning an event: $eventName\n"
+                                      "On $date at $time\n"
+                                      "${_descriptionController.text}";
+
+                                  final box = ctx.findRenderObject() as RenderBox?;
+
+                                  Share.share(
+                                    shareText,
+                                    subject: "Draft Event: $eventName",
+                                    sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
                       ),
                     ],
                   ),
