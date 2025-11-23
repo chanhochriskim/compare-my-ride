@@ -2,6 +2,7 @@ import 'package:events_api/events_api.dart';
 import "package:boilertickets/api_handler.dart";
 import "package:flutter/material.dart";
 import 'package:built_collection/built_collection.dart';
+import 'package:share_plus/share_plus.dart';
 
 class CreateEventForm extends StatefulWidget {
   final Function()? onEventCreated;
