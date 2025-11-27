@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-11-15T19:47:56.072820
+// Openapi Generator last run: : 2025-11-27T17:07:06.624953
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;

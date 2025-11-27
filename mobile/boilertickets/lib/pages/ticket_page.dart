@@ -1,4 +1,6 @@
 import "package:boilertickets/api_handler.dart";
+import "package:boilertickets/pages/all_chats_page.dart";
+import "package:boilertickets/pages/chat_page.dart";
 import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
@@ -48,7 +50,12 @@ class _EditEventScreenState extends State<EditEventScreen> {
   @override
   void initState() {
     super.initState();
-
+    final api =ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+    api.meGet().then((response) {
+      setState(() {
+        Variables.userId = response.data!.id!.toString();
+      });
+    });
     _nameController = TextEditingController(text: widget.event["name"]);
     _descriptionController = TextEditingController(text: widget.event["description"]);
 
@@ -1223,6 +1230,13 @@ class _TicketPageState extends State<TicketPage> {
       appBar: AppBar(
         title: Text("Where to next?"),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.chat),
+            tooltip: 'Chat',
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => AllChatsPage()));
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.filter_alt_outlined),
             tooltip: 'Filter',
