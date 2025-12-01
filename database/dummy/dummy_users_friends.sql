@@ -48,3 +48,11 @@ insert into event_searches(user_id, search_query, latitude, longitude, search_ra
 ('11111111-1111-1111-1111-111111111111', 'gala', 34.0522, -118.2437, 10000, '2026-11-01 00:00:00', '2026-11-30 23:59:59', false),
 ('11111111-1111-1111-1111-111111111111', 'festival', 41.8781, -87.6298, 8000, '2026-10-01 00:00:00', '2026-10-31 23:59:59', TRUE);
 -- ('22222222-2222-2222-2222-222222222222', 'conference', 37.7749, -122.4194, 7000, '2026-09-01 00:00:00', '2026-09-30 23:59:59', false);
+
+insert into chats(user_id_1, user_id_2) values
+('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222'),
+('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111');
+
+insert into messages(message, chat_id) values
+('Hello, how are you?', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+('I am good, thank you!', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');

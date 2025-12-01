@@ -3,6 +3,7 @@ import 'package:boilertickets/variables.dart';
 import 'package:flutter/material.dart';
 import 'package:chat_bubbles/chat_bubbles.dart';
 import 'package:chats_api/chats_api.dart';
+import 'dart:developer' as developer;
 
 class ChatPage extends StatefulWidget {
   const ChatPage({super.key, required this.chatId, required this.username1, required this.username2});
@@ -37,6 +38,10 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> fetchMessages() async {
+    if (authToken == null || authToken!.isEmpty) {
+      developer.log("Cannot fetch messages: User not authenticated");
+    return;
+    }
     while (true) {
     final response = await api.chatsChatIdMessagesGet(chatId: widget.chatId);
       setState(() {

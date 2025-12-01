@@ -2,6 +2,7 @@ import 'package:boilertickets/api_handler.dart';
 import 'package:boilertickets/pages/chat_page.dart';
 import 'package:chats_api/chats_api.dart';
 import 'package:flutter/material.dart';
+import 'dart:developer' as developer;
 
 class AllChatsPage extends StatefulWidget {
   @override
@@ -30,6 +31,10 @@ class _AllChatsPageState extends State<AllChatsPage> {
   @override
   void initState() {
     super.initState();
+    if (authToken == null || authToken!.isEmpty) {
+      developer.log("Cannot fetch chats: User not authenticated");
+    return;
+    }
     final api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
     api.chatsGet().then((response) {
       setState(() {
