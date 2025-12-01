@@ -16,7 +16,16 @@ class ChatItem {
 }
 
 class _AllChatsPageState extends State<AllChatsPage> {
-  List<ChatItem>? chats;
+  List<ChatItem> chats = [
+    ChatItem(
+      SimpleChat((SimpleChatBuilder builder) => builder
+        ..memberId1 = '11111111-1111-1111-1111-111111111111'
+        ..memberId2 = '22222222-2222-2222-2222-222222222222'
+        ..chatId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+      'John Doe',
+      'Jane Doe',
+    )
+  ];
 
   @override
   void initState() {
@@ -30,7 +39,7 @@ class _AllChatsPageState extends State<AllChatsPage> {
         socialApi.userIdGet(userId: chat.memberId1).then((response) {
           socialApi.userIdGet(userId: chat.memberId2).then((response2) {
           setState(() {
-              chats!.add(ChatItem(chat, response.data!.username!, response2.data!.username!));
+              chats.add(ChatItem(chat, response.data!.username!, response2.data!.username!));
             });
         });
         });
@@ -43,11 +52,12 @@ class _AllChatsPageState extends State<AllChatsPage> {
     return Scaffold(
       appBar: AppBar(title: Text('All Chats')),
       body: ListView.builder(
+        itemCount: chats.length,
         itemBuilder: (context, index) {
           return ListTile(
-            title: Text(chats![index].username1! + " " + chats![index].username2!),
+            title: Text(chats[index].username1! + " " + chats[index].username2!),
             onTap: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => ChatPage(chatId: chats![index].chat!.chatId!.toString(), username1: chats![index].username1!, username2: chats![index].username2!)));
+              Navigator.push(context, MaterialPageRoute(builder: (context) => ChatPage(chatId: chats[index].chat!.chatId!.toString(), username1: chats[index].username1!, username2: chats[index].username2!)));
             },
           );
         },

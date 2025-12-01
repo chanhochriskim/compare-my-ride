@@ -27,29 +27,38 @@ class BoilerTicketsMessage {
 
 class _ChatPageState extends State<ChatPage> {
   List<MessageDTO> messages = [];
-  late TextEditingController _messageController;
+  final TextEditingController _messageController = TextEditingController();
+  late DefaultApi api;
   @override
   void initState() {
     super.initState();
-    final api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
-    api.chatsChatIdMessagesGet(chatId: widget.chatId).then((response) {
+    api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
+    fetchMessages();
+  }
+
+  Future<void> fetchMessages() async {
+    while (true) {
+    final response = await api.chatsChatIdMessagesGet(chatId: widget.chatId);
       setState(() {
         messages = response.data!.toList();
       });
-    });
+      await Future.delayed(Duration(seconds: 5));
+    }
   }
+
+
   void sendMessage(String message) {
     final messageDTO = MessageDTO((MessageDTOBuilder builder) {
       builder
         ..chatId = widget.chatId
         ..senderId = Variables.userId
-        ..message = message
-        ..build();
+        ..message = message;
     });
     final api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
     api.chatsChatIdMessagesPost(chatId: widget.chatId, messageDTO: messageDTO).then((response) {
       setState(() {
         messages.add(messageDTO);
+        _messageController.clear();
       });
     });
   }
@@ -60,6 +69,7 @@ class _ChatPageState extends State<ChatPage> {
         title: Text('Chat between ${widget.username1} and ${widget.username2}'),
       ),
       body: Column(
+        spacing: 8,
         children: [
           for (var message in messages)
             BubbleSpecialThree(
@@ -69,11 +79,40 @@ class _ChatPageState extends State<ChatPage> {
               textStyle: TextStyle(color: Colors.white),
               tail: true,
             ),
-            TextField(
-              controller: _messageController,
-              onSubmitted: (value) {
-                sendMessage(value);
-              },
+            Row(spacing: 16, children: [
+                Expanded(child: TextField(
+                controller: _messageController,
+                decoration: InputDecoration(
+                  hintText: "Message",
+                  border: OutlineInputBorder(),
+                ),
+                onSubmitted: (value) {
+                  sendMessage(value);
+                  setState(() {
+                    messages.add(MessageDTO((MessageDTOBuilder builder) {
+                    builder
+                      ..chatId = widget.chatId
+                      ..senderId = Variables.userId
+                      ..message = value;
+                    }));
+                    _messageController.clear();
+                  });
+                },
+                ),
+              ),
+              IconButton(onPressed: () {
+                sendMessage(_messageController.text);
+                setState(() {
+                  messages.add(MessageDTO((MessageDTOBuilder builder) {
+                    builder
+                      ..chatId = widget.chatId
+                      ..senderId = Variables.userId
+                      ..message = _messageController.text;
+                  }));
+                  _messageController.clear();
+                });
+              }, icon: Icon(Icons.send)),
+              ],
             ),
         ],
       ),
