@@ -6,7 +6,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,7 +29,7 @@ import jakarta.validation.Valid;
 @RequestMapping(value = "/events")
 public class EventIdController implements EventIdApi {
 
-    Logger l = LoggerFactory.getLogger(EventsApi.class);
+    Logger l = LoggerFactory.getLogger(EventIdController.class);
     private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
 
     @Override
@@ -111,18 +110,18 @@ public class EventIdController implements EventIdApi {
         }
         User u = opUser.get();
         Optional<ArrayList<SimpleChat>> opChats = ChatDBPostgres.getAllChatsFromUser(u.getUserId());
-        Optional<List<UUID>> eventAtendeeIds = eventDB.getEventAtendees(eventId);
+        Optional<List<UUID>> eventAttendeeIds = eventDB.getEventAttendees(eventId);
         if (opChats.isEmpty()) {
             l.error("Unable to retrieve chats for user");
             return ResponseEntity.status(501).build();
         }
-        if (eventAtendeeIds.isEmpty()) {
+        if (eventAttendeeIds.isEmpty()) {
             l.error("Unable to retrieve event atendees");
             return ResponseEntity.status(501).build();
         }
 
         ArrayList<SimpleChat> chats = opChats.get();
-        List<UUID> atendeeIds = eventAtendeeIds.get();
+        List<UUID> atendeeIds = eventAttendeeIds.get();
         List<SimpleChat> eventChats = new ArrayList<>();
 
         Iterator<UUID> iterator = atendeeIds.iterator();
@@ -138,7 +137,7 @@ public class EventIdController implements EventIdApi {
             }
         }
         ChatDBPostgres.insertChats(u.getUserId(), atendeeIds)
-                .ifPresent(newChats -> eventChats.addAll(newChats));
+                .ifPresent(eventChats::addAll);
 
         Optional<List<OffsetDateTime>> messageTimes = ChatDBPostgres.insertMessageToMultipleChats(u.getUserId(),
                 eventChats, eventMassMessage.getMessage());

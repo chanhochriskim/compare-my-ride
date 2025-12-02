@@ -32,22 +32,22 @@ public class ChatDBPostgres {
         return DriverManager.getConnection(dbUrl, user, password);
     }
 
-    private static final String insertChat = "insert into chats (user_id_1, user_id_2) values (GREATEST(?::UUID, ?::UUID), LEAST(?::UUID, ?::UUID) returning chat_id";
+    private static final String insertChat = "insert into chats (user_id_1, user_id_2) values (GREATEST(?, ?), LEAST(?, ?)) returning chat_id";
     private static final String insertChatsEmpty = "insert into chats (user_id_1, user_id_2) values";
-    private static final String insertChatsValue = " (GREATEST(?::UUID, ?::UUID), LEAST(?::UUID, ?::UUID)";
+    private static final String insertChatsValue = " (GREATEST(?, ?), LEAST(?, ?))";
     private static final String insertChatsConnector = ",";
-    private static final String insertChatsTerminator = " returning chat_id";
+    private static final String insertChatsTerminator = " returning user_id_1, user_id_2, chat_id";
 
-    private static final String insertMessage = "insert into messages (sender_id, reciever_id, message, chat_id) values (?::UUID, ?::UUID, ?, ?::UUID) returning created_at";
+    private static final String insertMessage = "insert into messages (sender_id, reciever_id, message, chat_id) values (?, ?, ?, ?) returning created_at";
     private static final String insertMultipleMessagesPreamble = "insert into  messages (sender_id, reciever_id, message, chat_id) values";
-    private static final String insertMultipleMesasgesValue = " (?::UUID, ?::UUID, ?, ?::UUID)";
+    private static final String insertMultipleMessagesValue = " (?, ?, ?, ?)";
     private static final String insertMultipleMessagesConnector = ",";
     private static final String insertMultipleMessagesTerminator = " returning created_at";
 
-    private static final String getChatsByUsers = "select * from chats where user_id_1 = GREATEST(?::UUID, ?::UUID) and user_id_2 = LEAST(?::UUID, ?::UUID)";
-    private static final String getAllChatsFromUser = "select * from chats where user_id_1 = (?::UUID) or user_id_2 = (?::UUID)";
-    private static final String getAllMessagesFromChat = "select * from messages where chat_id = (?::UUID) order by created_at desc";
-    private static final String getChatById = "select * from chats where chat_id = (?::UUID)";
+    private static final String getChatsByUsers = "select * from chats where user_id_1 = GREATEST(?, ?) and user_id_2 = LEAST(?, ?)";
+    private static final String getAllChatsFromUser = "select * from chats where user_id_1 = (?) or user_id_2 = (?)";
+    private static final String getAllMessagesFromChat = "select * from messages where chat_id = (?) order by created_at desc";
+    private static final String getChatById = "select * from chats where chat_id = (?)";
 
     public static void insertChat(UUID user_id_1, UUID user_id_2) {
         try (
@@ -83,6 +83,7 @@ public class ChatDBPostgres {
                 pstmt.setObject(j++, sender);
                 pstmt.setObject(j++, receiver);
             }
+            log.error(pstmt.toString());
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 ret.add(new SimpleChat((UUID) results.getObject("user_id_1"), (UUID) results.getObject("user_id_2"))
@@ -102,9 +103,9 @@ public class ChatDBPostgres {
         if (chats.size() == 0)
             return Optional.of(new ArrayList<>());
         for (int i = 0; i < chats.size() - 1; i++) {
-            statement += insertMultipleMesasgesValue + insertMultipleMessagesConnector;
+            statement += insertMultipleMessagesValue + insertMultipleMessagesConnector;
         }
-        statement += insertMultipleMesasgesValue + insertMultipleMessagesTerminator;
+        statement += insertMultipleMessagesValue + insertMultipleMessagesTerminator;
         List<OffsetDateTime> ret = new ArrayList<>();
         try (
                 Connection conn = getConnection();

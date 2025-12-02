@@ -43,7 +43,7 @@ components:
           type: string
           format: date-time
 paths:
-  /chats:
+  /:
     post:
       summary: Create chat (2 members)
       security:
@@ -74,7 +74,7 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/SimpleChat'
-  /chats/{chatId}/messages:
+  /{chatId}/messages:
     post:
       summary: Send message
       security:

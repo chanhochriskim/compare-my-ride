@@ -131,10 +131,10 @@ class ApiHandler {
     );
     this.ChatsApiHandle = ChatsApi.ChatsApi(
       dio: Dio(
-        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/chats/'),
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
       ),
       serializers: null,
-      basePathOverride: apiUrl + '/chats/',
+      basePathOverride: apiUrl,
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {

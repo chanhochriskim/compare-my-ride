@@ -62,7 +62,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
                     {
                         List<Event> events = opEvents.get();
                         List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                                .collect(Collectors.toList());
+                                                         .collect(Collectors.toList());
                         response = ResponseEntity.ok(eventDTOs);
                     }
                 }
@@ -90,7 +90,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
             if (opEvents.isPresent()) {
                 List<Event> events = opEvents.get();
                 List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                        .collect(Collectors.toList());
+                                                 .collect(Collectors.toList());
                 return ResponseEntity.ok(eventDTOs);
             } else {
                 return ResponseEntity.status(501).build();
@@ -116,7 +116,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
             if (opEvents.isPresent()) {
                 List<Event> events = opEvents.get();
                 List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                        .collect(Collectors.toList());
+                                                 .collect(Collectors.toList());
                 return ResponseEntity.ok(eventDTOs);
             } else {
                 return ResponseEntity.status(501).build();
@@ -130,7 +130,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
 
     @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
-            @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
+                                                  @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
         // search for events
         if (eventDB == null) {
             l.error("Could not build db connection");
@@ -143,17 +143,17 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
         }
         User u = opUser.get();
         l.info("searching for events q=" + q + " lat=" + lat + " lon=" + lon + " radiusMeters=" + radiusMeters
-                + " startDate=" + startDate + " endDate=" + endDate);
+                   + " startDate=" + startDate + " endDate=" + endDate);
 
         Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate, maxPrice);
         eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO()
-                .searchQuery(q)
-                .latitude(lat)
-                .longitude(lon)
-                .searchRadiusMeters(radiusMeters)
-                .startDate(startDate)
-                .endDate(endDate)
-                .maxPrice(maxPrice));
+            .searchQuery(q)
+            .latitude(lat)
+            .longitude(lon)
+            .searchRadiusMeters(radiusMeters)
+            .startDate(startDate)
+            .endDate(endDate)
+            .maxPrice(maxPrice));
         if (opEvents.isEmpty()) {
             l.info("Returning no events");
             return ResponseEntity.notFound().build();//(List.of());
@@ -232,14 +232,11 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
         }
 
         UUID eventId = attendingPostRequest.getEventId();
+        l.info("User: " + u.getEmail() + " is rsvping to event " + eventId);
         boolean attending = Boolean.TRUE.equals(attendingPostRequest.getAttending());
 
-        boolean ok = eventDB.setUserAttending(u.getUserId(), eventId, attending);
-        if (ok) {
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.status(403).build();
-        }
+        eventDB.markUserAsAttending(u.getUserId(), eventId);
+        return ResponseEntity.ok().build();
     }
 
     @Override
@@ -274,7 +271,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
 
         if (userLat == null || userLon == null) {
             l.warn("User {} has no location set, cannot provide location recommendations.", u.getUserId());
-            return ResponseEntity.ok(List.of()); 
+            return ResponseEntity.ok(List.of());
         }
 
         Integer radiusMeters = 50000; // HACK : 50km
@@ -288,7 +285,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
             List<Event> events = opEvents.get();
             // XXX: convert List<Event> to List<EventDTO> : copied from other endpoints, might be wrong.
             List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                    .collect(Collectors.toList());
+                                             .collect(Collectors.toList());
             return ResponseEntity.ok(eventDTOs);
         } else {
             // failed?!

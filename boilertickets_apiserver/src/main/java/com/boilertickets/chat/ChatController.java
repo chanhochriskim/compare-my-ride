@@ -6,13 +6,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.boilertickets.chats.api.ChatIdApi;
+import com.boilertickets.chats.api.DefaultApi;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.boilertickets.Util;
-import com.boilertickets.chats.api.ChatsApi;
 import com.boilertickets.chats.api.model.MessageDTO;
 import com.boilertickets.chats.api.model.SimpleChat;
 import com.boilertickets.model.User;
@@ -21,17 +22,17 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/chats")
-public class ChatController implements ChatsApi {
+public class ChatController implements ChatIdApi, DefaultApi {
 
     /**
      * Get messages from a chat
      * get /chats/{chat-id}/messages
      */
     @Override
-    public ResponseEntity<List<MessageDTO>> chatsChatIdMessagesGet(UUID chatId) {
+    public ResponseEntity<List<MessageDTO>> chatIdMessagesGet(UUID chatId) {
 
         Optional<List<MessageDTO>> opMessages = ChatDBPostgres.getMessagesFromChat(chatId);
-        return opMessages.map(e -> ResponseEntity.ok(e))
+        return opMessages.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
@@ -40,9 +41,9 @@ public class ChatController implements ChatsApi {
      * post /chats/{chat-id}/messages
      */
     @Override
-    public ResponseEntity<OffsetDateTime> chatsChatIdMessagesPost(UUID chatId, @Valid MessageDTO messageDTO) {
+    public ResponseEntity<OffsetDateTime> chatIdMessagesPost(UUID chatId, @Valid MessageDTO messageDTO) {
         Optional<User> opUser = Util.getCurrentUser();
-        if (!opUser.isPresent()) {
+        if (opUser.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         Optional<SimpleChat> targetChat = ChatDBPostgres.getChatById(chatId);
@@ -59,7 +60,7 @@ public class ChatController implements ChatsApi {
         Optional<OffsetDateTime> createdAt = ChatDBPostgres.insertMessageToChat(messageDTO.getSenderId(),
                 messageDTO.getRecieverId(),
                 messageDTO.getMessage(), messageDTO.getChatId());
-        return createdAt.map(e -> ResponseEntity.ok(e))
+        return createdAt.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.status(HttpStatus.BAD_REQUEST).build());
 
     }
@@ -69,14 +70,14 @@ public class ChatController implements ChatsApi {
      * get /chats
      */
     @Override
-    public ResponseEntity<List<SimpleChat>> chatsGet() {
+    public ResponseEntity<List<SimpleChat>> rootGet() {
         Optional<User> opUser = Util.getCurrentUser();
-        if (!opUser.isPresent()) {
+        if (opUser.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         Optional<ArrayList<SimpleChat>> chats = ChatDBPostgres.getAllChatsFromUser(opUser.get().getUserId());
-        Optional<ResponseEntity<List<SimpleChat>>> opRet = chats.map(e -> ResponseEntity.ok(e));
+        Optional<ResponseEntity<List<SimpleChat>>> opRet = chats.map(ResponseEntity::ok);
         return opRet.orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
@@ -85,14 +86,10 @@ public class ChatController implements ChatsApi {
      * post /chats
      */
     @Override
-    public ResponseEntity<SimpleChat> chatsPost(@Valid SimpleChat simpleChat) {
+    public ResponseEntity<SimpleChat> rootPost(@Valid SimpleChat simpleChat) {
         ChatDBPostgres.insertChat(simpleChat.getMemberId1(), simpleChat.getMemberId2());
         Optional<SimpleChat> createdChat = ChatDBPostgres.getChatByUsers(simpleChat.getMemberId1(),
                 simpleChat.getMemberId2());
-        if (createdChat.isPresent()) {
-            return ResponseEntity.ok(createdChat.get());
-        } else {
-            return ResponseEntity.badRequest().build();
-        }
+        return createdChat.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.badRequest().build());
     }
 }

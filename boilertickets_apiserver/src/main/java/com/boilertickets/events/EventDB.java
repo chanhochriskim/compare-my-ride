@@ -10,7 +10,6 @@ import org.springframework.stereotype.Repository;
 import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
-import com.boilertickets.model.User;
 
 @Repository
 public abstract class EventDB {
@@ -25,7 +24,7 @@ public abstract class EventDB {
 
     public abstract Optional<Boolean> usersAreFriends(UUID userId, UUID friendId);
 
-    public abstract Optional<List<UUID>> getEventAtendees(UUID eventId);
+    public abstract Optional<List<UUID>> getEventAttendees(UUID eventId);
 
     public abstract Optional<List<Event>> getEventsUserisAttending(UUID friendId);
 
@@ -51,7 +50,7 @@ public abstract class EventDB {
 
     public abstract void deleteEventByID(UUID _EventID);
 
-    public abstract void insertEvent(Event event);
+    public abstract Optional<Event> insertEvent(Event event);
 
     public abstract void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime);
 
