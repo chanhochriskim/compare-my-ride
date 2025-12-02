@@ -1,0 +1,117 @@
+openapi: 3.0.0
+info:
+  title: Q&A API
+  version: 1.0.0
+paths:
+  /events/{eventId}/qna:
+    get:
+      summary: Get all questions and answers for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: A list of questions and answers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Qna'
+    post:
+      summary: Post a new question for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QnaCreate'
+      responses:
+        '201':
+          description: Question created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qna'
+  /events/{eventId}/qna/{questionId}:
+    post:
+      summary: Post an answer to a specific question
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QnaCreate'
+      responses:
+        '201':
+          description: Answer created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qna'
+
+components:
+  schemas:
+    QnaCreate:
+      type: object
+      properties:
+        content:
+          type: string
+      required:
+        - content
+    Qna:
+      type: object
+      properties:
+        qnaId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        isDeleted:
+          type: boolean
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Qna'
