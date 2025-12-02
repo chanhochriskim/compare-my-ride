@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
@@ -522,4 +523,19 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/price-history/{eventName}")
+    public ResponseEntity<List<Double>> getEventPriceHistory(@PathVariable String eventName) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        List<Double> priceHistory = eventDB.getEventPriceHistory(eventName);
+
+        if (priceHistory.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        } else {
+            return ResponseEntity.ok(priceHistory);
+        }
+    }
 }

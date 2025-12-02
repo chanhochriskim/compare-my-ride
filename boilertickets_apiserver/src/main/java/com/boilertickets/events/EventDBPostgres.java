@@ -68,6 +68,7 @@ public class EventDBPostgres extends EventDB {
 
     private static final String get_event_lat = "SELECT latitude FROM Events WHERE event_id = ?";
     private static final String get_event_lon = "SELECT longitude FROM Events WHERE event_id = ?";
+    private static final String get_event_price_history = "SELECT minimum_price FROM events WHERE event_name = ? ORDER BY created_at ASC";
 
     private static EventDBPostgres instance = null;
 
@@ -675,4 +676,21 @@ public class EventDBPostgres extends EventDB {
         }
     }
 
+    @Override
+    public List<Double> getEventPriceHistory(String eventName) {
+        List<Double> prices = new java.util.ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(get_event_price_history)) {
+
+            pstmt.setString(1, eventName);
+
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                prices.add(results.getDouble("minimum_price"));
+            }
+        } catch (SQLException e) {
+            l.error("Error fetching event price history for event {}: {}", eventName, e.getMessage());
+        }
+        return prices;
+    }
 }
