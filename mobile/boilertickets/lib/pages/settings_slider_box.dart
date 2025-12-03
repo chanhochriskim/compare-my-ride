@@ -17,7 +17,7 @@ class SettingsSliderBox extends StatelessWidget {
   }
 
   void confirmDelete(BuildContext context) {
-    developer.log("Confirming delte profile");
+    developer.log("Confirming delete profile");
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -31,13 +31,35 @@ class SettingsSliderBox extends StatelessWidget {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ListTile(
-                    title: const Text('Confirm destructive action'),
-                    onTap: () {
-                      ApiHandler.instance!.AuthApiHandle.getDefaultApi().meDelete();
-                      ApiHandler.instance!.setBearerAuth("");
-                      Navigator.popUntil(context, (route) => route.isFirst);
-                    },
+                  const Text(
+                    'Are you sure you want to delete your profile? This action cannot be undone.',
+                    style: TextStyle(fontSize: 14),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                        ),
+                        onPressed: () {
+                          ApiHandler.instance!.AuthApiHandle
+                              .getDefaultApi()
+                              .meDelete();
+                          ApiHandler.instance!.setBearerAuth("");
+                          Navigator.popUntil(context, (route) => route.isFirst);
+                        },
+                        child: const Text(
+                          'Delete',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -48,72 +70,199 @@ class SettingsSliderBox extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget buildBadgeCard(String badgeName, IconData icon, Color color) {
     return Container(
-      padding: EdgeInsets.all(16),
+      width: 100,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.3), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 32, color: color),
+          ),
+          const SizedBox(height: 8),
           Text(
+            badgeName,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildTrophyCase() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.amber.withOpacity(0.1),
+            Colors.orange.withOpacity(0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.amber.withOpacity(0.3), width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(
+                  Icons.emoji_events,
+                  color: Colors.amber,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                "Trophy Case",
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.center,
+            children: [
+              buildBadgeCard(
+                "Joined\nBoilerTickets",
+                Icons.waving_hand,
+                Colors.blue,
+              ),
+              buildBadgeCard(
+                "1 Year\nMember",
+                Icons.cake,
+                Colors.purple,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
             "Settings",
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
-          SizedBox(height: 16),
-          Row(children: [Text("First Name: "), Text(Variables.firstName)]),
-          SizedBox(height: 8),
-          Row(children: [Text("Last Name: "), Text(Variables.lastName)]),
-          SizedBox(height: 8),
-          Row(children: [Text("Email: "), Text(Variables.email)]),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
+          
+          // Trophy Case Section
+          buildTrophyCase(),
+          const SizedBox(height: 24),
+          
+          // User Information
+          Row(children: [
+            const Text("First Name: "),
+            Text(Variables.firstName)
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Text("Last Name: "),
+            Text(Variables.lastName)
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [const Text("Email: "), Text(Variables.email)]),
+          const SizedBox(height: 16),
+          
+          // Settings Toggles
           Row(
             children: [
-              Expanded(child: Text("Allow friends to see my events:")),
+              const Expanded(child: Text("Allow friends to see my events:")),
               Switch(
                 value: Variables.allowFriendsToSeeEvents,
                 onChanged: (value) => Variables.allowFriendsToSeeEvents = value,
               ),
             ],
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: Text("Push Notifications:")),
+              const Expanded(child: Text("Push Notifications:")),
               Switch(
                 value: Variables.pushNotifications,
                 onChanged: (value) => Variables.pushNotifications = value,
               ),
             ],
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: Text("Notify about events nearby:")),
+              const Expanded(child: Text("Notify about events nearby:")),
               Switch(
                 value: Variables.notifyAboutEventsNearby,
                 onChanged: (value) => Variables.notifyAboutEventsNearby = value,
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
+          
+          // Photo Selection
           Row(
             children: [
-              Text("Select New Photo:"),
+              const Text("Select New Photo:"),
               IconButton(
                 onPressed: () => selectNewPhoto(),
-                icon: Icon(Icons.add),
+                icon: const Icon(Icons.add),
                 color: UIVariables.buttonAccentColor,
               ),
             ],
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
+          
+          // Action Buttons
           BoilerTicketsButton(
             text: "Change Account Information",
             onPressed: () => changeAccountInformation(),
             bgColor: UIVariables.buttonAccentColor,
             textColor: UIVariables.buttonTextColor,
           ),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           BoilerTicketsButton(
             text: "Delete Profile",
             onPressed: () => confirmDelete(context),
