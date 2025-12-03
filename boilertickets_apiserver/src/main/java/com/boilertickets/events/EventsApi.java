@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.boilertickets.events.api.AttendingApi;
@@ -520,6 +522,31 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         User u = opUser.get();
         eventDB.unsaveEventSearch(u.getUserId(), eventSearchSaveDTO.getCreatedAt());
         return ResponseEntity.ok().build();
+    }
+
+
+    @GetMapping("/{eventId}/popularity")
+    public ResponseEntity<Integer> getEventPopularity(@PathVariable("eventId") UUID eventId) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(501).build();
+        }
+        Optional<Integer> popularity = eventDB.getEventPopularity(eventId);
+        if (popularity.isPresent()) {
+            return ResponseEntity.ok(popularity.get());
+        } else {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    @PostMapping("/{eventId}/popularity")
+    public ResponseEntity<Void> incrementEventPopularity(@PathVariable("eventId") UUID eventId) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(501).build();
+        }
+        eventDB.incrementEventPopularity(eventId);
+        return ResponseEntity.noContent().build();
     }
 
 }

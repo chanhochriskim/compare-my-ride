@@ -68,6 +68,8 @@ public class EventDBPostgres extends EventDB {
 
     private static final String get_event_lat = "SELECT latitude FROM Events WHERE event_id = ?";
     private static final String get_event_lon = "SELECT longitude FROM Events WHERE event_id = ?";
+    private static final String increment_popularity = "UPDATE events SET popularity = popularity + 1 WHERE event_id = ?";
+    private static final String get_popularity = "SELECT popularity FROM events WHERE event_id = ?";
 
     private static EventDBPostgres instance = null;
 
@@ -673,6 +675,30 @@ public class EventDBPostgres extends EventDB {
             l.error("Error fetching location-based recommendations", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    @Override
+    public void incrementEventPopularity(UUID eventId) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(increment_popularity)) {
+            pstmt.setObject(1, eventId);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            l.error("Error incrementing popularity for event {}", eventId, e);
+        }
+    }
+
+    @Override
+    public Optional<Integer> getEventPopularity(UUID eventId) {
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(get_popularity)) {
+            pstmt.setObject(1, eventId);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return Optional.of(rs.getInt("popularity"));
+            }
+        } catch (SQLException e) {
+            l.error("Error getting popularity for event {}", eventId, e);
+        }
+        return Optional.empty();
     }
 
 }
