@@ -3,7 +3,9 @@ import "package:flutter/material.dart";
 class UIVariables {
   static Color backgroundColor = Colors.white;
   static Color textColor = Colors.black;
-  static Color buttonAccentColor = Color(0xFFCFB991);
+  static final ValueNotifier<Color> buttonAccentColorNotifier = ValueNotifier<Color>(Color(0xFFCFB991));
+  static Color get buttonAccentColor => buttonAccentColorNotifier.value;
+  static set buttonAccentColor(Color color) => buttonAccentColorNotifier.value = color;
   static Color buttonTextColor = Colors.white;
   static Color secondaryButtonColor = Color(0xFF7AD95A);
   static Color googleButtonColor = Color(0xFF4285F4);

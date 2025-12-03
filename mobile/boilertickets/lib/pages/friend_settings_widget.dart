@@ -3,12 +3,11 @@
 // The page with corresponding actual DB connection will be implemented later with proper user authentication.
 import 'package:boilertickets/api_handler.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'package:boilertickets/ui_variables.dart';
+import 'package:boilertickets/ui_elements.dart';
 
 class FriendSettingsWidget extends StatefulWidget {
-  const FriendSettingsWidget({super.key});
+  FriendSettingsWidget({super.key});
 
   @override
   State<FriendSettingsWidget> createState() => _FriendSettingsWidgetState();
@@ -51,7 +50,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
       print('Error fetching friends: $e');
       ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Row(
+        content: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(Icons.error, color: Colors.white),
@@ -70,7 +69,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
         ),
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.only(bottom: MediaQuery.of(context).size.height - 150, top: 16, left: 16, right: 16),
-        duration: const Duration(seconds: 5),
+        duration: Duration(seconds: 5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         backgroundColor: UIVariables.errorColor,
       ),
@@ -107,7 +106,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     if (username.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Please enter a username')));
+      ).showSnackBar(SnackBar(content: Text('Please enter a username')));
       return;
     }
 
@@ -219,12 +218,12 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return Dialog(
               child: Padding(
-                padding: const EdgeInsets.all(20.0),
+                padding: EdgeInsets.all(20.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 16),
+                    CircularProgressIndicator(),
+                    SizedBox(height: 16),
                     Text('Loading past and future...'),
                   ],
                 ),
@@ -235,17 +234,17 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
           if (snapshot.hasError) {
             return Dialog(
               child: Padding(
-                padding: const EdgeInsets.all(20.0),
+                padding: EdgeInsets.all(20.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error, color: Colors.red),
-                    const SizedBox(height: 16),
+                    Icon(Icons.error, color: Colors.red),
+                    SizedBox(height: 16),
                     Text('Error loading events: ${snapshot.error}'),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'),
+                      child: Text('Close'),
                     ),
                   ],
                 ),
@@ -283,7 +282,7 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
       eventPastNames.add(eventResponse.data!.name);
     }
     List<String> eventFutureNames = [];
-    for (var event in responseFuture.data!) {;
+    for (var event in responseFuture.data!) {
       eventFutureNames.add(event.name);
     }
     return [eventPastNames, eventFutureNames];
@@ -294,90 +293,121 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      child: Column(
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+            Text(
+              'Friends',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: "Inter"),
+            ),
           // ** Friends Section Header **
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Friends:',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              Row(
-                children: [
-                  ElevatedButton(
-                    onPressed: _showFriendRequestDialog,
-                    child: const Text('Send Request'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () {
-                      setState(() {
-                        isModifying = !isModifying;
-                      });
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isModifying
-                          ? Colors.orange
-                          : Colors.blue,
+            ValueListenableBuilder<Color>(
+              valueListenable: UIVariables.buttonAccentColorNotifier,
+              builder: (context, accentColor, child) {
+                return Row(
+                  spacing: 8,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton(
+                      onPressed: _showFriendRequestDialog,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text('Send Request', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, fontFamily: "Inter", color: UIVariables.buttonTextColor), ),
                     ),
-                    child: Text(isModifying ? 'Done' : 'Modify'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                    Spacer(),
+                    ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          isModifying = !isModifying;
+                        });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isModifying
+                            ? Colors.orange
+                            : accentColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(isModifying ? 'Done' : 'Modify', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, fontFamily: "Inter", color: UIVariables.buttonTextColor),),
+                    ),
+                  ],
+                );
+              },
+            ),
 
-          const SizedBox(height: 10),
-          TextButton(child: Text("Timeline"), onPressed: () => showFriendsAttendedEventsDialog()),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
+          ValueListenableBuilder<Color>(
+            valueListenable: UIVariables.buttonAccentColorNotifier,
+            builder: (context, accentColor, child) {
+              return BoilerTicketsButton(
+                text: "Timeline", 
+                onPressed: () => showFriendsAttendedEventsDialog(), 
+                bgColor: accentColor, 
+                textColor: UIVariables.buttonTextColor
+              );
+            },
+          ),
           // ** Friends List **
           if (isLoading)
-            const Center(child: CircularProgressIndicator())
+            Center(child: CircularProgressIndicator())
           else if (friends.isEmpty)
-            const Text('No friends found.')
+            Text('No friends found.', style: TextStyle(fontSize: 16, fontFamily: "Inter"),)
           else
             ...friends.map(
               (friend) => Card(
-                child: Text(friend),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                color: UIVariables.buttonAccentColor.withValues(alpha: 0.7),
+                elevation: 0,
+                child: Padding(padding: EdgeInsets.all(10), child: Text(friend, style: TextStyle(fontSize: 16, fontFamily: "Inter", fontWeight: FontWeight.bold, color: UIVariables.buttonTextColor),),),
               ),
             ),
 
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
 
           // ** Pending Requests Section **
-          const Text(
-            'Pending Requests:',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          Text(
+            'Pending Requests',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: "Inter"),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
 
           if (pendingRequests.isEmpty)
-            const Text('No pending requests.')
+            Text('No pending requests.', style: TextStyle(fontSize: 16, fontFamily: "Inter"),)
           else
             ...pendingRequests.map(
               (sender) => Card(
                 child: ListTile(
-                  title: Text('$sender sent you a friend request'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.check, color: Colors.green),
-                        onPressed: () => respondToRequest(sender, true),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: Colors.red),
-                        onPressed: () => respondToRequest(sender, false),
-                      ),
-                    ],
+                  title: Text('$sender sent you a friend request', style: TextStyle(fontSize: 16, fontFamily: "Inter"),),
+                  trailing: ValueListenableBuilder<Color>(
+                    valueListenable: UIVariables.buttonAccentColorNotifier,
+                    builder: (context, accentColor, child) {
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: Icon(Icons.check, color: accentColor),
+                            onPressed: () => respondToRequest(sender, true),
+                          ),
+                          IconButton(
+                            icon: Icon(Icons.close, color: UIVariables.errorColor),
+                            onPressed: () => respondToRequest(sender, false),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -389,22 +419,22 @@ class _FriendSettingsWidgetState extends State<FriendSettingsWidget> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Send Friend Request'),
+        title: Text('Send Friend Request'),
         content: TextField(
           controller: _controller,
-          decoration: const InputDecoration(hintText: 'Enter username'),
+          decoration: InputDecoration(hintText: 'Enter username'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(context);
               await sendFriendRequest(_controller.text);
             },
-            child: const Text('Send'),
+            child: Text('Send'),
           ),
         ],
       ),
@@ -416,7 +446,7 @@ class _FriendsEventsDialogContent extends StatefulWidget {
   final List<String> eventsPast;
   final List<String> eventsFuture;
 
-  const _FriendsEventsDialogContent({
+  _FriendsEventsDialogContent({
     required this.eventsPast,
     required this.eventsFuture,
   });
@@ -431,13 +461,13 @@ class _FriendsEventsDialogContentState extends State<_FriendsEventsDialogContent
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: EdgeInsets.all(20.0),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Events by your friends:',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            'Events by your friends',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           SegmentedButton<bool>(
             selected: {past},
@@ -451,9 +481,9 @@ class _FriendsEventsDialogContentState extends State<_FriendsEventsDialogContent
               ButtonSegment(value: false, label: Text("Future")),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           if (widget.eventsPast.isEmpty && widget.eventsFuture.isEmpty)
-            const Text('No events attended')
+            Text('No events attended')
           else if (past)
             SizedBox(
               height: 300,
@@ -482,10 +512,10 @@ class _FriendsEventsDialogContentState extends State<_FriendsEventsDialogContent
                 },
               ),
             ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text('Close'),
           ),
         ],
       ),

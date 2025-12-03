@@ -23,7 +23,7 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
   }
 
   void confirmDelete(BuildContext context) {
-    developer.log("Confirming delte profile");
+    developer.log("Confirming delete profile");
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -66,7 +66,7 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
                 pickerColor: UIVariables.buttonAccentColor,
                 onColorChanged: (color) {
                   setState(() {
-                  UIVariables.buttonAccentColor = color;
+                  UIVariables.buttonAccentColorNotifier.value = color;
                 });
                 },
               ),
@@ -82,52 +82,66 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
     return Container(
       padding: EdgeInsets.all(16),
       child: Column(
+        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            "Settings",
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-          ),
-          SizedBox(height: 16),
-          Row(children: [Text("First Name: "), Text(Variables.firstName)]),
-          SizedBox(height: 8),
-          Row(children: [Text("Last Name: "), Text(Variables.lastName)]),
-          SizedBox(height: 8),
-          Row(children: [Text("Email: "), Text(Variables.email)]),
-          SizedBox(height: 16),
+            Text(
+              "Settings",
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: "Inter"),
+              textAlign: TextAlign.left,
+            ),
+          Row(children: [
+            Text("First Name: ", style: TextStyle(fontSize: 16, fontFamily: "Inter", fontWeight: FontWeight.bold),), 
+            Text(Variables.firstName, style: TextStyle(fontSize: 16, fontFamily: "Inter"),)
+          ]),
+          Row(children: [Text("Last Name: ", style: TextStyle(fontSize: 16, fontFamily: "Inter", fontWeight: FontWeight.bold),), Text(Variables.lastName, style: TextStyle(fontSize: 16, fontFamily: "Inter"),)]),
+          Row(children: [Text("Email: ", style: TextStyle(fontSize: 16, fontFamily: "Inter", fontWeight: FontWeight.bold),), Text(Variables.email, style: TextStyle(fontSize: 16, fontFamily: "Inter"),)]),
           Row(
             children: [
-              Expanded(child: Text("Allow friends to see my events:")),
+              Expanded(child: Text("Allow friends to see my events", style: TextStyle(fontSize: 16, fontFamily: "Inter"),)),
               Switch(
                 value: Variables.allowFriendsToSeeEvents,
-                onChanged: (value) => Variables.allowFriendsToSeeEvents = value,
+                activeTrackColor: UIVariables.buttonAccentColor,
+                onChanged: (value) {
+                  setState(() {
+                    Variables.allowFriendsToSeeEvents = value;
+                  });
+                },
               ),
             ],
           ),
-          SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: Text("Push Notifications:")),
+              Expanded(child: Text("Push Notifications", style: TextStyle(fontSize: 16, fontFamily: "Inter"),)),
               Switch(
                 value: Variables.pushNotifications,
-                onChanged: (value) => Variables.pushNotifications = value,
+                activeTrackColor: UIVariables.buttonAccentColor,
+                onChanged: (value) {
+                  setState(() {
+                    Variables.pushNotifications = value;
+                  });
+                },
               ),
             ],
           ),
-          SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: Text("Notify about events nearby:")),
+              Expanded(child: Text("Notify about events nearby", style: TextStyle(fontSize: 16, fontFamily: "Inter"),)),
               Switch(
                 value: Variables.notifyAboutEventsNearby,
-                onChanged: (value) => Variables.notifyAboutEventsNearby = value,
+                onChanged: (value) {
+                  setState(() {
+                    Variables.notifyAboutEventsNearby = value;
+                  });
+                },
+                activeTrackColor: UIVariables.buttonAccentColor,
               ),
             ],
           ),
-          SizedBox(height: 16),
           Row(
             children: [
-              Text("Select New Photo:"),
+              Text("Select New Photo", style: TextStyle(fontSize: 16, fontFamily: "Inter"),),
               IconButton(
                 onPressed: () => selectNewPhoto(),
                 icon: Icon(Icons.add),
@@ -141,14 +155,12 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
             bgColor: UIVariables.buttonAccentColor,
             textColor: UIVariables.buttonTextColor,
           ),
-          SizedBox(height: 16),
           BoilerTicketsButton(
             text: "Change Account Information",
             onPressed: () => changeAccountInformation(),
             bgColor: UIVariables.buttonAccentColor,
             textColor: UIVariables.buttonTextColor,
           ),
-          SizedBox(height: 16),
           BoilerTicketsButton(
             text: "Delete Profile",
             onPressed: () => confirmDelete(context),

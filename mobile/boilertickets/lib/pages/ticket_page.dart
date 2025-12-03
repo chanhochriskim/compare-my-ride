@@ -783,6 +783,7 @@ class _TicketPageState extends State<TicketPage> {
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: searchController,
@@ -939,7 +940,7 @@ class _TicketPageState extends State<TicketPage> {
               const SizedBox(height: 16),
               Text(
                 "Care to join your friends?",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: "Inter"),
               ),
               SizedBox(
                 height: 200,
@@ -961,17 +962,23 @@ class _TicketPageState extends State<TicketPage> {
               ),
               const SizedBox(height: 16),
               Text(
-                "Discover events:",
+                "Discover events",
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
-              SegmentedButton<bool>(
+              SizedBox(width: MediaQuery.of(context).size.width, child: SegmentedButton<bool>(
                 selected: {isRecommended},
                 onSelectionChanged: (value) =>
                     setState(() => isRecommended = value.first),
+                style: ButtonStyle(
+                  shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  backgroundColor: WidgetStateProperty.all(UIVariables.buttonAccentColor),
+                  side: WidgetStateProperty.all(BorderSide(color: Colors.transparent, width: 0)),
+                ),
                 segments: [
                   ButtonSegment(value: true, label: Text("Recommended")),
                   ButtonSegment(value: false, label: Text("All")),
                 ],
+              ),
               ),
               Expanded(
                 child: isLoading
