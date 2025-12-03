@@ -1,6 +1,6 @@
 package com.boilertickets;
 
-import static com.boilertickets.Util.*;
+import static com.boilertickets.TestUtil.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -28,8 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.boilertickets.Util;
-
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;

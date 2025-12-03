@@ -43,7 +43,7 @@ class _ChatPageState extends State<ChatPage> {
     return;
     }
     while (true) {
-    final response = await api.chatsChatIdMessagesGet(chatId: widget.chatId);
+    final response = await api.chatIdMessagesGet(chatId: widget.chatId);
       setState(() {
         messages = response.data!.toList();
       });
@@ -60,7 +60,7 @@ class _ChatPageState extends State<ChatPage> {
         ..message = message;
     });
     final api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
-    api.chatsChatIdMessagesPost(chatId: widget.chatId, messageDTO: messageDTO).then((response) {
+    api.chatIdMessagesPost(chatId: widget.chatId, messageDTO: messageDTO).then((response) {
       setState(() {
         messages.add(messageDTO);
         _messageController.clear();

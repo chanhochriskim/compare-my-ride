@@ -36,7 +36,7 @@ class _AllChatsPageState extends State<AllChatsPage> {
     return;
     }
     final api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
-    api.chatsGet().then((response) {
+    api.rootGet().then((response) {
       setState(() {
         var responseList = response.data!.toList();
         final socialApi = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
