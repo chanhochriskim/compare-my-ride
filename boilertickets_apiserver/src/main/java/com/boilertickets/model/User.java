@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.util.Collection;
 import java.util.List;
 
+import com.boilertickets.social.api.model.UserProfile;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -21,9 +22,14 @@ public class User implements UserDetails {
         this._UserId = value;
     }
 
+    public User userId(java.util.UUID value) {
+        this._UserId = value;
+        return this;
+    }
+
     private String _UserName;
 
-	@Override
+    @Override
     /*
      * Username is email for login purposes
      */
@@ -31,12 +37,17 @@ public class User implements UserDetails {
         return this._Email;
     }
 
-    public String getActualUsername () {
+    public String getActualUsername() {
         return this._UserName;
     }
 
     public void setUserName(String value) {
         this._UserName = value;
+    }
+
+    public User username(String value) {
+        this._UserName = value;
+        return this;
     }
 
     private String _FirstName;
@@ -49,6 +60,11 @@ public class User implements UserDetails {
         this._FirstName = value;
     }
 
+    public User firstName(String value) {
+        this._FirstName = value;
+        return this;
+    }
+
     private String _LastName;
 
     public String getLastName() {
@@ -57,6 +73,11 @@ public class User implements UserDetails {
 
     public void setLastName(String value) {
         this._LastName = value;
+    }
+
+    public User lastName(String value) {
+        this._LastName = value;
+        return this;
     }
 
     private String _Email;
@@ -69,6 +90,11 @@ public class User implements UserDetails {
         this._Email = value;
     }
 
+    public User email(String value) {
+        this._Email = value;
+        return this;
+    }
+
     private String _PhoneNumber;
 
     public String getPhoneNumber() {
@@ -77,6 +103,11 @@ public class User implements UserDetails {
 
     public void setPhoneNumber(String value) {
         this._PhoneNumber = value;
+    }
+
+    public User phoneNumber(String value) {
+        this._PhoneNumber = value;
+        return this;
     }
 
     private byte[] _PasswordHash;
@@ -89,7 +120,12 @@ public class User implements UserDetails {
         this._PasswordHash = value;
     }
 
-	@Override
+    public User passwordHash(byte[] value) {
+        this._PasswordHash = value;
+        return this;
+    }
+
+    @Override
     public String getPassword() {
         return new String(this._PasswordHash);
     }
@@ -130,12 +166,19 @@ public class User implements UserDetails {
         // empty constructor
     }
 
+    public UserProfile toUserProfile() {
+        return new UserProfile()
+            .id(this._UserId)
+            .username(this._UserName)
+            .firstName(this._FirstName)
+            .lastName(this._LastName)
+            .email(this._Email);
+    }
 
-	/**
-	 * Returns a user's granted authorities
-	 * TODO: Ignoring as RBAC is not MVP
-	 * 
-	 */
+    /**
+     * Returns a user's granted authorities
+     * TODO: Ignoring as RBAC is not MVP
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();

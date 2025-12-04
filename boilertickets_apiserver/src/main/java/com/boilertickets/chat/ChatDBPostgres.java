@@ -44,15 +44,15 @@ public class ChatDBPostgres {
     private static final String insertMultipleMessagesConnector = ",";
     private static final String insertMultipleMessagesTerminator = " returning created_at";
 
-    private static final String getChatsByUsers = "select * from chats where user_id_1 = GREATEST(?, ?) and user_id_2 = LEAST(?, ?)";
+    private static final String getChatsByUsers = "select * from chats where user_id_1 = GREATEST(?, ?) and user_id_2 = LEAST(?, ?) sorted by created_at asc";
     private static final String getAllChatsFromUser = "select * from chats where user_id_1 = (?) or user_id_2 = (?)";
-    private static final String getAllMessagesFromChat = "select * from messages where chat_id = (?) order by created_at desc";
+    private static final String getAllMessagesFromChat = "select * from messages where chat_id = (?) order by created_at asc";
     private static final String getChatById = "select * from chats where chat_id = (?)";
 
     public static void insertChat(UUID user_id_1, UUID user_id_2) {
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(insertChat)) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(insertChat)) {
             int i = 1;
             pstmt.setObject(i++, user_id_1);
             pstmt.setObject(i++, user_id_2);
@@ -74,8 +74,8 @@ public class ChatDBPostgres {
         statement += insertChatsValue + insertChatsTerminator;
         List<SimpleChat> ret = new ArrayList<>();
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(statement)) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(statement)) {
             int j = 1;
             for (UUID receiver : receivers) {
                 pstmt.setObject(j++, sender);
@@ -87,7 +87,7 @@ public class ChatDBPostgres {
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 ret.add(new SimpleChat((UUID) results.getObject("user_id_1"), (UUID) results.getObject("user_id_2"))
-                        .chatId((UUID) results.getObject("chat_Id")));
+                            .chatId((UUID) results.getObject("chat_Id")));
             }
 
         } catch (SQLException e) {
@@ -98,7 +98,7 @@ public class ChatDBPostgres {
     }
 
     public static Optional<List<OffsetDateTime>> insertMessageToMultipleChats(UUID sender_id, List<SimpleChat> chats,
-            String message) {
+                                                                              String message) {
         String statement = insertMultipleMessagesPreamble;
         if (chats.size() == 0)
             return Optional.of(new ArrayList<>());
@@ -108,8 +108,8 @@ public class ChatDBPostgres {
         statement += insertMultipleMessagesValue + insertMultipleMessagesTerminator;
         List<OffsetDateTime> ret = new ArrayList<>();
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(statement)) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(statement)) {
             int i = 1;
             for (SimpleChat chat : chats) {
                 pstmt.setObject(i++, sender_id);
@@ -130,17 +130,24 @@ public class ChatDBPostgres {
     }
 
     public static Optional<OffsetDateTime> insertMessageToChat(UUID sender_id, UUID reciever_id, String message,
-            UUID chat_id) {
+                                                               UUID chat_id) {
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(insertMessage);) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(insertMessage);) {
             int i = 1;
             pstmt.setObject(i++, sender_id);
             pstmt.setObject(i++, reciever_id);
-            pstmt.setObject(i++, message);
+            pstmt.setString(i++, message);
             pstmt.setObject(i++, chat_id);
             ResultSet results = pstmt.executeQuery();
-            return Optional.of(results.getObject("created_at", OffsetDateTime.class));
+            if (!results.next()) {
+                throw new SQLException(String.format("no matching entry for sender %s receiver %s in chat %s",
+                                                     sender_id.toString(),
+                                                     reciever_id.toString(),
+                                                     chat_id.toString()));
+            }
+            OffsetDateTime timestamp = results.getObject("created_at", OffsetDateTime.class);
+            return Optional.of(timestamp);
         } catch (SQLException e) {
             log.error("Error inserting message: {}", e.getMessage());
             return Optional.empty();
@@ -150,8 +157,8 @@ public class ChatDBPostgres {
     public static Optional<SimpleChat> getChatByUsers(UUID user_id_1, UUID user_id_2) {
         SimpleChat chat = null;
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(getChatsByUsers)) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(getChatsByUsers)) {
             int i = 1;
             pstmt.setObject(i++, user_id_1);
             pstmt.setObject(i++, user_id_2);
@@ -168,16 +175,24 @@ public class ChatDBPostgres {
     }
 
     public static Optional<SimpleChat> getChatById(UUID chat_id) {
-        SimpleChat chat = null;
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(getChatById);) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(getChatById);) {
             int i = 1;
             pstmt.setObject(i++, chat_id);
             ResultSet results = pstmt.executeQuery();
-            results.next();
-            chat = Util.toSimpleChat(results);
-            return Optional.of(chat);
+
+            if (results.next()) {
+                SimpleChat chat = new SimpleChat(
+                    (UUID) results.getObject("user_id_1"),
+                    (UUID) results.getObject("user_id_2"))
+                    .chatId((UUID) results.getObject("chat_id"));
+                return Optional.of(chat);
+
+            } else {
+                throw new SQLException(String.format("No chat matches chatid %s", chat_id));
+            }
+
         } catch (SQLException e) {
             log.error("Error retrieving chats by chat id: {}", e.getMessage());
             return Optional.empty();
@@ -187,8 +202,8 @@ public class ChatDBPostgres {
     public static Optional<ArrayList<SimpleChat>> getAllChatsFromUser(UUID user_id) {
         ArrayList<SimpleChat> ret = new ArrayList<>();
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(getAllChatsFromUser);) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(getAllChatsFromUser);) {
             int i = 1;
             pstmt.setObject(i++, user_id);
             pstmt.setObject(i++, user_id);
@@ -206,8 +221,8 @@ public class ChatDBPostgres {
     public static Optional<List<MessageDTO>> getMessagesFromChat(UUID chat_id) {
         ArrayList<MessageDTO> ret = new ArrayList<>();
         try (
-                Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(getAllMessagesFromChat);) {
+            Connection conn = getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(getAllMessagesFromChat);) {
             int i = 1;
             pstmt.setObject(i++, chat_id);
             ResultSet results = pstmt.executeQuery();

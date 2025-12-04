@@ -46,7 +46,6 @@ Future<void> main() async {
     apiUrl = "http://localhost:8080";
   }
   ApiHandler.instance = ApiHandler(apiUrl);
-  ApiHandler.instance!.ChatsApiHandle.getDefaultApi().rootGet();
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [
     NotificationChannel(

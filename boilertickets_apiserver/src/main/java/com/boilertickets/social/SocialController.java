@@ -1,6 +1,9 @@
 package com.boilertickets.social;
 
+import com.boilertickets.Util;
+import com.boilertickets.auth.services.AuthDBPostgres;
 import com.boilertickets.model.User;
+import com.boilertickets.social.api.UserIdApi;
 import com.boilertickets.social.services.SocialService;
 
 import jakarta.validation.Valid;
@@ -22,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 // act as endpoint.java --> handles HTTP request (maps to route)
 // endpoint / route handler (@app.post in fastAPI for example)
@@ -31,7 +35,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/users")
-public class SocialController implements MeApi {
+public class SocialController implements MeApi, UserIdApi {
     Logger l = org.slf4j.LoggerFactory.getLogger(SocialController.class);
     private final SocialService socialService;
 
@@ -107,8 +111,13 @@ public class SocialController implements MeApi {
 
     @Override
     public ResponseEntity<UserProfile> meGet() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'usersMeGet'");
+        return Util.getCurrentUser().flatMap( caller -> socialService.getUser(caller.getUserId()))
+                            .map( fetchedProfile -> {
+                                l.warn("userIdGet: {}", fetchedProfile);
+                                return fetchedProfile.toUserProfile();
+                            })
+                            .map(ResponseEntity::ok)
+                            .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
     }
 
     @Override
@@ -158,4 +167,14 @@ public class SocialController implements MeApi {
         throw new UnsupportedOperationException("Unimplemented method 'usersMeSearchesPost'");
     }
 
+    @Override
+    public ResponseEntity<UserProfile> userIdGet(UUID userId) {
+        return socialService.getUser(userId)
+                            .map( u -> {
+                                l.warn("userIdGet: {}", u);
+                                return u.toUserProfile();
+                            })
+                            .map(ResponseEntity::ok)
+                            .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+    }
 }
