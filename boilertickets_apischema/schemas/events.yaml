@@ -349,6 +349,31 @@ paths:
       responses:
         "204":
           description: Deleted
+  /{eventId}/popularity:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+    get:
+      summary: Get popularity for event
+      security:
+        - SessionAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: integer
+    post:
+      summary: Increment popularity for event
+      security:
+        - SessionAuth: []
+      responses:
+        "200":
+            description: OK
   /{eventId}/comments:
     parameters:
       - in: path
