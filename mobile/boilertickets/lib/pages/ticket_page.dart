@@ -416,13 +416,12 @@ class _TicketPageState extends State<TicketPage> {
   List<Contact> contactList = [];
   bool isRecommended = true;
 
-Future<void> _trackInteraction(String eventId, String type) async {
+Future<void> _trackInteraction(String eventId) async {
   try {
     final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-
-    await api.eventIdClickthroughPost(eventId: eventId, type: type);
+    await api.eventIdPopularityPost(eventId: eventId);
     
-    print("Successfully tracked clickthrough for event $eventId of type: $type");
+    print("Successfully tracked popularity increment for event $eventId ");
 
   } catch (e) {
     print("Error tracking interaction: $e");
@@ -539,7 +538,6 @@ Future<void> _trackInteraction(String eventId, String type) async {
             "name": e.name,
             "date": e.dateTime.toLocal().toString(),
             "description": e.description,
-            "popularity": e.popularity, 
           };
         }).toList();
       });
@@ -553,7 +551,6 @@ Future<void> _trackInteraction(String eventId, String type) async {
             "date": DateTime.now().toIso8601String(),
             "description": "failure to fetch recommended events",
             "ticketsLeft": "0",
-            "popularity": "0",
           }),
         );
       });
@@ -578,7 +575,6 @@ Future<void> _trackInteraction(String eventId, String type) async {
               "date": formattedDate,
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
-              "popularity": e.popularity, 
             };
           }).toList();
           isLoading = false;
@@ -818,8 +814,7 @@ Future<void> _trackInteraction(String eventId, String type) async {
                       : "Coordinates N/A",
                   "price": e.minimumPrice?.toString() ?? "",
                   "createdBy": "External Host",
-                  "isUserAttending": "false",
-                  "popularity": e.popularity, 
+                  "isUserAttending": "false"
                 };
               })
               .toList();
@@ -856,7 +851,6 @@ Future<void> _trackInteraction(String eventId, String type) async {
               "isUserCreator": "true",
               "isCanceled": (e.isCanceled ?? false).toString(),
               "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
-              "popularity": e.popularity, 
             };
           }).toList();
 
@@ -1015,7 +1009,7 @@ Future<void> _trackInteraction(String eventId, String type) async {
     final String? eventId = event["id"];
     if (eventId != null) {
       // TRACKING: Increment popularity for DETAIL view
-      _trackInteraction(eventId, 'detail');
+      _trackInteraction(eventId);
 
       _commentController.clear();
 
@@ -1146,9 +1140,8 @@ Future<void> _trackInteraction(String eventId, String type) async {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          // TRACKING: Increment popularity for OFFERING view (ticket click)
                           if (eventId != null) {
-                            _trackInteraction(eventId, 'offering');
+                            _trackInteraction(eventId);
                           }
                           
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -1931,26 +1924,60 @@ Future<void> _trackInteraction(String eventId, String type) async {
                       _showAlphabeticalOptions(context);
                     },
                   ),
-                  // POPULARITY SORT OPTION ADDED FOR STORY #4
                   ListTile(
                     title: const Text('Sort by Popularity'),
                     leading: const Icon(Icons.trending_up),
-                    onTap: () {
-                      Navigator.pop(context);
-                      
-                      setState(() {
-                        events.sort((a, b) {
-                          // Parse popularity safely. Defaults to 0 if API missing data.
-                          int popA = int.tryParse(a["popularity"] ?? "0") ?? 0;
-                          int popB = int.tryParse(b["popularity"] ?? "0") ?? 0;
-                          // Descending order (highest popularity first)
-                          return popB.compareTo(popA);
-                        });
-                      });
+                    onTap: () async {
+                      Navigator.pop(context); 
+                      setState(() => isLoading = true);
 
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Sorted by Popularity')),
-                      );
+                      try {
+                        final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+                        final Map<String, int> popScores = {};
+
+                        final futures = events.map((event) async {
+                          final id = event["id"];
+                          if (id != null) {
+                            try {
+                              // Call the specific endpoint for this event
+                              final response = await api.eventIdPopularityGet(eventId: id);
+                              // Store the result (default to 0 if null)
+                              popScores[id] = response.data ?? 0;
+                            } catch (e) {
+                              print("Failed to fetch popularity for $id: $e");
+                              popScores[id] = 0;
+                            }
+                          }
+                        });
+
+                        // Wait for all API calls to complete
+                        await Future.wait(futures);
+
+                        // Sort the local list based on the fetched values
+                        setState(() {
+                          events.sort((a, b) {
+                            final idA = a["id"];
+                            final idB = b["id"];
+                            final scoreA = popScores[idA] ?? 0;
+                            final scoreB = popScores[idB] ?? 0;
+                            
+                            // Sort descending (highest popularity first)
+                            return scoreB.compareTo(scoreA);
+                          });
+                          isLoading = false;
+                        });
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Sorted by Popularity')),
+                        );
+                      } catch (e) {
+                        print("Error during popularity sort: $e");
+                        setState(() => isLoading = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Failed to sort by popularity')),
+                        );
+                      }
                     },
                   ),
                   const Divider(),
