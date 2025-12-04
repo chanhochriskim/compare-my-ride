@@ -391,7 +391,7 @@ class _TicketPageState extends State<TicketPage> {
   List<Map<String, String>> friendEvents = [];
   @override
   void dispose() {
-    _searchFocusNode.removeListener(_onFocusChange); // <-- FIXED TYPO HERE
+    _searchFocusNode.removeListener(_onFocusChange); 
     _searchFocusNode.dispose();
     searchController.dispose();
     minPriceController.dispose();
@@ -415,6 +415,19 @@ class _TicketPageState extends State<TicketPage> {
   bool contactsAdded = false;
   List<Contact> contactList = [];
   bool isRecommended = true;
+
+Future<void> _trackInteraction(String eventId, String type) async {
+  try {
+    final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+    await api.eventIdClickthroughPost(eventId: eventId, type: type);
+    
+    print("Successfully tracked clickthrough for event $eventId of type: $type");
+
+  } catch (e) {
+    print("Error tracking interaction: $e");
+  }
+}
 
   Future<void> _loadCommentsForEvent(String eventId) async {
     setState(() {
@@ -526,6 +539,7 @@ class _TicketPageState extends State<TicketPage> {
             "name": e.name,
             "date": e.dateTime.toLocal().toString(),
             "description": e.description,
+            "popularity": e.popularity, 
           };
         }).toList();
       });
@@ -539,6 +553,7 @@ class _TicketPageState extends State<TicketPage> {
             "date": DateTime.now().toIso8601String(),
             "description": "failure to fetch recommended events",
             "ticketsLeft": "0",
+            "popularity": "0",
           }),
         );
       });
@@ -557,14 +572,13 @@ class _TicketPageState extends State<TicketPage> {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
-
             return {
               "id": e.eventId!,
               "name": e.name,
               "date": formattedDate,
               "description": e.description,
               "ticketsLeft": e.internalTicketCount.toString(),
+              "popularity": e.popularity, 
             };
           }).toList();
           isLoading = false;
@@ -805,6 +819,7 @@ class _TicketPageState extends State<TicketPage> {
                   "price": e.minimumPrice?.toString() ?? "",
                   "createdBy": "External Host",
                   "isUserAttending": "false",
+                  "popularity": e.popularity, 
                 };
               })
               .toList();
@@ -841,6 +856,7 @@ class _TicketPageState extends State<TicketPage> {
               "isUserCreator": "true",
               "isCanceled": (e.isCanceled ?? false).toString(),
               "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
+              "popularity": e.popularity, 
             };
           }).toList();
 
@@ -998,6 +1014,9 @@ class _TicketPageState extends State<TicketPage> {
 
     final String? eventId = event["id"];
     if (eventId != null) {
+      // TRACKING: Increment popularity for DETAIL view
+      _trackInteraction(eventId, 'detail');
+
       _commentController.clear();
 
       // Initial state before comments load
@@ -1127,6 +1146,11 @@ class _TicketPageState extends State<TicketPage> {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
+                          // TRACKING: Increment popularity for OFFERING view (ticket click)
+                          if (eventId != null) {
+                            _trackInteraction(eventId, 'offering');
+                          }
+                          
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(snackBarMessage)),
                           );
@@ -1867,6 +1891,27 @@ class _TicketPageState extends State<TicketPage> {
                 borderRadius: BorderRadius.circular(12),
               ),
               title: const Text('Filter Events'),
+              // RESET BUTTON ADDED FOR STORY #4
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    // Reset Logic
+                    setState(() {
+                      radiusMeters = 5000;
+                      minPriceController.clear();
+                      maxPriceTextController.clear();
+                      maxPrice = 1000;
+                      // Refetch defaults
+                      fetchEvents();
+                    });
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Filters reset')),
+                    );
+                  },
+                  child: const Text("Reset Filters"),
+                ),
+              ],
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1884,6 +1929,28 @@ class _TicketPageState extends State<TicketPage> {
                     onTap: () {
                       Navigator.pop(context);
                       _showAlphabeticalOptions(context);
+                    },
+                  ),
+                  // POPULARITY SORT OPTION ADDED FOR STORY #4
+                  ListTile(
+                    title: const Text('Sort by Popularity'),
+                    leading: const Icon(Icons.trending_up),
+                    onTap: () {
+                      Navigator.pop(context);
+                      
+                      setState(() {
+                        events.sort((a, b) {
+                          // Parse popularity safely. Defaults to 0 if API missing data.
+                          int popA = int.tryParse(a["popularity"] ?? "0") ?? 0;
+                          int popB = int.tryParse(b["popularity"] ?? "0") ?? 0;
+                          // Descending order (highest popularity first)
+                          return popB.compareTo(popA);
+                        });
+                      });
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Sorted by Popularity')),
+                      );
                     },
                   ),
                   const Divider(),
