@@ -1,94 +1,208 @@
 package com.boilertickets.qna;
 
-import com.boilertickets.model.EventQna;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+// Removed import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-import java.sql.*;
+// Removed import com.boilertickets.events.EventDBPostgres;
+// Removed import javax.sql.DataSource;
+
+import java.sql.Connection; // Keep this import
+import java.sql.DriverManager; // New import
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public class QnaDBPostgres extends QnaDB {
+public class QnaDBPostgres implements QnaDB {
 
-    private static final Logger l = LoggerFactory.getLogger(QnaDBPostgres.class);
+    private static final String URL = "jdbc:postgresql://localhost:5432/boilertickets";
+    private static final String USER = "postgres";
+    private static final String PASSWORD = "password";
 
-    private static final String URL = "jdbc:postgresql://localhost:5432";
-    private static final String DATABASE = System.getenv("PGDATABASE");
-    private static final String USER = System.getenv("PGUSER");
-    private static final String PASSWORD = System.getenv("PGPASSWORD");
-
-    private static final String GET_QNA_FOR_EVENT =
-            "SELECT q.*, u.username FROM event_qna q " +
-            "JOIN users u ON q.user_id = u.user_id " +
-            "WHERE q.event_id = ? AND q.is_deleted = FALSE " +
-            "ORDER BY q.created_at ASC";
-
-    private static final String INSERT_QUESTION =
-            "INSERT INTO event_qna (event_id, user_id, content) VALUES (?, ?, ?) " +
-            "RETURNING qna_id, event_id, user_id, parent_id, content, created_at, updated_at, is_deleted";
-
-    private static final String INSERT_ANSWER =
-            "INSERT INTO event_qna (event_id, user_id, parent_id, content) VALUES (?, ?, ?, ?) " +
-            "RETURNING qna_id, event_id, user_id, parent_id, content, created_at, updated_at, is_deleted";
-
-
-    private Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL + "/" + DATABASE, USER, PASSWORD);
+    // Default no-argument constructor for Spring to create an instance
+    public QnaDBPostgres() {
+        // No DataSource to inject, so nothing to do here
     }
 
+    private Qna mapRowToQna(ResultSet rs) throws SQLException {
+        UUID qnaId = (UUID) rs.getObject("qna_id");
+        UUID eventId = (UUID) rs.getObject("event_id");
+        UUID userId = (UUID) rs.getObject("user_id");
+        String username = rs.getString("username"); // From join with users table
+        String content = rs.getString("content");
+        LocalDateTime createdAt = rs.getTimestamp("created_at").toLocalDateTime();
+        LocalDateTime updatedAt = rs.getTimestamp("updated_at").toLocalDateTime();
+        Boolean isDeleted = rs.getBoolean("is_deleted");
+
+        Qna qna = new Qna(qnaId, eventId, userId, username, content, null, createdAt, updatedAt, isDeleted);
+        return qna;
+    }
+
+    private Qna mapRowToQnaWithAnswer(ResultSet rs) throws SQLException {
+        UUID qnaId = (UUID) rs.getObject("qna_id");
+        UUID eventId = (UUID) rs.getObject("event_id");
+        UUID userId = (UUID) rs.getObject("user_id");
+        String username = rs.getString("username"); // From join with users table
+        String content = rs.getString("content");
+        LocalDateTime createdAt = rs.getTimestamp("created_at").toLocalDateTime();
+        LocalDateTime updatedAt = rs.getTimestamp("updated_at").toLocalDateTime();
+        Boolean isDeleted = rs.getBoolean("is_deleted");
+
+        String answerContent = rs.getString("answer_content"); // Alias from query
+
+        Qna qna = new Qna(qnaId, eventId, userId, username, content, answerContent, createdAt, updatedAt, isDeleted);
+        return qna;
+    }
+
+
     @Override
-    public List<EventQna> getQnaForEvent(UUID eventId) {
-        List<EventQna> qnaList = new ArrayList<>();
-        try (Connection conn = getConnection();
-             PreparedStatement stmt = conn.prepareStatement(GET_QNA_FOR_EVENT)) {
+    public List<Qna> getAllQnaForEvent(UUID eventId) {
+        List<Qna> qnaList = new ArrayList<>();
+        String sql = """
+                SELECT
+                    q.qna_id,
+                    q.event_id,
+                    q.user_id,
+                    u.username,
+                    q.content,
+                    q.created_at,
+                    q.updated_at,
+                    q.is_deleted,
+                    a.content AS answer_content
+                FROM event_qna q
+                JOIN users u ON q.user_id = u.user_id
+                LEFT JOIN event_qna a ON q.qna_id = a.parent_id
+                WHERE q.event_id = ? AND q.parent_id IS NULL AND q.is_deleted = FALSE
+                ORDER BY q.created_at;
+                """;
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, eventId);
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    qnaList.add(new EventQna(rs));
+                    qnaList.add(mapRowToQnaWithAnswer(rs));
                 }
             }
         } catch (SQLException e) {
-            l.error("Error fetching Q&A for event {}: {}", eventId, e.getMessage());
+            // Log the exception (e.g., using SLF4J)
+            System.err.println("Error fetching all Q&A for event " + eventId + ": " + e.getMessage());
+            // Depending on policy, rethrow as a custom runtime exception or return empty list
         }
         return qnaList;
     }
 
     @Override
-    public EventQna addQuestion(UUID eventId, UUID userId, String content) {
-        try (Connection conn = getConnection();
-             PreparedStatement stmt = conn.prepareStatement(INSERT_QUESTION)) {
-            stmt.setObject(1, eventId);
-            stmt.setObject(2, userId);
-            stmt.setString(3, content);
+    public Qna getQuestionById(UUID questionId) {
+        String sql = """
+                SELECT
+                    q.qna_id,
+                    q.event_id,
+                    q.user_id,
+                    u.username,
+                    q.content,
+                    q.created_at,
+                    q.updated_at,
+                    q.is_deleted,
+                    a.content AS answer_content
+                FROM event_qna q
+                JOIN users u ON q.user_id = u.user_id
+                LEFT JOIN event_qna a ON q.qna_id = a.parent_id
+                WHERE q.qna_id = ? AND q.parent_id IS NULL AND q.is_deleted = FALSE;
+                """;
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setObject(1, questionId);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    return new EventQna(rs);
+                    return mapRowToQnaWithAnswer(rs);
                 }
             }
         } catch (SQLException e) {
-            l.error("Error adding question for event {}: {}", eventId, e.getMessage());
+            System.err.println("Error fetching question by ID " + questionId + ": " + e.getMessage());
         }
         return null;
     }
 
     @Override
-    public EventQna addAnswer(UUID eventId, UUID questionId, UUID userId, String content) {
-        try (Connection conn = getConnection();
-             PreparedStatement stmt = conn.prepareStatement(INSERT_ANSWER)) {
+    public Qna addQuestion(UUID eventId, UUID userId, String content) {
+        String insertSql = """
+                INSERT INTO event_qna (event_id, user_id, content, parent_id)
+                VALUES (?, ?, ?, NULL)
+                RETURNING qna_id, created_at, updated_at;
+                """;
+        UUID newQnaId = null;
+        LocalDateTime createdAt = null;
+        LocalDateTime updatedAt = null;
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+             PreparedStatement stmt = conn.prepareStatement(insertSql)) {
             stmt.setObject(1, eventId);
             stmt.setObject(2, userId);
-            stmt.setObject(3, questionId);
-            stmt.setString(4, content);
+            stmt.setString(3, content);
             try (ResultSet rs = stmt.executeQuery()) {
                 if (rs.next()) {
-                    return new EventQna(rs);
+                    newQnaId = (UUID) rs.getObject("qna_id");
+                    createdAt = rs.getTimestamp("created_at").toLocalDateTime();
+                    updatedAt = rs.getTimestamp("updated_at").toLocalDateTime();
                 }
             }
         } catch (SQLException e) {
-            l.error("Error adding answer for question {}: {}", questionId, e.getMessage());
+            System.err.println("Error adding question for event " + eventId + " by user " + userId + ": " + e.getMessage());
+            return null;
+        }
+
+        if (newQnaId != null) {
+            // Retrieve the full Qna object, including username
+            return getQuestionById(newQnaId);
+        }
+        return null;
+    }
+
+    @Override
+    public Qna addAnswer(UUID questionId, UUID userId, String content) {
+        // First, check if the question exists and doesn't already have an answer
+        Optional<Qna> existingQuestion = Optional.ofNullable(getQuestionById(questionId));
+        if (existingQuestion.isEmpty() || existingQuestion.get().getAnswerContent() != null) {
+            System.err.println("Question " + questionId + " not found or already has an answer.");
+            return null; // Question not found or already answered
+        }
+
+        String insertAnswerSql = """
+                INSERT INTO event_qna (event_id, user_id, content, parent_id)
+                VALUES (?, ?, ?, ?)
+                RETURNING qna_id, created_at, updated_at;
+                """;
+
+        UUID newAnswerId = null;
+        LocalDateTime createdAt = null;
+        LocalDateTime updatedAt = null;
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+             PreparedStatement stmt = conn.prepareStatement(insertAnswerSql)) {
+            stmt.setObject(1, existingQuestion.get().getEventId()); // Get eventId from the question
+            stmt.setObject(2, userId);
+            stmt.setString(3, content);
+            stmt.setObject(4, questionId); // Link to the question as parent_id
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    newAnswerId = (UUID) rs.getObject("qna_id");
+                    createdAt = rs.getTimestamp("created_at").toLocalDateTime();
+                    updatedAt = rs.getTimestamp("updated_at").toLocalDateTime();
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error adding answer to question " + questionId + " by user " + userId + ": " + e.getMessage());
+            return null;
+        }
+
+        // After adding the answer, retrieve the updated question with its new answer
+        if (newAnswerId != null) {
+            return getQuestionById(questionId);
         }
         return null;
     }

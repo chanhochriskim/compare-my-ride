@@ -45,6 +45,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/Qna'
   /events/{eventId}/qna/{questionId}:
+    get:
+      summary: Get a specific question or answer
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: questionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: A specific question or answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Qna'
+        '404':
+          description: Question or answer not found
     post:
       summary: Post an answer to a specific question
       parameters:
@@ -103,6 +127,9 @@ components:
           nullable: true
         content:
           type: string
+        answerContent: # New field for the single answer
+          type: string
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -111,7 +138,3 @@ components:
           format: date-time
         isDeleted:
           type: boolean
-        answers:
-          type: array
-          items:
-            $ref: '#/components/schemas/Qna'

@@ -5,11 +5,13 @@ import com.boilertickets.qna.QnaDBPostgres;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+// Removed import javax.sql.DataSource;
+
 @Configuration
 public class QnaConfiguration {
 
     @Bean
-    public QnaDB qnaDB() {
-        return new QnaDBPostgres();
+    public QnaDB qnaDB() { // No DataSource parameter
+        return new QnaDBPostgres(); // Instantiate with no arguments
     }
 }

@@ -1,22 +1,15 @@
 package com.boilertickets.qna;
 
-import com.boilertickets.Util;
-import com.boilertickets.model.EventQna;
-import com.boilertickets.model.User;
-import com.boilertickets.qna.api.model.Qna;
-import com.boilertickets.qna.api.model.QnaCreate;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/events")
+@RequestMapping("/events/{eventId}/qna")
 public class QnaApi {
 
     private final QnaDB qnaDB;
@@ -26,55 +19,74 @@ public class QnaApi {
         this.qnaDB = qnaDB;
     }
 
-    private Qna toQnaDto(EventQna eventQna) {
-        if (eventQna == null) {
-            return null;
+    /**
+     * Get all questions and answers for an event.
+     * Corresponds to GET /events/{eventId}/qna
+     * @param eventId The ID of the event.
+     * @return A list of Qna objects.
+     */
+    @GetMapping
+    public ResponseEntity<List<Qna>> getAllQnaForEvent(@PathVariable("eventId") UUID eventId) {
+        List<Qna> qnaList = qnaDB.getAllQnaForEvent(eventId);
+        if (qnaList.isEmpty()) {
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
-        Qna qna = new Qna();
-        qna.setQnaId(eventQna.getQnaId());
-        qna.setEventId(eventQna.getEventId());
-        qna.setUserId(eventQna.getUserId());
-        qna.setUsername(eventQna.getUsername());
-        //qna.setParentId(eventQna.getParentId());
-        qna.setContent(eventQna.getContent());
-        qna.setCreatedAt(eventQna.getCreatedAt());
-        qna.setUpdatedAt(eventQna.getUpdatedAt());
-        qna.setIsDeleted(eventQna.isDeleted());
-        return qna;
+        return new ResponseEntity<>(qnaList, HttpStatus.OK);
     }
 
-    @GetMapping("/{eventId}/qna")
-    public ResponseEntity<List<Qna>> getQnaForEvent(@PathVariable UUID eventId) {
-        List<EventQna> qnaForEvent = qnaDB.getQnaForEvent(eventId);
-        List<Qna> qnaDtos = qnaForEvent.stream().map(this::toQnaDto).collect(Collectors.toList());
-        return ResponseEntity.ok(qnaDtos);
+    /**
+     * Get a specific question or answer by questionId.
+     * Corresponds to GET /events/{eventId}/qna/{questionId}
+     * @param eventId Not directly used but required by path.
+     * @param questionId The ID of the question.
+     * @return The Qna object for the specific question.
+     */
+    @GetMapping("/{questionId}")
+    public ResponseEntity<Qna> getQuestionById(@PathVariable("eventId") UUID eventId, @PathVariable("questionId") UUID questionId) {
+        Qna qna = qnaDB.getQuestionById(questionId);
+        if (qna == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        return new ResponseEntity<>(qna, HttpStatus.OK);
     }
 
-    @PostMapping("/{eventId}/qna")
-    public ResponseEntity<Qna> addQuestion(@PathVariable UUID eventId, @RequestBody QnaCreate qnaCreate) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            return ResponseEntity.status(401).build();
+    /**
+     * Post a new question for an event.
+     * Corresponds to POST /events/{eventId}/qna
+     * @param eventId The ID of the event.
+     * @param qnaCreateRequest The request body containing the content of the question.
+     * @return The newly created Qna object.
+     */
+    @PostMapping
+    public ResponseEntity<Qna> addQuestion(@PathVariable("eventId") UUID eventId, @RequestBody QnaCreateRequest qnaCreateRequest) {
+        // TODO: Replace with actual authenticated user ID
+        UUID currentUserId = UUID.fromString("00000000-0000-0000-0000-000000000001"); // Placeholder user ID
+
+        Qna newQuestion = qnaDB.addQuestion(eventId, currentUserId, qnaCreateRequest.getContent());
+        if (newQuestion == null) {
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        User user = opUser.get();
-        EventQna addedQuestion = qnaDB.addQuestion(eventId, user.getUserId(), qnaCreate.getContent());
-        if (addedQuestion == null) {
-            return ResponseEntity.status(500).build();
-        }
-        return ResponseEntity.status(201).body(toQnaDto(addedQuestion));
+        return new ResponseEntity<>(newQuestion, HttpStatus.CREATED);
     }
 
-    @PostMapping("/{eventId}/qna/{questionId}")
-    public ResponseEntity<Qna> addAnswer(@PathVariable UUID eventId, @PathVariable UUID questionId, @RequestBody QnaCreate qnaCreate) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            return ResponseEntity.status(401).build();
+    /**
+     * Post an answer to a specific question.
+     * Corresponds to POST /events/{eventId}/qna/{questionId}
+     * @param eventId Not directly used but required by path.
+     * @param questionId The ID of the question to answer.
+     * @param qnaCreateRequest The request body containing the content of the answer.
+     * @return The updated Qna object with the new answer.
+     */
+    @PostMapping("/{questionId}")
+    public ResponseEntity<Qna> addAnswer(@PathVariable("eventId") UUID eventId, @PathVariable("questionId") UUID questionId, @RequestBody QnaCreateRequest qnaCreateRequest) {
+        // TODO: Replace with actual authenticated user ID
+        UUID currentUserId = UUID.fromString("00000000-0000-0000-0000-000000000001"); // Placeholder user ID
+
+        Qna updatedQna = qnaDB.addAnswer(questionId, currentUserId, qnaCreateRequest.getContent());
+        if (updatedQna == null) {
+            // This could mean question not found, or question already has an answer
+            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
         }
-        User user = opUser.get();
-        EventQna addedAnswer = qnaDB.addAnswer(eventId, questionId, user.getUserId(), qnaCreate.getContent());
-        if (addedAnswer == null) {
-            return ResponseEntity.status(500).build();
-        }
-        return ResponseEntity.status(201).body(toQnaDto(addedAnswer));
+        return new ResponseEntity<>(updatedQna, HttpStatus.CREATED);
     }
 }
