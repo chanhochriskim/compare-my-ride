@@ -402,8 +402,6 @@ paths:
       responses:
         "200":
           description: OK
-
-              
   /attending:
     get:
       description: "Get events the current user is attending"
@@ -437,3 +435,17 @@ paths:
       responses:
         "200":
           description: RSVP recorded
+  /hosting:
+    get:
+      description: "Get events the current user is hosting"
+      summary: Get hosted events
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"

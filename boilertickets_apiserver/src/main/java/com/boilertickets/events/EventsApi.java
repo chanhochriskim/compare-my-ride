@@ -7,26 +7,22 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.boilertickets.events.api.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
 
-import com.boilertickets.events.api.AttendingApi;
-import com.boilertickets.events.api.DefaultApi;
-import com.boilertickets.events.api.EventIdApi;
-import com.boilertickets.events.api.FriendsApi;
-import com.boilertickets.events.api.InterestedApi;
 import com.boilertickets.events.api.model.AttendingPostRequest;
 import com.boilertickets.events.api.model.EventCreate;
 import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
 import com.boilertickets.Util;
-import com.boilertickets.events.api.SearchesApi;
 import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.EventSearchSaveDTO;
 import com.boilertickets.events.api.model.SearchesGet200Response;
@@ -35,7 +31,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/events")
-public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, InterestedApi, SearchesApi {
+public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, InterestedApi, SearchesApi, HostingApi {
 
     Logger l = LoggerFactory.getLogger(EventsApi.class);
     private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
@@ -345,4 +341,24 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
     }
 
 
+    /**
+     * GET /hosting : Get hosted events
+     * Get events the current user is hosting
+     *
+     * @return OK (status code 200)
+     */
+    @Override
+    public ResponseEntity<List<EventDTO>> hostingGet() {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in searchesSavedPost");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+        return eventDB.getEventsUserIsHosting(u.getUserId())
+                      .map(ResponseEntity::ok)
+                      .orElse(ResponseEntity
+                                  .status(501)
+                                  .build());
+    }
 }

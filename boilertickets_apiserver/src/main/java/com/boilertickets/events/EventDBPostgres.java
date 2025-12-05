@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.boilertickets.events.api.model.EventDTO;
 import org.postgresql.util.PGobject;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Repository;
@@ -34,6 +35,7 @@ public class EventDBPostgres extends EventDB {
     private static final String modify_event_description = "UPDATE events SET description = ? WHERE event_id = ?";
     private static final String modify_event_ticket_count = "UPDATE events SET internal_ticket_count = ? WHERE event_id = ?";
 
+    private static final String get_events_hosted_by_user = "select * from events where host_id = ? or organizer_id = ?";
     private static final String get_event_atendees_by_id = "select user_id from will_attend_events where event_id = (?::UUID)";
     private static final String get_event_from_id = "SELECT * FROM events WHERE event_id = ?";
     private static final String delete_event_by_id = "DELETE * FROM events Where event_id = ?";
@@ -329,7 +331,7 @@ public class EventDBPostgres extends EventDB {
             pstmt.setDouble(i++, event.getMinimumPrice());
             ResultSet rs = pstmt.executeQuery();
             if (!rs.next()) {
-                throw  new SQLException("Unable to register uuid");
+                throw new SQLException("Unable to register uuid");
             }
             UUID event_id = rs.getObject(1, UUID.class);
             return Optional.of(new Event(event.eventId(event_id)));
@@ -709,6 +711,38 @@ public class EventDBPostgres extends EventDB {
             l.error("unable to get event attendees: {}", e.getMessage());
             return Optional.empty();
         }
+    }
+
+    public Optional<List<EventDTO>> getEventsUserIsHosting(UUID userId) {
+        List<EventDTO> ret = new ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(get_events_hosted_by_user)) {
+            int i = 1;
+            pstmt.setObject(i++, userId);
+            pstmt.setObject(i++, userId);
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                ret.add(new EventDTO()
+                            .name(results.getString("event_name"))
+                            .eventId((UUID) results.getObject("event_id"))
+                            .hostId((UUID) results.getObject("host_id"))
+                            ._private(results.getBoolean("isPrivate"))
+                            .organizerId((UUID) results.getObject("organizer_id"))
+                            .minimumPrice(results.getDouble("minimum_price"))
+                            .dateTime(results.getObject("event_date", OffsetDateTime.class))
+                            .description(results.getString("description"))
+                            .internalTicketCount(results.getInt("internal_ticket_count"))
+                            .location(new Location()
+                                          .latitude(results.getDouble("latitude"))
+                                          .longitude(results.getDouble("longitude")))
+                            .createdAt(results.getObject("created_at",OffsetDateTime.class))
+                       );
+            }
+        } catch (SQLException e) {
+            l.error("Unable to get events hosted by {}: {}", userId.toString(), e.getMessage());
+            return Optional.empty();
+        }
+        return Optional.of(ret);
     }
 
 }
