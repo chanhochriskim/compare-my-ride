@@ -1,5 +1,6 @@
-// Openapi Generator last run: : 2025-12-03T10:32:20.564395
+// Openapi Generator last run: : 2025-12-05T06:01:26.371315
 import 'package:auth_api/auth_api.dart' as AuthApi;
+import 'package:badges_api/badges_api.dart' as BadgesApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
 import 'package:history_api/history_api.dart' as HistoryApi;
@@ -15,6 +16,7 @@ String? authToken;
 
 class ApiHandler {
   AuthApi.AuthApi AuthApiHandle;
+  BadgesApi.BadgesApi BadgesApiHandle;
   ChatsApi.ChatsApi ChatsApiHandle;
   EventsApi.EventsApi EventsApiHandle;
   HistoryApi.HistoryApi HistoryApiHandle;
@@ -23,6 +25,7 @@ class ApiHandler {
   TicketsApi.TicketsApi TicketsApiHandle;
   ContactsApi.ContactsApi ContactsApiHandle;
   RecommendationsApi.RecommendationsApi RecommendationsApiHandle;
+
   final String apiUrl;
 
   static ApiHandler? instance;
@@ -106,6 +109,14 @@ class ApiHandler {
         dio: null,
         serializers: null,
         basePathOverride: apiUrl + '/events',
+        interceptors: null,
+      ),
+      BadgesApiHandle = BadgesApi.BadgesApi(
+        dio: Dio(
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl ),
+        ),
+        serializers: null,
+        basePathOverride: apiUrl,
         interceptors: null,
       );
 
@@ -250,6 +261,19 @@ class ApiHandler {
         ),
       ],
     );
+    this.BadgesApiHandle = BadgesApi.BadgesApi(
+      dio: null,
+      serializers: null,
+      basePathOverride: apiUrl,
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
   }
 }
 
@@ -349,3 +373,14 @@ class RecommendationsCodeGen {}
   outputDirectory: 'api/tickets_api',
 )
 class TicketsCodeGen {}
+
+@Openapi(
+  additionalProperties: DioProperties(pubName: 'badges_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/badges.yaml',
+  ),
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/badges_api',
+)
+class BadgesCodeGen {}
