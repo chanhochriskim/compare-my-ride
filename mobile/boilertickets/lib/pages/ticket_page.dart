@@ -2,6 +2,7 @@ import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/all_chats_page.dart";
 import "package:boilertickets/pages/chat_page.dart";
 import "package:boilertickets/pages/event_page.dart";
+import "package:boilertickets/pages/events_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
 
@@ -1230,6 +1231,13 @@ class _TicketPageState extends State<TicketPage> {
       appBar: AppBar(
         title: Text("Where to next?"),
         actions: [
+          IconButton(
+            icon: Icon(Icons.bookmark),
+            tooltip: "My events",
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => EventsPage()));
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.chat),
             tooltip: 'Chat',

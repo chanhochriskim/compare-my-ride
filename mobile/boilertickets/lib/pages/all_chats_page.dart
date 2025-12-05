@@ -1,5 +1,6 @@
 import 'package:boilertickets/api_handler.dart';
 import 'package:boilertickets/pages/chat_page.dart';
+import 'package:boilertickets/variables.dart';
 import 'package:chats_api/chats_api.dart';
 import 'package:flutter/material.dart';
 import 'dart:developer' as developer;
@@ -17,6 +18,7 @@ class ChatItem {
 }
 
 class _AllChatsPageState extends State<AllChatsPage> {
+  String username2 = "";
   List<ChatItem> chats = [
     ChatItem(
       SimpleChat(
@@ -29,6 +31,18 @@ class _AllChatsPageState extends State<AllChatsPage> {
       'Jane Doe',
     ),
   ];
+
+  Future<void> createChat(String addId) async {
+    final api = ApiHandler.instance!.ChatsApiHandle.getDefaultApi();
+    api.rootPost(simpleChat: SimpleChat((SimpleChatBuilder builder) => builder
+      ..memberId1 = Variables.userId
+      ..memberId2 = addId
+      ..chatId = '')).then((response) {
+      setState(() {
+        chats.add(ChatItem(response.data, Variables.userId, addId));
+      });
+    });
+  }
 
   @override
   void initState() {
@@ -87,6 +101,26 @@ class _AllChatsPageState extends State<AllChatsPage> {
             },
           );
         },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          showDialog(context: context, builder: (context) => AlertDialog(
+            title: Text("Create a new chat"),
+            content:
+              TextField(controller: TextEditingController(text: username2)),
+          actions: [
+            TextButton(onPressed: () {
+              Navigator.pop(context);
+            }, child: Text("Cancel")),
+            TextButton(onPressed: () {
+              Navigator.pop(context);
+              createChat(username2);
+              username2 = "";
+            }, child: Text("Create")),
+          ]));
+        },
+        child: Icon(Icons.add),
+        tooltip: "Create a new chat",
       ),
     );
   }
