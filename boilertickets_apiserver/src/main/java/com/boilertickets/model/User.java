@@ -7,6 +7,8 @@ import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import com.boilertickets.auth.api.model.UserDTO;
+
 public class User implements UserDetails {
 
     public boolean accountVerified = true;
@@ -23,7 +25,7 @@ public class User implements UserDetails {
 
     private String _UserName;
 
-	@Override
+    @Override
     /*
      * Username is email for login purposes
      */
@@ -31,7 +33,7 @@ public class User implements UserDetails {
         return this._Email;
     }
 
-    public String getActualUsername () {
+    public String getActualUsername() {
         return this._UserName;
     }
 
@@ -89,7 +91,7 @@ public class User implements UserDetails {
         this._PasswordHash = value;
     }
 
-	@Override
+    @Override
     public String getPassword() {
         return new String(this._PasswordHash);
     }
@@ -104,7 +106,8 @@ public class User implements UserDetails {
         this._PasswordSalt = value;
     }
 
-    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, String PhoneNumber_, byte[] PasswordHash_, byte[] PasswordSalt_) {
+    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_,
+            String PhoneNumber_, byte[] PasswordHash_, byte[] PasswordSalt_) {
         this._UserId = UserId_;
         this._UserName = UserName_;
         this._FirstName = FirstName_;
@@ -126,16 +129,31 @@ public class User implements UserDetails {
         this._PasswordSalt = results.getBytes("password_salt");
     }
 
+    public static UserDTO toDTO(User u) {
+        if (u == null) {
+            return null;
+        }
+        try {
+            return new UserDTO()
+                    .userId(u.getUserId())
+                    .email(u.getEmail())
+                    .firstname(u.getFirstName())
+                    .lastname(u.getLastName())
+                    .username(u.getUsername());
+        } catch (NullPointerException e) {
+            return null;
+        }
+    }
+
     public User() {
         // empty constructor
     }
 
-
-	/**
-	 * Returns a user's granted authorities
-	 * TODO: Ignoring as RBAC is not MVP
-	 * 
-	 */
+    /**
+     * Returns a user's granted authorities
+     * TODO: Ignoring as RBAC is not MVP
+     * 
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of();

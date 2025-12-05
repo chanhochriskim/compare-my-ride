@@ -2,19 +2,341 @@ import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
+
+import "package:boilertickets/pages/event_details_page.dart";
 import "package:events_api/events_api.dart";
 import "package:flutter/material.dart";
 import "package:flutter_sliding_box/flutter_sliding_box.dart";
 import "package:boilertickets/variables.dart";
 import 'package:boilertickets/ui_variables.dart';
 import 'package:built_collection/built_collection.dart';
+import 'package:intl/intl.dart';
+
 import "package:social_api/social_api.dart";
 import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
 import "package:fl_chart/fl_chart.dart";
 
+typedef EventData = Map<String, String>;
 // for making HTTP requests & decoding JSON
+
+class EditEventScreen extends StatefulWidget {
+  final EventData event;
+  final Function onEventUpdated;
+
+  const EditEventScreen({
+    super.key,
+    required this.event,
+    required this.onEventUpdated,
+  });
+
+  @override
+  State<EditEventScreen> createState() => _EditEventScreenState();
+}
+
+class _EditEventScreenState extends State<EditEventScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late TextEditingController _nameController;
+  late TextEditingController _descriptionController;
+  late TextEditingController _latitudeController;
+  late TextEditingController _longitudeController;
+
+  late DateTime _selectedDate;
+  late TimeOfDay _selectedTime;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _nameController = TextEditingController(text: widget.event["name"]);
+    _descriptionController = TextEditingController(
+      text: widget.event["description"],
+    );
+
+    final locationParts = (widget.event["location"] ?? "0.0, 0.0").split(", ");
+    _latitudeController = TextEditingController(text: locationParts[0]);
+    _longitudeController = TextEditingController(
+      text: locationParts.length > 1 ? locationParts[1] : "0.0",
+    );
+
+    final fullDateTimeString = widget.event["fullDateTimeIso"];
+    DateTime initialDateTime;
+
+    if (fullDateTimeString != null) {
+      initialDateTime = DateTime.parse(fullDateTimeString);
+    } else {
+      final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
+      initialDateTime = DateTime(
+        int.parse(dateParts[2]),
+        int.parse(dateParts[0]),
+        int.parse(dateParts[1]),
+        18,
+      );
+    }
+    _selectedDate = initialDateTime;
+    _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _latitudeController.dispose();
+    _longitudeController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime(2026, 12),
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+      });
+    }
+  }
+
+  Future<void> _selectTime(BuildContext context) async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime,
+    );
+    if (picked != null && picked != _selectedTime) {
+      setState(() {
+        _selectedTime = picked;
+      });
+    }
+  }
+
+  Future<void> _submitUpdate() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() => _isSubmitting = true);
+
+      try {
+        final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+        final eventDateTime = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+          _selectedTime.hour,
+          _selectedTime.minute,
+        );
+
+        final lat = double.tryParse(_latitudeController.text.trim());
+        final lon = double.tryParse(_longitudeController.text.trim());
+
+        if (lat == null || lon == null) {
+          throw Exception('Invalid latitude or longitude');
+        }
+
+        final eventCreate = EventCreate(
+          (b) => b
+            ..name = _nameController.text.trim()
+            ..description = _descriptionController.text.trim()
+            ..dateTime = eventDateTime.toUtc()
+            ..location = Location(
+              (l) => l
+                ..latitude = lat
+                ..longitude = lon,
+            ).toBuilder()
+            ..private = false,
+        );
+
+        await api.eventIdPatch(
+          eventId: widget.event["id"]!,
+          eventCreate: eventCreate,
+        );
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Event updated successfully!')),
+          );
+          Navigator.pop(context);
+          widget.onEventUpdated();
+        }
+      } catch (e) {
+        print("Error updating event: $e");
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to update event: ${e.toString()}')),
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _isSubmitting = false);
+        }
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Edit ${widget.event["name"]}')),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Event Name *',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.event),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter an event name';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                TextFormField(
+                  controller: _descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description *',
+                    border: OutlineInputBorder(),
+                    prefixIcon: Icon(Icons.description),
+                  ),
+                  maxLines: 3,
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter a description';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _selectDate(context),
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Date',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.calendar_today),
+                          ),
+                          child: Text(
+                            "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}",
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _selectTime(context),
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Time',
+                            border: OutlineInputBorder(),
+                            prefixIcon: Icon(Icons.access_time),
+                          ),
+                          child: Text(_selectedTime.format(context)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _latitudeController,
+                        decoration: const InputDecoration(
+                          labelText: 'Latitude *',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.location_on),
+                        ),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Required';
+                          }
+                          if (double.tryParse(value.trim()) == null) {
+                            return 'Invalid';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _longitudeController,
+                        decoration: const InputDecoration(
+                          labelText: 'Longitude *',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.location_on),
+                        ),
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Required';
+                          }
+                          if (double.tryParse(value.trim()) == null) {
+                            return 'Invalid';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isSubmitting ? null : _submitUpdate,
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Save Changes',
+                            style: TextStyle(fontSize: 18),
+                          ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
@@ -24,9 +346,19 @@ class TicketPage extends StatefulWidget {
 }
 
 class _TicketPageState extends State<TicketPage> {
+  // ----- Comments state -----
+  final TextEditingController _commentController = TextEditingController();
+  List<CommentDTO> _currentComments = [];
+  String? _currentCommentsEventId;
+  bool _isLoadingComments = false;
+  bool _isSubmittingComment = false;
+  String? loggedInUsername;
+
   @override
   void initState() {
     super.initState();
+    _loadLoggedInUser();
+
     fetchEvents();
     _fetchSearchHistory();
     fetchContacts(context);
@@ -34,6 +366,24 @@ class _TicketPageState extends State<TicketPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       loadContacts();
     });
+  }
+
+  Future<void> _loadLoggedInUser() async {
+    try {
+      final api = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+      final response = await api.meGet();
+
+      setState(() {
+        loggedInUsername = response.data?.username ?? "Anonymous";
+      });
+
+      print("Loaded logged-in username: $loggedInUsername");
+    } catch (e) {
+      print("Error fetching logged-in username: $e");
+      setState(() {
+        loggedInUsername = "Anonymous";
+      });
+    }
   }
 
   // dummy events data (pulling from events.py API)
@@ -47,6 +397,7 @@ class _TicketPageState extends State<TicketPage> {
     searchController.dispose();
     minPriceController.dispose();
     maxPriceTextController.dispose();
+    _commentController.dispose();
     super.dispose();
   }
 
@@ -65,6 +416,100 @@ class _TicketPageState extends State<TicketPage> {
   bool contactsAdded = false;
   List<Contact> contactList = [];
   bool isRecommended = true;
+
+  Future<void> _loadCommentsForEvent(String eventId) async {
+    setState(() {
+      _isLoadingComments = true;
+      _currentCommentsEventId = eventId;
+      _currentComments = [];
+    });
+
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+      final response = await api.eventIdCommentsGet(eventId: eventId);
+
+      final BuiltList<CommentDTO>? built = response.data;
+
+      print("RAW backend: ${response.data ?? 'NULL'}");
+      if (response.data != null) {
+        print("Type = ${response.data.runtimeType}");
+      }
+
+      if (built != null) {
+        setState(() {
+          _currentComments = built.toList();
+          _isLoadingComments = false;
+        });
+      } else {
+        print(
+          "Deserializer returned NULL. Raw data probably not a JSON array.",
+        );
+        setState(() {
+          _currentComments = [];
+          _isLoadingComments = false;
+        });
+      }
+    } catch (e, st) {
+      print("Error loading comments for $eventId: $e");
+      print(st);
+      setState(() {
+        _isLoadingComments = false;
+        _currentComments = [];
+      });
+    }
+  }
+
+  Future<void> _submitCommentForEvent(String eventId) async {
+    final rawText = _commentController.text.trim();
+    if (rawText.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a comment first.')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmittingComment = true;
+    });
+
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+      final commentCreate = CommentCreate((b) => b..content = rawText);
+
+      final response = await api.eventIdCommentsPost(
+        eventId: eventId,
+        commentCreate: commentCreate,
+      );
+      final created = response.data;
+      if (created != null) {
+        // Patch in the logged-in username
+        final patched = created.rebuild((b) => b..username = loggedInUsername);
+
+        setState(() {
+          _currentComments.insert(0, patched);
+          if (modalSetState != null) {
+            modalSetState!(() {
+              modalComments.insert(0, patched);
+            });
+          }
+        });
+      }
+
+      _commentController.clear();
+    } catch (e) {
+      print("Error submitting comment for event $eventId: $e");
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to post comment.')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmittingComment = false;
+        });
+      }
+    }
+  }
 
   Future<void> fetchRecommendedEvents() async {
     try {
@@ -141,7 +586,6 @@ class _TicketPageState extends State<TicketPage> {
 
   List<EventSearchDTO> recentSavedSearches = [];
   List<EventSearchDTO> recentUnsavedSearches = [];
-  // Removed List<EventSearchDTO> sessionSearches = [];
 
   bool _isSearchFocused = false;
   bool _hasSearchedInSession = false;
@@ -270,6 +714,37 @@ class _TicketPageState extends State<TicketPage> {
     }
   }
 
+  Future<void> _cancelEvent(String eventId) async {
+    try {
+      setState(() => isLoading = true);
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+      await api.eventIdDelete(eventId: eventId);
+
+      await fetchEvents();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Event canceled successfully!')),
+      );
+    } catch (e) {
+      print("Error canceling event: $e");
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to cancel event')));
+      setState(() => isLoading = false);
+    }
+  }
+
+  void _editEvent(EventData event) {
+    Navigator.pop(context);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) =>
+            EditEventScreen(event: event, onEventUpdated: fetchEvents),
+      ),
+    );
+  }
+
   Future<void> fetchEvents({
     String? startDate,
     String? endDate,
@@ -299,37 +774,41 @@ class _TicketPageState extends State<TicketPage> {
         return;
       } else {
         setState(() {
-          events = response.data!.map<Map<String, String>>((e) {
-            final dateTime = e.dateTime.toLocal();
-            final formattedDate =
-                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+          events = response.data!
+              .where((e) => !(e.isCanceled ?? false))
+              .map<EventData>((e) {
+                final dateTime = e.dateTime.toLocal();
+                final formattedDateTime =
+                    "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
-            double? distanceMeters = radius ?? radiusMeters;
-            String distanceDisplay = "N/A";
-            if (distanceMeters < 1000) {
-              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
-            } else {
-              distanceDisplay =
-                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
-            }
+                // convert distanceMeters → readable text
+                double? distanceMeters = radius ?? radiusMeters;
+                String distanceDisplay = "N/A";
+                if (distanceMeters < 1000) {
+                  distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+                } else {
+                  distanceDisplay =
+                      "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+                }
 
-            return {
-              "id": e.eventId!,
-              "name": e.name,
-              "date": formattedDate,
-              "description": e.description,
-              "ticketsLeft": e.internalTicketCount.toString(),
-              "distance": distanceDisplay,
-              "location":
-                  (e.location.latitude != null && e.location.longitude != null)
-                  ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
-                  : "Coordinates N/A",
-              "price": e.minimumPrice?.toString() ?? "",
-              "createdBy": "External Host",
-              "isUserAttending": "false",
-            };
-          }).toList();
+                return {
+                  "id": e.eventId!,
+                  "name": e.name,
+                  "date": formattedDateTime,
+                  "description": e.description,
+                  "ticketsLeft": e.internalTicketCount.toString(),
+                  "distance": distanceDisplay,
+                  "location":
+                      (e.location.latitude != null &&
+                          e.location.longitude != null)
+                      ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                      : "Coordinates N/A",
+                  "price": e.minimumPrice?.toString() ?? "",
+                  "createdBy": "External Host",
+                  "isUserAttending": "false",
+                };
+              })
+              .toList();
 
           friendEvents = friendsResponse.data!.map<Map<String, String>>((e) {
             final dateTime = e.dateTime.toLocal();
@@ -360,8 +839,12 @@ class _TicketPageState extends State<TicketPage> {
               "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
+              "isUserCreator": "true",
+              "isCanceled": (e.isCanceled ?? false).toString(),
+              "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
             };
           }).toList();
+
           isLoading = false;
         });
       }
@@ -417,10 +900,123 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  void _showEventDetails(EventData event) {
+  void _confirmDelete(BuildContext context, EventData event) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirm Event Cancellation'),
+          content: Text(
+            'Are you sure you want to cancel the event: "${event["name"] ?? 'this event'}"? This action cannot be undone.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Keep Event'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                final eventId = event["id"];
+                if (eventId != null) {
+                  _cancelEvent(eventId);
+                }
+              },
+              child: const Text(
+                'Cancel Event',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteComment(String eventId, String commentId) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text("Delete Comment?"),
+          content: const Text("This action cannot be undone."),
+          actions: [
+            TextButton(
+              child: const Text("Cancel"),
+              onPressed: () => Navigator.pop(ctx),
+            ),
+            TextButton(
+              child: const Text("Delete", style: TextStyle(color: Colors.red)),
+              onPressed: () {
+                Navigator.pop(ctx);
+                _deleteComment(eventId, commentId);
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteComment(String eventId, String commentId) async {
+    try {
+      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+      await api.eventIdCommentsCommentIdDelete(
+        eventId: eventId,
+        commentId: commentId,
+      );
+
+      // Remove from main page comments
+      setState(() {
+        _currentComments.removeWhere((c) => c.commentId == commentId);
+      });
+
+      // Remove from modal comments
+      if (modalSetState != null) {
+        modalSetState!(() {
+          modalComments.removeWhere((c) => c.commentId == commentId);
+        });
+      }
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text("Comment deleted.")));
+    } catch (e) {
+      print("Error deleting comment: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Failed to delete comment.")),
+      );
+    }
+  }
+
+  StateSetter? modalSetState;
+  List<CommentDTO> modalComments = [];
+  bool modalLoading = true;
+  void _showEventDetails(EventData event) async {
     final bool isUserAttending = event["isUserAttending"] == "true";
+    final bool isUserCreator = event["isUserCreator"] == "true";
+
+    final String? eventId = event["id"];
+    if (eventId != null) {
+      _commentController.clear();
+
+      // Initial state before comments load
+      modalComments = [];
+      modalLoading = true;
+
+      _loadCommentsForEvent(eventId).then((_) {
+        if (modalSetState != null) {
+          modalSetState!(() {
+            modalComments = List.from(_currentComments);
+            modalLoading = false;
+          });
+        }
+      });
+    }
 
     String actionButtonText = "Get Tickets";
+
     IconData actionButtonIcon = Icons.shopping_cart;
     String snackBarMessage =
         "Redirecting to ticket portal for ${event["name"] ?? 'this event'}...";
@@ -431,7 +1027,8 @@ class _TicketPageState extends State<TicketPage> {
       snackBarMessage =
           "Displaying your ticket for ${event["name"] ?? 'this event'}...";
     }
-
+    final authApi = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
+    final user = await authApi.meGet();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -467,11 +1064,27 @@ class _TicketPageState extends State<TicketPage> {
                           style: const TextStyle(fontSize: 16),
                         ),
                         const SizedBox(width: 20),
+                        if (event["distance"]?.isNotEmpty ?? false) ...[
+                          const Icon(Icons.near_me, size: 20),
+                          const SizedBox(width: 8),
+                          Text(
+                            event["distance"]!,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+
+                    Row(
+                      children: [
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Text(
-                          event["location"] ?? "Location Not Set",
-                          style: const TextStyle(fontSize: 16),
+                        Flexible(
+                          child: Text(
+                            event["location"] ?? "Location Not Set",
+                            style: const TextStyle(fontSize: 16),
+                          ),
                         ),
                       ],
                     ),
@@ -567,6 +1180,226 @@ class _TicketPageState extends State<TicketPage> {
                         ),
                       ),
 
+                    if (isUserCreator)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 20.0),
+                        child: Column(
+                          children: [
+                            const Divider(),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      _editEvent(event);
+                                    },
+                                    icon: const Icon(
+                                      Icons.edit,
+                                      color: Colors.blue,
+                                    ),
+                                    label: const Text(
+                                      "Edit",
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: Colors.blue,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 15,
+                                      ),
+                                      side: const BorderSide(
+                                        color: Colors.blue,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      Navigator.pop(context);
+                                      _confirmDelete(context, event);
+                                    },
+                                    icon: const Icon(
+                                      Icons.close,
+                                      color: Colors.red,
+                                    ),
+                                    label: const Text(
+                                      "Cancel",
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        color: Colors.red,
+                                      ),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 15,
+                                      ),
+                                      side: const BorderSide(color: Colors.red),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+
+                    // ---------- COMMENTS SECTION ----------
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "Comments",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    StatefulBuilder(
+                      builder: (context, setState) {
+                        modalSetState =
+                            setState; // SAVE so loader can update modal
+
+                        if (modalLoading) {
+                          return const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16.0),
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        }
+
+                        if (modalComments.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8.0),
+                            child: Text(
+                              "No comments yet. Be the first to comment!",
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.builder(
+                          shrinkWrap: true,
+                          physics: NeverScrollableScrollPhysics(),
+                          itemCount: modalComments.length,
+                          itemBuilder: (context, index) {
+                            final c = modalComments[index];
+                            final bool isMine =
+                                c.userId ==
+                                user
+                                    .data
+                                    ?.userId; // chrisEvans delete comment part
+
+                            return ListTile(
+                              dense: true,
+                              leading: const Icon(Icons.person, size: 20),
+
+                              title: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      c.username ?? "Anonymous",
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+
+                                  if (isMine)
+                                    PopupMenuButton<String>(
+                                      padding: EdgeInsets.zero,
+                                      onSelected: (value) {
+                                        if (value == 'delete') {
+                                          _confirmDeleteComment(
+                                            eventId!,
+                                            c.commentId!,
+                                          );
+                                        }
+                                      },
+                                      itemBuilder: (context) => [
+                                        const PopupMenuItem(
+                                          value: 'delete',
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.delete,
+                                                color: Colors.red,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Text("Delete"),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+
+                              subtitle: Text(
+                                c.content ?? "",
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _commentController,
+                            minLines: 1,
+                            maxLines: 3,
+                            decoration: const InputDecoration(
+                              hintText: "Write a comment...",
+                              border: OutlineInputBorder(),
+                            ),
+                            onSubmitted: (_) {
+                              final id = eventId;
+                              if (id != null && !_isSubmittingComment) {
+                                _submitCommentForEvent(id);
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: _isSubmittingComment
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.send),
+                          onPressed: _isSubmittingComment
+                              ? null
+                              : () {
+                                  final id = eventId;
+                                  if (id != null) {
+                                    _submitCommentForEvent(id);
+                                  }
+                                },
+                        ),
+                      ],
+                    ),
+
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
                     ),
@@ -648,6 +1481,19 @@ class _TicketPageState extends State<TicketPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showCreateEventDialog(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      isDismissible: true,
+      builder: (context) => CreateEventForm(
+        onEventCreated: () {
+          fetchEvents();
+        },
       ),
     );
   }
@@ -786,6 +1632,11 @@ class _TicketPageState extends State<TicketPage> {
             icon: Variables.profilePicture,
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showCreateEventDialog(context),
+        icon: const Icon(Icons.add),
+        label: const Text("Create"),
       ),
       body: GestureDetector(
         onTap: () {
@@ -1220,7 +2071,6 @@ class _TicketPageState extends State<TicketPage> {
                     ),
                   );
                 });
-
                 ScaffoldMessenger.of(
                   context,
                 ).showSnackBar(const SnackBar(content: Text('Sorted: Z → A')));
