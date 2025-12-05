@@ -3,6 +3,7 @@ package com.boilertickets.auth;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
+import com.boilertickets.auth.services.AuthDBPostgres;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.AuthResponse;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.api.model.UserDTO;
+import com.boilertickets.auth.api.model.CreationTime;
 import com.boilertickets.auth.services.AuthService;
 import com.boilertickets.auth.services.JwtService;
 import com.boilertickets.model.User;
@@ -40,8 +42,8 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
     private final JwtService jwtService;
 
     public AuthApi(
-            AuthService authService,
-            JwtService jwtService) {
+        AuthService authService,
+        JwtService jwtService) {
         this.l = LoggerFactory.getLogger(AuthApi.class);
         this.authService = authService;
         this.jwtService = jwtService;
@@ -49,12 +51,20 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
 
     @Override
     public ResponseEntity<UserDTO> meGet() {
-        Optional<UserDTO> opCurrentUser = Util.getCurrentUser().map(User::toDTO);;
-        if (opCurrentUser.isPresent()) {
-            l.info("/auth/me triggered for user " + opCurrentUser.get().getEmail());
+        Optional<UserDTO> opCurrentUser = Util.getCurrentUser().flatMap(u -> new AuthDBPostgres().getUserById(u.getUserId())).map(User::toDTO);
 
-        }
+        opCurrentUser.ifPresent(userDTO -> l.info("/auth/me triggered for user " + userDTO.getEmail()));
         return ResponseEntity.of(opCurrentUser);
+    }
+
+
+    @Override
+    public ResponseEntity<CreationTime> meCreationGet() {
+        return Util.getCurrentUser()
+                   .flatMap(u -> new AuthDBPostgres().getUserCreatedAt(u.getUserId()))
+                   .map(timestamp -> new CreationTime().createdAt(timestamp))
+                   .map(ResponseEntity::ok)
+                   .orElse(ResponseEntity.notFound().build());
     }
 
     @Override
@@ -72,7 +82,7 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         } catch (Exception e) {
             l.debug(String.format("db user insert failed: %s", e.getMessage()));
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body((new AuthResponse()).message(e.getMessage()));
+                                 .body((new AuthResponse()).message(e.getMessage()));
         }
         l.info(String.format("Created user %s", userCreate.getEmail()));
         return ResponseEntity.ok((new AuthResponse()).message("Success"));
@@ -94,7 +104,7 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         } catch (AuthenticationException | NoSuchElementException e) {
             l.error(String.format("db session insert failed: %s", e.getMessage()));
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body((new AuthResponse()).message(e.getMessage()));
+                                 .body((new AuthResponse()).message(e.getMessage()));
         }
         String jwtToken = jwtService.generateToken(u);
         l.info(String.format("User %s logged in with jwt [%s]", authRequest.getEmail(), jwtToken));
@@ -122,7 +132,7 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         } catch (Exception e) {
             l.debug(String.format("db user insert failed: %s", e.getMessage()));
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .build();
+                                 .build();
         }
         l.info(String.format("Created user %s", userCreate.getEmail()));
         return ResponseEntity.ok().build();

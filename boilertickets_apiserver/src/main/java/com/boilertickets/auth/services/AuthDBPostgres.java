@@ -5,6 +5,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -36,9 +37,10 @@ public class AuthDBPostgres implements AuthDBConn {
     private static final String get_user_by_username = "Select * FROM users WHERE account_verified AND username = %s;";
     private static final String get_all_users = "SELECT * FROM users WHERE account_verified;";
     private static final String get_num_users = "SELECT COUNT(*) FROM users;";
+    private static final String get_user_creation_time = "select created_at from users where user_id = ?";
     // NOTE: Assumes phone_number column has been added to the users table
     private static final String put_user = "INSERT INTO users (account_verified, username, firstName, lastName, email, phone_number, password_hash, password_salt) VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
-    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;"; 
+    private static final String verify_user_by_token = "UPDATE users SET account_verified = TRUE WHERE password_hash = ?;";
     ConcurrentHashMap<UUID, Session> sessionTable;
 
     public AuthDBPostgres() {
@@ -47,7 +49,7 @@ public class AuthDBPostgres implements AuthDBConn {
 
     /**
      * Used publicly for debugging and testing purposes.
-     * 
+     *
      * @return Optional Direct sql connection to the database
      */
     static public Optional<Connection> getConnection() {
@@ -120,10 +122,10 @@ public class AuthDBPostgres implements AuthDBConn {
     @Override
     public Iterable<User> findAllById(Iterable<UUID> ids) {
         return StreamSupport.stream(ids.spliterator(), false)
-                .map(this::getUserById)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .collect(Collectors.toList());
+                            .map(this::getUserById)
+                            .filter(Optional::isPresent)
+                            .map(Optional::get)
+                            .collect(Collectors.toList());
     }
 
     @Override
@@ -177,13 +179,13 @@ public class AuthDBPostgres implements AuthDBConn {
     @Override
     public void deleteAllById(Iterable<? extends UUID> ids) {
         StreamSupport.stream(ids.spliterator(), false)
-                .forEach(id -> deleteById(id));
+                     .forEach(id -> deleteById(id));
     }
 
     @Override
     public void deleteAll(Iterable<? extends User> entities) {
         StreamSupport.stream(entities.spliterator(), false)
-                .forEach(user -> deleteById(user.getUserId()));
+                     .forEach(user -> deleteById(user.getUserId()));
     }
 
     @Override
@@ -237,6 +239,28 @@ public class AuthDBPostgres implements AuthDBConn {
             }
             return Optional.<User>empty();
         }).orElse(Optional.<User>empty());
+    }
+
+
+    public Optional<OffsetDateTime> getUserCreatedAt(UUID userId) {
+        Optional<Connection> opConn = getConnection();
+        if (opConn.isPresent()) {
+            try {
+                PreparedStatement pstmt = conn.prepareStatement(get_user_creation_time);
+                pstmt.setObject(1, userId);
+                ResultSet resultSet = pstmt.executeQuery();
+                if (resultSet.next()) {
+                    OffsetDateTime creation = resultSet.getObject("created_at", OffsetDateTime.class);
+                    return Optional.of(creation);
+                }
+                throw new SQLException("user not found");
+            } catch (SQLException throwables) {
+                logger.error("error getting user creation date: {}", throwables.getMessage());
+            }
+            return Optional.empty();
+        } else {
+            return Optional.empty();
+        }
     }
 
     @Override

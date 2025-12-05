@@ -73,6 +73,12 @@ components:
           maxLength: 256
         username:
           type: string
+    CreationTime:
+      type: object
+      properties:
+        createdAt:
+          type: string
+          format: date-time
         
 paths:
   /register:
@@ -142,3 +148,15 @@ paths:
       responses:
         '200':
           description: success
+  /me/creation:
+    get:
+      summary: Return the current user's creation time
+      security:
+        - SessionAuth: [ ]
+      responses:
+        '200':
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreationTime'
