@@ -3,6 +3,7 @@ import "package:boilertickets/pages/all_chats_page.dart";
 import "package:boilertickets/pages/chat_page.dart";
 import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/events_page.dart";
+import 'package:boilertickets/pages/qna_page.dart';
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
 
@@ -697,7 +698,7 @@ class _TicketPageState extends State<TicketPage> {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
+
             double? distanceMeters = radius ?? radiusMeters;
             String distanceDisplay = "N/A";
             if (distanceMeters < 1000) {
@@ -1017,7 +1018,6 @@ class _TicketPageState extends State<TicketPage> {
                           ],
                         ),
                       ),
-
 
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,

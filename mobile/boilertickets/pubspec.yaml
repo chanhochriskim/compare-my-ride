@@ -46,10 +46,12 @@ dependencies:
   openapi_generator_annotations: ^6.1.0
   openapi_generator: ^6.1.0
   build_runner: ^2.4.13
+  qna_api:
+    path: api/qna_api
   auth_api:
-   path: api/auth_api
+    path: api/auth_api
   chats_api:
-   path: api/chats_api
+    path: api/chats_api
   events_api:
     path: api/events_api
   notifications_api:
@@ -61,9 +63,9 @@ dependencies:
   history_api:
     path: api/history_api
   social_api:
-   path: api/social_api
+    path: api/social_api
   tickets_api:
-   path: api/tickets_api
+    path: api/tickets_api
   flutter_contacts: ^1.1.9+2
   chat_bubbles: ^1.7.0
 
