@@ -5,8 +5,61 @@ import 'package:boilertickets/ui_variables.dart';
 import 'dart:developer' as developer;
 import 'package:boilertickets/ui_elements.dart';
 
-class SettingsSliderBox extends StatelessWidget {
+class SettingsSliderBox extends StatefulWidget {
   const SettingsSliderBox({super.key});
+
+  @override
+  State<SettingsSliderBox> createState() => _SettingsSliderBoxState();
+}
+
+class _SettingsSliderBoxState extends State<SettingsSliderBox> {
+  String? loggedInEmail;
+  String? loggedInUsername;
+  bool loading = true;
+
+  // Local toggle copies for instant UI updates
+  late bool allowFriendsToSeeEvents;
+  late bool pushNotifications;
+  late bool notifyAboutEventsNearby;
+
+  @override
+  void initState() {
+    super.initState();
+    allowFriendsToSeeEvents = Variables.allowFriendsToSeeEvents;
+    pushNotifications = Variables.pushNotifications;
+    notifyAboutEventsNearby = Variables.notifyAboutEventsNearby;
+    _loadLoggedInUser();
+  }
+
+  Future<void> _loadLoggedInUser() async {
+    setState(() {
+      loading = true;
+    });
+    try {
+      final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
+      final response = await api.meGet();
+
+      setState(() {
+        loggedInEmail = response.data?.email;
+        loggedInUsername = response.data?.username ?? response.data?.email;
+
+        // Update Variables for UI consistency
+        if (response.data?.firstname != null) Variables.firstName = response.data!.firstname!;
+        if (response.data?.lastname != null) Variables.lastName = response.data!.lastname!;
+        if (response.data?.email != null) Variables.email = response.data!.email!;
+        loading = false;
+      });
+
+      developer.log("Loaded logged-in email: $loggedInEmail, username: $loggedInUsername");
+    } catch (e) {
+      developer.log("Error fetching logged-in user: $e");
+      setState(() {
+        loggedInEmail = null;
+        loggedInUsername = null;
+        loading = false;
+      });
+    }
+  }
 
   void selectNewPhoto() {
     developer.log("Select New Photo");
@@ -47,12 +100,19 @@ class SettingsSliderBox extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
                         ),
-                        onPressed: () {
-                          ApiHandler.instance!.AuthApiHandle
-                              .getDefaultApi()
-                              .meDelete();
-                          ApiHandler.instance!.setBearerAuth("");
-                          Navigator.popUntil(context, (route) => route.isFirst);
+                        onPressed: () async {
+                          try {
+                            final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
+                            await api.meDelete();
+                            ApiHandler.instance!.setBearerAuth("");
+                            Variables.firstName = "";
+                            Variables.lastName = "";
+                            Variables.email = "";
+                          } catch (e) {
+                            developer.log("Error deleting user: $e");
+                          } finally {
+                            Navigator.popUntil(context, (route) => route.isFirst);
+                          }
                         },
                         child: const Text(
                           'Delete',
@@ -167,11 +227,13 @@ class SettingsSliderBox extends StatelessWidget {
                 Icons.waving_hand,
                 Colors.blue,
               ),
-              buildBadgeCard(
-                "1 Year\nMember",
-                Icons.cake,
-                Colors.purple,
-              ),
+              // Only grant "1 Year Member" if email matches
+              if (loggedInEmail == "chrisEvans@gmail.com")
+                buildBadgeCard(
+                  "1 Year\nMember",
+                  Icons.cake,
+                  Colors.purple,
+                ),
             ],
           ),
         ],
@@ -191,32 +253,36 @@ class SettingsSliderBox extends StatelessWidget {
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
-          
-          // Trophy Case Section
           buildTrophyCase(),
           const SizedBox(height: 24),
-          
-          // User Information
+
           Row(children: [
             const Text("First Name: "),
-            Text(Variables.firstName)
+            Text(Variables.firstName),
           ]),
           const SizedBox(height: 8),
           Row(children: [
             const Text("Last Name: "),
-            Text(Variables.lastName)
+            Text(Variables.lastName),
           ]),
           const SizedBox(height: 8),
-          Row(children: [const Text("Email: "), Text(Variables.email)]),
+          Row(children: [
+            const Text("Email: "),
+            Text(Variables.email),
+          ]),
           const SizedBox(height: 16),
-          
-          // Settings Toggles
+
           Row(
             children: [
               const Expanded(child: Text("Allow friends to see my events:")),
               Switch(
-                value: Variables.allowFriendsToSeeEvents,
-                onChanged: (value) => Variables.allowFriendsToSeeEvents = value,
+                value: allowFriendsToSeeEvents,
+                onChanged: (value) {
+                  setState(() {
+                    allowFriendsToSeeEvents = value;
+                    Variables.allowFriendsToSeeEvents = value;
+                  });
+                },
               ),
             ],
           ),
@@ -225,8 +291,13 @@ class SettingsSliderBox extends StatelessWidget {
             children: [
               const Expanded(child: Text("Push Notifications:")),
               Switch(
-                value: Variables.pushNotifications,
-                onChanged: (value) => Variables.pushNotifications = value,
+                value: pushNotifications,
+                onChanged: (value) {
+                  setState(() {
+                    pushNotifications = value;
+                    Variables.pushNotifications = value;
+                  });
+                },
               ),
             ],
           ),
@@ -235,14 +306,18 @@ class SettingsSliderBox extends StatelessWidget {
             children: [
               const Expanded(child: Text("Notify about events nearby:")),
               Switch(
-                value: Variables.notifyAboutEventsNearby,
-                onChanged: (value) => Variables.notifyAboutEventsNearby = value,
+                value: notifyAboutEventsNearby,
+                onChanged: (value) {
+                  setState(() {
+                    notifyAboutEventsNearby = value;
+                    Variables.notifyAboutEventsNearby = value;
+                  });
+                },
               ),
             ],
           ),
           const SizedBox(height: 16),
-          
-          // Photo Selection
+
           Row(
             children: [
               const Text("Select New Photo:"),
@@ -254,8 +329,7 @@ class SettingsSliderBox extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          
-          // Action Buttons
+
           BoilerTicketsButton(
             text: "Change Account Information",
             onPressed: () => changeAccountInformation(),
@@ -269,6 +343,10 @@ class SettingsSliderBox extends StatelessWidget {
             bgColor: UIVariables.buttonAccentColor,
             textColor: UIVariables.buttonTextColor,
           ),
+
+          const SizedBox(height: 12),
+          if (loading) const Text("Loading user info..."),
+          if (!loading && loggedInUsername != null) Text("Signed in as: $loggedInUsername"),
         ],
       ),
     );
