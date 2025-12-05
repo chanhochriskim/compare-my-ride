@@ -183,6 +183,11 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/EventDTO"
+    EventMassMessage:
+      type: object
+      properties:
+        message: 
+          type: string
 paths:
   /:
     post:
@@ -452,7 +457,26 @@ paths:
           description: Deleted
         "404":
           description: Comment not found
-
+  /{eventId}/message:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    post:
+      summary: Send message to all event atendees
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventMassMessage"
+      security:
+        - SessionAuth: []
+      responses:
+        "202": 
+          description: success
   /friends:
     summary: Managing friends' events
     get:
@@ -511,8 +535,6 @@ paths:
       responses:
         "200":
           description: OK
-
-              
   /attending:
     get:
       description: "Get events the current user is attending"
@@ -546,3 +568,17 @@ paths:
       responses:
         "200":
           description: RSVP recorded
+  /hosting:
+    get:
+      description: "Get events the current user is hosting"
+      summary: Get hosted events
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"

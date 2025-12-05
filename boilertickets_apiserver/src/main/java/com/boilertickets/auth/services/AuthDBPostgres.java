@@ -56,7 +56,7 @@ public class AuthDBPostgres implements AuthDBConn {
                 String dburl = url + "/" + database;
                 conn = DriverManager.getConnection(dburl, user, password);
             } catch (SQLException e) {
-                logger.error("Error getting DB connection", e.getMessage());
+                logger.error("Error getting DB connection {}", e.getMessage());
                 return Optional.empty();
             }
         }
@@ -68,7 +68,7 @@ public class AuthDBPostgres implements AuthDBConn {
         try {
             putUser(entity);
         } catch (Exception e) {
-            logger.error("Error saving user", e.getMessage());
+            logger.error("Error saving user {}", e.getMessage());
         }
         return entity;
     }
@@ -79,7 +79,7 @@ public class AuthDBPostgres implements AuthDBConn {
             try {
                 putUser(entity);
             } catch (Exception e) {
-                logger.error("Error saving user", e.getMessage());
+                logger.error("Error saving user {}", e.getMessage());
 
             }
         });
@@ -303,7 +303,7 @@ public class AuthDBPostgres implements AuthDBConn {
             ps.setObject(1, Base64.getUrlDecoder().decode(token));
             ps.executeUpdate();
         } catch (SQLException e) {
-            logger.error("Error verifying user by token", e.getMessage());
+            logger.error("Error verifying user by token", e);
         }
     }
 

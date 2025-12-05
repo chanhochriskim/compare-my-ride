@@ -24,17 +24,17 @@ public class Event extends EventDTO {
 
     public Event(EventDTO e) {
         super.eventId(e.getEventId())
-                .name(e.getName())
-                .description(e.getDescription())
-                .dateTime(e.getDateTime())
-                .location(e.getLocation())
-                .hostId(e.getHostId())
-                .organizerId(e.getOrganizerId())
-                ._private(e.getPrivate())
-                .internalTicketCount(e.getInternalTicketCount())
-                .internalOfferings(e.getInternalOfferings())
-                .externalOfferings(e.getExternalOfferings())
-                .minimumPrice(e.getMinimumPrice());
+             .name(e.getName())
+             .description(e.getDescription())
+             .dateTime(e.getDateTime())
+             .location(e.getLocation())
+             .hostId(e.getHostId())
+             .organizerId(e.getOrganizerId())
+             ._private(e.getPrivate())
+             .internalTicketCount(e.getInternalTicketCount())
+             .internalOfferings(e.getInternalOfferings())
+             .externalOfferings(e.getExternalOfferings())
+             .minimumPrice(e.getMinimumPrice());
     }
 
     public Event(EventCreate ec) {
@@ -48,6 +48,10 @@ public class Event extends EventDTO {
         this.location(ec.getLocation());
         this.setExternalOfferings(ec.getExternalOfferings());
         this.setInternalOfferings(ec.getInternalOfferings());
+        this.setInternalTicketCount(0);
+        this.setHostId(ec.getHostId());
+        this.setOrganizerId(ec.getOrganizerId());
+        this.setMinimumPrice(0.0);
     }
 
     public Event(UUID eventId, String name, String description, OffsetDateTime dateTime, Location location, UUID hostId,

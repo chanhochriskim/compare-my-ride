@@ -1,5 +1,8 @@
 import "package:boilertickets/api_handler.dart";
+import "package:boilertickets/pages/all_chats_page.dart";
+import "package:boilertickets/pages/chat_page.dart";
 import "package:boilertickets/pages/event_page.dart";
+import "package:boilertickets/pages/events_page.dart";
 import 'package:boilertickets/pages/qna_page.dart';
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
@@ -50,35 +53,36 @@ class _EditEventScreenState extends State<EditEventScreen> {
   @override
   void initState() {
     super.initState();
-
+    final api =ApiHandler.instance!.SocialApiHandle.getDefaultApi();
+    api.meGet().then((response) {
+      setState(() {
+        Variables.userId = response.data!.id!.toString();
+      });
+    });
     _nameController = TextEditingController(text: widget.event["name"]);
-    _descriptionController = TextEditingController(
-      text: widget.event["description"],
-    );
+    _descriptionController = TextEditingController(text: widget.event["description"]);
 
     final locationParts = (widget.event["location"] ?? "0.0, 0.0").split(", ");
     _latitudeController = TextEditingController(text: locationParts[0]);
-    _longitudeController = TextEditingController(
-      text: locationParts.length > 1 ? locationParts[1] : "0.0",
+    _longitudeController = TextEditingController(text: locationParts.length > 1 ? locationParts[1] : "0.0");
+
+  final fullDateTimeString = widget.event["fullDateTimeIso"];
+  DateTime initialDateTime;
+
+  if (fullDateTimeString != null) {
+    initialDateTime = DateTime.parse(fullDateTimeString);
+  } else {
+    final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
+    initialDateTime = DateTime(
+      int.parse(dateParts[2]),
+      int.parse(dateParts[0]),
+      int.parse(dateParts[1]),
+      18, 
     );
-
-    final fullDateTimeString = widget.event["fullDateTimeIso"];
-    DateTime initialDateTime;
-
-    if (fullDateTimeString != null) {
-      initialDateTime = DateTime.parse(fullDateTimeString);
-    } else {
-      final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
-      initialDateTime = DateTime(
-        int.parse(dateParts[2]),
-        int.parse(dateParts[0]),
-        int.parse(dateParts[1]),
-        18,
-      );
     }
-    _selectedDate = initialDateTime;
-    _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
-  }
+  _selectedDate = initialDateTime;
+  _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
+}
 
   @override
   void dispose() {
@@ -249,7 +253,9 @@ class _EditEventScreenState extends State<EditEventScreen> {
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.access_time),
                           ),
-                          child: Text(_selectedTime.format(context)),
+                          child: Text(
+                            _selectedTime.format(context),
+                          ),
                         ),
                       ),
                     ),
@@ -755,8 +761,10 @@ Future<void> _trackInteraction(String eventId) async {
     Navigator.pop(context);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) =>
-            EditEventScreen(event: event, onEventUpdated: fetchEvents),
+        builder: (context) => EditEventScreen(
+          event: event,
+          onEventUpdated: fetchEvents,
+        ),
       ),
     );
   }
@@ -793,9 +801,9 @@ Future<void> _trackInteraction(String eventId) async {
           events = response.data!
               .where((e) => !(e.isCanceled ?? false))
               .map<EventData>((e) {
-                final dateTime = e.dateTime.toLocal();
-                final formattedDateTime =
-                    "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+            final dateTime = e.dateTime.toLocal();
+            final formattedDateTime =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
                 // convert distanceMeters → readable text
                 double? distanceMeters = radius ?? radiusMeters;
@@ -855,12 +863,12 @@ Future<void> _trackInteraction(String eventId) async {
               "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
-              "isUserCreator": "true",
-              "isCanceled": (e.isCanceled ?? false).toString(),
+              "isUserCreator": "true", 
+              "isCanceled": (e.isCanceled ?? false).toString(), 
               "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
             };
           }).toList();
-
+          
           isLoading = false;
         });
       }
@@ -915,7 +923,7 @@ Future<void> _trackInteraction(String eventId) async {
       ),
     );
   }
-
+  
   void _confirmDelete(BuildContext context, EventData event) {
     showDialog(
       context: context,
@@ -1079,7 +1087,7 @@ Future<void> _trackInteraction(String eventId) async {
                         const Icon(Icons.calendar_today, size: 20),
                         const SizedBox(width: 8),
                         Text(
-                          event["date"] ?? "Date Unknown",
+                          event["date"] ?? "Date Unknown", 
                           style: const TextStyle(fontSize: 16),
                         ),
                         const SizedBox(width: 20),
@@ -1090,16 +1098,16 @@ Future<void> _trackInteraction(String eventId) async {
                             event["distance"]!,
                             style: const TextStyle(fontSize: 16),
                           ),
-                        ],
+                        ]
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 8), 
 
                     Row(
                       children: [
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Flexible(
+                        Flexible( 
                           child: Text(
                             event["location"] ?? "Location Not Set",
                             style: const TextStyle(fontSize: 16),
@@ -1189,7 +1197,7 @@ Future<void> _trackInteraction(String eventId) async {
                           ),
                         ),
                       ),
-
+                    
                     if (isUserCreator)
                       Padding(
                         padding: const EdgeInsets.only(top: 20.0),
@@ -1204,24 +1212,14 @@ Future<void> _trackInteraction(String eventId) async {
                                     onPressed: () {
                                       _editEvent(event);
                                     },
-                                    icon: const Icon(
-                                      Icons.edit,
-                                      color: Colors.blue,
-                                    ),
+                                    icon: const Icon(Icons.edit, color: Colors.blue),
                                     label: const Text(
                                       "Edit",
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: Colors.blue,
-                                      ),
+                                      style: TextStyle(fontSize: 18, color: Colors.blue),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 15,
-                                      ),
-                                      side: const BorderSide(
-                                        color: Colors.blue,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
+                                      side: const BorderSide(color: Colors.blue),
                                     ),
                                   ),
                                 ),
@@ -1232,21 +1230,13 @@ Future<void> _trackInteraction(String eventId) async {
                                       Navigator.pop(context);
                                       _confirmDelete(context, event);
                                     },
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: Colors.red,
-                                    ),
+                                    icon: const Icon(Icons.close, color: Colors.red),
                                     label: const Text(
                                       "Cancel",
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: Colors.red,
-                                      ),
+                                      style: TextStyle(fontSize: 18, color: Colors.red),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 15,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
                                       side: const BorderSide(color: Colors.red),
                                     ),
                                   ),
@@ -1436,7 +1426,7 @@ Future<void> _trackInteraction(String eventId) async {
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1543,7 +1533,6 @@ Future<void> _trackInteraction(String eventId) async {
       ),
     );
   }
-
   Future<void> fetchContacts(BuildContext context) async {
     if (!await FlutterContacts.requestPermission()) {
       ScaffoldMessenger.of(
@@ -1659,6 +1648,20 @@ Future<void> _trackInteraction(String eventId) async {
       appBar: AppBar(
         title: Text("Where to next?"),
         actions: [
+          IconButton(
+            icon: Icon(Icons.bookmark),
+            tooltip: "My events",
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => EventsPage()));
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.chat),
+            tooltip: 'Chat',
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (context) => AllChatsPage()));
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.filter_alt_outlined),
             tooltip: 'Filter',

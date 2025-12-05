@@ -1,7 +1,10 @@
 package com.boilertickets;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.time.OffsetDateTime;
 import java.time.temporal.TemporalAmount;
 import java.util.Arrays;
@@ -265,6 +268,4 @@ class BoilerticketsApiApplicationTests {
         assertEquals("Thomas", userBInfo.get("firstName"));
         assertEquals("McCabe", userBInfo.get("lastName"));
     }
-
-    
 }

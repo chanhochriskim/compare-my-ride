@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.util.Collection;
 import java.util.List;
 
+import com.boilertickets.social.api.model.UserProfile;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -21,6 +22,11 @@ public class User implements UserDetails {
 
     public void setUserId(java.util.UUID value) {
         this._UserId = value;
+    }
+
+    public User userId(java.util.UUID value) {
+        this._UserId = value;
+        return this;
     }
 
     private String _UserName;
@@ -41,6 +47,11 @@ public class User implements UserDetails {
         this._UserName = value;
     }
 
+    public User username(String value) {
+        this._UserName = value;
+        return this;
+    }
+
     private String _FirstName;
 
     public String getFirstName() {
@@ -49,6 +60,11 @@ public class User implements UserDetails {
 
     public void setFirstName(String value) {
         this._FirstName = value;
+    }
+
+    public User firstName(String value) {
+        this._FirstName = value;
+        return this;
     }
 
     private String _LastName;
@@ -61,6 +77,11 @@ public class User implements UserDetails {
         this._LastName = value;
     }
 
+    public User lastName(String value) {
+        this._LastName = value;
+        return this;
+    }
+
     private String _Email;
 
     public String getEmail() {
@@ -69,6 +90,11 @@ public class User implements UserDetails {
 
     public void setEmail(String value) {
         this._Email = value;
+    }
+
+    public User email(String value) {
+        this._Email = value;
+        return this;
     }
 
     private String _PhoneNumber;
@@ -81,6 +107,11 @@ public class User implements UserDetails {
         this._PhoneNumber = value;
     }
 
+    public User phoneNumber(String value) {
+        this._PhoneNumber = value;
+        return this;
+    }
+
     private byte[] _PasswordHash;
 
     public byte[] getPasswordHash() {
@@ -89,6 +120,11 @@ public class User implements UserDetails {
 
     public void setPasswordHash(byte[] value) {
         this._PasswordHash = value;
+    }
+
+    public User passwordHash(byte[] value) {
+        this._PasswordHash = value;
+        return this;
     }
 
     @Override
@@ -147,6 +183,15 @@ public class User implements UserDetails {
 
     public User() {
         // empty constructor
+    }
+
+    public UserProfile toUserProfile() {
+        return new UserProfile()
+            .id(this._UserId)
+            .username(this._UserName)
+            .firstName(this._FirstName)
+            .lastName(this._LastName)
+            .email(this._Email);
     }
 
     /**

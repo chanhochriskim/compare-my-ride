@@ -1,9 +1,7 @@
 
 import 'package:auth_api/auth_api.dart' as AuthApi;
-import 'package:dio/dio.dart';
-import 'package:auth_api/src/serializers.dart' show standardSerializers;
 import 'package:boilertickets/api_handler.dart';
-import 'package:events_api/events_api.dart';
+import 'package:boilertickets/variables.dart';
 import "package:firebase_auth/firebase_auth.dart";
 import "package:flutter/material.dart";
 import "package:boilertickets/ui_elements.dart";
@@ -11,9 +9,7 @@ import "package:boilertickets/pages/signup_page.dart";
 import "package:boilertickets/ui_variables.dart";
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:boilertickets/pages/ticket_page.dart';
-import 'package:boilertickets/pages/event_page.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:flutter_contacts/flutter_contacts.dart';
 import 'dart:developer' as dev;
 import "dart:async";
 
@@ -75,6 +71,11 @@ Future<void> login(BuildContext context, String email, String password) async {
     dev.log(response.toString());
     String authToken = response.data!.message!;
     ApiHandler.instance!.setBearerAuth(authToken);
+    final loginProfile = await ApiHandler.instance!.SocialApiHandle.getDefaultApi().meGet();
+    Variables.firstName = loginProfile.data?.firstName ?? "John";
+    Variables.lastName = loginProfile.data?.lastName ?? "Doe";
+    Variables.email = loginProfile.data?.email ?? "johnDoe@gmail.com";
+    Variables.userId = loginProfile.data?.id ?? "";
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),

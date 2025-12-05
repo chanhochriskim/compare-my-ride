@@ -8,10 +8,12 @@ import java.time.OffsetDateTime;
 import java.lang.StackWalker.Option;
 import java.net.ConnectException;
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.boilertickets.events.api.model.EventDTO;
 import org.postgresql.util.PGobject;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Repository;
@@ -35,9 +37,11 @@ public class EventDBPostgres extends EventDB {
     private static final String modify_event_description = "UPDATE events SET description = ? WHERE event_id = ?";
     private static final String modify_event_ticket_count = "UPDATE events SET internal_ticket_count = ? WHERE event_id = ?";
 
+    private static final String get_events_hosted_by_user = "select * from events where host_id = ? or organizer_id = ?";
+    private static final String get_event_atendees_by_id = "select user_id from will_attend_events where event_id = (?::UUID)";
     private static final String get_event_from_id = "SELECT * FROM events WHERE event_id = ?";
     private static final String delete_event_by_id = "DELETE * FROM events Where event_id = ?";
-    private static final String insert_event = "INSERT INTO events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?::jsonb, ?::jsonb, ?)";
+    private static final String insert_event = "INSERT INTO events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?::jsonb, ?::jsonb, ?) returning event_id";
 
     private static final String searchStart = "SELECT * FROM events WHERE isPrivate = false AND is_canceled = false";
     private static final String filterByMaxPrice = "minimum_price <= ?";
@@ -58,14 +62,14 @@ public class EventDBPostgres extends EventDB {
     private static final String get_events_usr_attending = "SELECT e.* FROM Events e JOIN will_attend_events wae ON e._EventID = wae._EventID WHERE wae._UserID = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e._EventID IN (SELECT _EventID FROM interested_in_event WHERE _UserID = ?)))";
     private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
-    private static final String insert_attendance = "INSERT INTO will_attend_events (_AttendID, _UserID, _EventID) VALUES (?, ?, ?)";
+    private static final String insert_attendance = "INSERT INTO will_attend_events (user_id, event_id, expires_at) VALUES (?, ?, ?)";
     private static final String insert_interest_with_defaults = "Insert into interested_in_events (user_id, event_id, expires_at) Values (?, ?, ?)";
 
     private static final String cancel_event_by_host = "UPDATE events SET is_canceled = TRUE WHERE event_id = ? AND host_id = ?";
     private static final String verify_event_host = "SELECT host_id FROM events WHERE event_id = ?";
     private static final String filterByLocationSafe = "ST_DWithin(location_geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography, ?)";
     private static final String orderByDistance = "ORDER BY ST_Distance(location_geography, ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography)";
-    private static final String limitResults = "LIMIT 10";
+    private static final String limitResults = "LIMIT 10"; // max 10 for now
 
     private static final String get_event_lat = "SELECT latitude FROM Events WHERE event_id = ?";
     private static final String get_event_lon = "SELECT longitude FROM Events WHERE event_id = ?";
@@ -112,7 +116,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getEventsUserisAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_events_usr_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -133,7 +137,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getVisibleEventsFriendsAreAttending(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_events_friends_attending)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -154,7 +158,7 @@ public class EventDBPostgres extends EventDB {
     public Optional<List<Event>> getEventsFriendsAreInterestedIn(UUID userId) {
         List<Event> events = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_events_friends_interested)) {
 
             pstmt.setObject(1, userId);
             pstmt.setObject(2, userId);
@@ -206,8 +210,8 @@ public class EventDBPostgres extends EventDB {
             }
 
             if (updated.getLocation() != null &&
-                    updated.getLocation().getLatitude() != null &&
-                    updated.getLocation().getLongitude() != null) {
+                updated.getLocation().getLatitude() != null &&
+                updated.getLocation().getLongitude() != null) {
                 modifyEventLocation(eventId, updated.getLocation());
             }
 
@@ -225,7 +229,7 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public Optional<List<Event>> searchEvents(String q, Double lat, Double lon, Integer radiusMeters,
-            java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate, Double maxPrice) {
+                                              java.time.OffsetDateTime startDate, java.time.OffsetDateTime endDate, Double maxPrice) {
         return searchEvents(q, lat, lon, radiusMeters, startDate, endDate, maxPrice, null);
     }
 
@@ -287,7 +291,7 @@ public class EventDBPostgres extends EventDB {
             }
             return Optional.of(events);
         } catch (Exception e) {
-            l.error("Error executing sql query", e.getMessage());
+            l.error("Error executing sql query " + e.getMessage());
             return Optional.empty();
         }
     }
@@ -295,12 +299,9 @@ public class EventDBPostgres extends EventDB {
     @Override
     public Optional<Event> createEvent(UUID ownerId, Event toCreate) {
         try {
-            Event eventWithIds = (Event) toCreate
-                    .eventId(UUID.randomUUID())
-                    .hostId(ownerId)
-                    .organizerId(ownerId);
-            insertEvent(eventWithIds);
-            return Optional.of(eventWithIds);
+            toCreate.hostId(ownerId);
+            toCreate.organizerId(ownerId);
+            return insertEvent(toCreate);
         } catch (Exception e) {
             l.error("Error inserting event" + e.getMessage());
             return Optional.<Event>empty();
@@ -325,15 +326,16 @@ public class EventDBPostgres extends EventDB {
     }
 
     @Override
-    public void insertEvent(Event event) {
+    public Optional<Event> insertEvent(Event event) {
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(insert_event)) {
-            int i = 1;
             PGobject internalOfferings = new PGobject();
             internalOfferings.setType("json");
             internalOfferings.setValue(event.getInternalOfferingString());
             PGobject externalOfferings = new PGobject();
             externalOfferings.setType("json");
             externalOfferings.setValue(event.getExternalOfferingString());
+
+            int i = 1;
             pstmt.setString(i++, event.getName());
             pstmt.setString(i++, event.getDescription());
             pstmt.setObject(i++, event.getDateTime());
@@ -346,17 +348,23 @@ public class EventDBPostgres extends EventDB {
             pstmt.setObject(i++, internalOfferings);
             pstmt.setObject(i++, externalOfferings);
             pstmt.setDouble(i++, event.getMinimumPrice());
-            pstmt.executeUpdate();
+            ResultSet rs = pstmt.executeQuery();
+            if (!rs.next()) {
+                throw new SQLException("Unable to register uuid");
+            }
+            UUID event_id = rs.getObject(1, UUID.class);
+            return Optional.of(new Event(event.eventId(event_id)));
         } catch (SQLException e) {
             l.error("Error inserting event " + e.getMessage());
         }
+        return Optional.empty();
     }
 
     @Override
     public void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime) {
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn
-                        .prepareStatement(String.format(modify_event_datetime, dateTime.toString()))) {
+             PreparedStatement pstmt = conn
+                 .prepareStatement(String.format(modify_event_datetime, dateTime.toString()))) {
 
             pstmt.setObject(1, _EventUUID);
 
@@ -369,7 +377,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void modifyEventLocation(UUID _EventUUID, Location location) {
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_location)) {
 
             pstmt.setObject(1, location.getLatitude());
             pstmt.setObject(2, location.getLongitude());
@@ -397,7 +405,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void modifyDescription(UUID _EventUUID, String desc) {
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_description)) {
 
             pstmt.setString(1, desc);
             pstmt.setObject(2, _EventUUID);
@@ -411,7 +419,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public void modifyTicketCount(UUID _EventUUID, int count) {
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
+             PreparedStatement pstmt = conn.prepareStatement(modify_event_ticket_count)) {
 
             pstmt.setInt(1, count);
             pstmt.setObject(2, _EventUUID);
@@ -425,6 +433,7 @@ public class EventDBPostgres extends EventDB {
     @Override
     public String getEventLink(UUID _EventID) {
         String eventLink = "/invite" + _EventID.toString();
+
         return eventLink;
     }
 
@@ -457,15 +466,29 @@ public class EventDBPostgres extends EventDB {
 
     @Override
     public void markUserAsAttending(UUID user, UUID event) {
-        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(insert_attendance)) {
+        try (Connection conn = getConnection()) {
+            OffsetDateTime eventDate = null;
+            try (PreparedStatement pstmt1 = conn.prepareStatement(get_event_date)) {
+                pstmt1.setObject(1, event);
+                l.info(pstmt1.toString());
+                ResultSet rs = pstmt1.executeQuery();
+                if (rs.next()) {
+                    eventDate = rs.getObject("event_date", OffsetDateTime.class);
+                } else {
+                    throw new SQLException("Event does not exist");
+                }
+            }
 
-            pstmt.setObject(1, UUID.randomUUID());
-            pstmt.setObject(2, user);
-            pstmt.setObject(3, event);
+            OffsetDateTime expiresAt = eventDate.plusDays(1);
 
-            pstmt.executeUpdate();
+            try (PreparedStatement pstmt2 = conn.prepareStatement(insert_attendance)) {
+                pstmt2.setObject(1, user);
+                pstmt2.setObject(2, event);
+                pstmt2.setObject(3, expiresAt);
+                pstmt2.executeUpdate();
+            }
         } catch (SQLException e) {
-            l.error("Error marking user as attending event", e.getMessage());
+            l.error("Error rsvping to event {}", e.getMessage());
         }
     }
 
@@ -515,7 +538,7 @@ public class EventDBPostgres extends EventDB {
     public List<EventSearchDTO> getRecentSavedSearchesItem(UUID userId) {
         List<EventSearchDTO> searches = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_recent_saved_searches)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_recent_saved_searches)) {
 
             pstmt.setObject(1, userId);
 
@@ -544,7 +567,7 @@ public class EventDBPostgres extends EventDB {
     public List<EventSearchDTO> getRecentUnsavedSearchesItem(UUID userId) {
         List<EventSearchDTO> searches = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
-                PreparedStatement pstmt = conn.prepareStatement(get_recent_unsaved_searches)) {
+             PreparedStatement pstmt = conn.prepareStatement(get_recent_unsaved_searches)) {
 
             pstmt.setObject(1, userId);
 
@@ -660,21 +683,26 @@ public class EventDBPostgres extends EventDB {
 
             int paramIndex = 1;
 
-            pstmt.setDouble(paramIndex++, lon);
-            pstmt.setDouble(paramIndex++, lat);
+            // filterByLocationSafe
+            // PostGIS ST_MakePoint expects (lon, lat), but method receives (lat, lon), so
+            // swap them
+            pstmt.setDouble(paramIndex++, lon); // First parameter: longitude
+            pstmt.setDouble(paramIndex++, lat); // Second parameter: latitude
             pstmt.setInt(paramIndex++, radiusMeters);
 
+            // filterByDateGT ("event_date >= ?")
             pstmt.setObject(paramIndex++, OffsetDateTime.now());
 
-            pstmt.setDouble(paramIndex++, lon);
-            pstmt.setDouble(paramIndex++, lat);
+            // orderByDistance - also needs (lon, lat) for PostGIS
+            pstmt.setDouble(paramIndex++, lon); // First parameter: longitude
+            pstmt.setDouble(paramIndex++, lat); // Second parameter: latitude
 
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 events.add(new Event(results));
             }
             l.info(String.format("Found %d location-based recommendations for lat/lon: %f/%f", events.size(), lat,
-                    lon));
+                                 lon));
             return Optional.of(events);
 
         } catch (SQLException e) {
@@ -683,7 +711,7 @@ public class EventDBPostgres extends EventDB {
         }
     }
 
-    @Override
+     @Override
     public List<Double> getEventPriceHistory(String eventName) {
         List<Double> prices = new java.util.ArrayList<>();
         try (Connection conn = getConnection();
@@ -724,5 +752,56 @@ public class EventDBPostgres extends EventDB {
         }
         return Optional.empty();
     }
-}
 
+
+    @Override
+    public Optional<List<UUID>> getEventAttendees(UUID eventId) {
+        List<UUID> ret = new ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(get_event_atendees_by_id)) {
+            int i = 1;
+            pstmt.setObject(i++, eventId);
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                ret.add((UUID) results.getObject("user_id"));
+            }
+            return Optional.of(ret);
+        } catch (SQLException e) {
+            l.error("unable to get event attendees: {}", e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    public Optional<List<EventDTO>> getEventsUserIsHosting(UUID userId) {
+        List<EventDTO> ret = new ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(get_events_hosted_by_user)) {
+            int i = 1;
+            pstmt.setObject(i++, userId);
+            pstmt.setObject(i++, userId);
+            ResultSet results = pstmt.executeQuery();
+            while (results.next()) {
+                ret.add(new EventDTO()
+                            .name(results.getString("event_name"))
+                            .eventId((UUID) results.getObject("event_id"))
+                            .hostId((UUID) results.getObject("host_id"))
+                            ._private(results.getBoolean("isPrivate"))
+                            .organizerId((UUID) results.getObject("organizer_id"))
+                            .minimumPrice(results.getDouble("minimum_price"))
+                            .dateTime(results.getObject("event_date", OffsetDateTime.class))
+                            .description(results.getString("description"))
+                            .internalTicketCount(results.getInt("internal_ticket_count"))
+                            .location(new Location()
+                                          .latitude(results.getDouble("latitude"))
+                                          .longitude(results.getDouble("longitude")))
+                            .createdAt(results.getObject("created_at",OffsetDateTime.class))
+                       );
+            }
+        } catch (SQLException e) {
+            l.error("Unable to get events hosted by {}: {}", userId.toString(), e.getMessage());
+            return Optional.empty();
+        }
+        return Optional.of(ret);
+    }
+
+}

@@ -28,3 +28,4 @@ build/
 .dart_tool/
 
 **/.env
+mobile/boilertickets/android/.settings/org.eclipse.buildship.core.prefs
