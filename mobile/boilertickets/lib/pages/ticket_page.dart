@@ -16,6 +16,7 @@ import "package:social_api/social_api.dart";
 import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
+import "package:share_plus/share_plus.dart";
 
 typedef EventData = Map<String, String>;
 // for making HTTP requests & decoding JSON
@@ -589,6 +590,11 @@ Future<void> _trackInteraction(String eventId) async {
   // Filter controllers (sprint 3, story 2)
   final TextEditingController minPriceController = TextEditingController();
   final TextEditingController maxPriceTextController = TextEditingController();
+
+  final _nameController = TextEditingController();
+
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
 
   final TextEditingController searchController = TextEditingController();
   String searchQuery = "";
@@ -1423,7 +1429,7 @@ Future<void> _trackInteraction(String eventId) async {
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1469,6 +1475,7 @@ Future<void> _trackInteraction(String eventId) async {
               ),
               const SizedBox(height: 8),
               Text(event["description"] ?? "No details."),
+              Row( children: [
               if (event["price"] != null && event["price"]!.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -1478,7 +1485,36 @@ Future<void> _trackInteraction(String eventId) async {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
+                Spacer(),
+                Builder(
+                  builder: (ctx) {
+                    return IconButton(
+                      icon: const Icon(Icons.share),
+                      tooltip: 'Share Draft',
+                      onPressed: () {
+                        final String eventName = _nameController.text.isNotEmpty 
+                            ? _nameController.text 
+                            : "New Event";
+                        final String date = "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}";
+                        final String time = _selectedTime.format(context);
+                        
+                        final String shareText = 
+                            "I'm planning an event: $eventName\n"
+                            "On $date at $time\n"
+                            "${event["description"]}";
+
+                        final box = ctx.findRenderObject() as RenderBox?;
+
+                        Share.share(
+                          shareText,
+                          subject: "Draft Event: $eventName",
+                          sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+                        );
+                      },
+                    );
+                  },
+                ),],
+              ]),
 
               const SizedBox(height: 8),
             ],
