@@ -36,7 +36,7 @@ public class ChatDBPostgres {
     private static final String insertChatsEmpty = "insert into chats (user_id_1, user_id_2) values";
     private static final String insertChatsValue = " (GREATEST(?, ?), LEAST(?, ?))";
     private static final String insertChatsConnector = ",";
-    private static final String insertChatsTerminator = " returning user_id_1, user_id_2, chat_id";
+    private static final String insertChatsTerminator = " on conflict do nothing returning user_id_1, user_id_2, chat_id"; // on conflict ("chat_bidirectional") do nothing
 
     private static final String insertMessage = "insert into messages (sender_id, reciever_id, message, chat_id) values (?, ?, ?, ?) returning created_at";
     private static final String insertMultipleMessagesPreamble = "insert into  messages (sender_id, reciever_id, message, chat_id) values";
@@ -44,7 +44,7 @@ public class ChatDBPostgres {
     private static final String insertMultipleMessagesConnector = ",";
     private static final String insertMultipleMessagesTerminator = " returning created_at";
 
-    private static final String getChatsByUsers = "select * from chats where user_id_1 = GREATEST(?, ?) and user_id_2 = LEAST(?, ?) sorted by created_at asc";
+    private static final String getChatsByUsers = "select * from chats where user_id_1 = GREATEST(?, ?) and user_id_2 = LEAST(?, ?)";
     private static final String getAllChatsFromUser = "select * from chats where user_id_1 = (?) or user_id_2 = (?)";
     private static final String getAllMessagesFromChat = "select * from messages where chat_id = (?) order by created_at asc";
     private static final String getChatById = "select * from chats where chat_id = (?)";
@@ -90,7 +90,6 @@ public class ChatDBPostgres {
                 pstmt.setObject(j++, sender);
                 pstmt.setObject(j++, receiver);
             }
-            log.error(pstmt.toString());
             ResultSet results = pstmt.executeQuery();
             while (results.next()) {
                 ret.add(new SimpleChat((UUID) results.getObject("user_id_1"), (UUID) results.getObject("user_id_2"))

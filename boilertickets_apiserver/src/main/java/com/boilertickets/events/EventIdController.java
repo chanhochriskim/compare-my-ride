@@ -120,27 +120,16 @@ public class EventIdController implements EventIdApi {
             return ResponseEntity.status(501).build();
         }
 
-        ArrayList<SimpleChat> chats = opChats.get();
         List<UUID> atendeeIds = eventAttendeeIds.get();
-        List<SimpleChat> eventChats = new ArrayList<>();
 
-        Iterator<UUID> iterator = atendeeIds.iterator();
-        // manual iteration necessary i think? tired rn
-        // we remove users with existing chats from our atendeeIds list
-        while (iterator.hasNext()) {
-            UUID atendee = iterator.next();
-            for (SimpleChat chat : chats) {
-                if (atendee == chat.getMemberId1() || atendee == chat.getMemberId2()) {
-                    eventChats.add(chat);
-                    iterator.remove();
-                }
-            }
+        List<SimpleChat> existingChats = new ArrayList<>();
+        ChatDBPostgres.insertChats(u.getUserId(), atendeeIds);
+
+        for(UUID attendeeId: atendeeIds) {
+            ChatDBPostgres.getChatByUsers(u.getUserId(), attendeeId).map(existingChats::add);
         }
-        ChatDBPostgres.insertChats(u.getUserId(), atendeeIds)
-                .ifPresent(eventChats::addAll);
-
         Optional<List<OffsetDateTime>> messageTimes = ChatDBPostgres.insertMessageToMultipleChats(u.getUserId(),
-                eventChats, eventMassMessage.getMessage());
+                existingChats, eventMassMessage.getMessage());
         if (messageTimes.isPresent()) {
             return ResponseEntity.accepted().build();
         } else {
