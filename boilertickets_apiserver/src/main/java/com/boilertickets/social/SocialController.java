@@ -171,7 +171,7 @@ public class SocialController implements MeApi, UserIdApi {
     public ResponseEntity<UserProfile> userIdGet(UUID userId) {
         return socialService.getUser(userId)
                             .map( u -> {
-                                l.warn("userIdGet: {}", u);
+                                l.warn("userIdGet: {} - {}", u.getUsername(), u.getUserId());
                                 return u.toUserProfile();
                             })
                             .map(ResponseEntity::ok)

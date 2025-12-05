@@ -112,9 +112,9 @@ public class ChatController implements ChatIdApi, DefaultApi {
     @Override
     public ResponseEntity<SimpleChat> rootPost(@Valid SimpleChat simpleChat) {
         l.info("In POST /chats/");
-        ChatDBPostgres.insertChat(simpleChat.getMemberId1(), simpleChat.getMemberId2());
-        Optional<SimpleChat> createdChat = ChatDBPostgres.getChatByUsers(simpleChat.getMemberId1(),
-                                                                         simpleChat.getMemberId2());
-        return createdChat.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.badRequest().build());
+        return ChatDBPostgres.insertChat(simpleChat.getMemberId1(), simpleChat.getMemberId2())
+                             .map(ResponseEntity::ok)
+                             .orElse(ResponseEntity.status(501).build());
+
     }
 }

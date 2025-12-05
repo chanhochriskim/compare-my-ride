@@ -107,7 +107,7 @@ class _AllChatsPageState extends State<AllChatsPage> {
           showDialog(context: context, builder: (context) => AlertDialog(
             title: Text("Create a new chat"),
             content:
-              TextField(controller: TextEditingController(text: username2)),
+              TextField(controller: TextEditingController(text: username2), onChanged: (value) => {username2 = value},),
           actions: [
             TextButton(onPressed: () {
               Navigator.pop(context);

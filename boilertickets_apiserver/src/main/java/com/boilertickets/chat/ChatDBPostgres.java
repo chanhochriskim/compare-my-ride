@@ -32,7 +32,7 @@ public class ChatDBPostgres {
         return DriverManager.getConnection(dbUrl, user, password);
     }
 
-    private static final String insertChat = "insert into chats (user_id_1, user_id_2) values (GREATEST(?, ?), LEAST(?, ?)) returning chat_id";
+    private static final String insertChat = "insert into chats (user_id_1, user_id_2) values (GREATEST(?, ?), LEAST(?, ?)) returning user_id_1, user_id_2, chat_id";
     private static final String insertChatsEmpty = "insert into chats (user_id_1, user_id_2) values";
     private static final String insertChatsValue = " (GREATEST(?, ?), LEAST(?, ?))";
     private static final String insertChatsConnector = ",";
@@ -49,7 +49,7 @@ public class ChatDBPostgres {
     private static final String getAllMessagesFromChat = "select * from messages where chat_id = (?) order by created_at asc";
     private static final String getChatById = "select * from chats where chat_id = (?)";
 
-    public static void insertChat(UUID user_id_1, UUID user_id_2) {
+    public static Optional<SimpleChat> insertChat(UUID user_id_1, UUID user_id_2) {
         try (
             Connection conn = getConnection();
             PreparedStatement pstmt = conn.prepareStatement(insertChat)) {
@@ -58,10 +58,17 @@ public class ChatDBPostgres {
             pstmt.setObject(i++, user_id_2);
             pstmt.setObject(i++, user_id_1);
             pstmt.setObject(i++, user_id_2);
-            pstmt.executeUpdate();
+            ResultSet resultSet = pstmt.executeQuery();
+            if (resultSet.next()) {
+                return Optional.of(new SimpleChat((UUID) resultSet.getObject("user_id_1"), (UUID) resultSet.getObject("user_id_2"))
+                                       .chatId((UUID) resultSet.getObject("chat_Id")));
+            } else {
+                throw new SQLException("insertion failed");
+            }
         } catch (SQLException e) {
             log.error("Error inserting chat: {}", e.getMessage());
         }
+        return Optional.empty();
     }
 
     public static Optional<List<SimpleChat>> insertChats(UUID sender, List<UUID> receivers) {
