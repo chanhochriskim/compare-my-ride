@@ -1,5 +1,6 @@
 import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/event_page.dart";
+import 'package:boilertickets/pages/qna_page.dart';
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
 
@@ -17,6 +18,7 @@ import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
 import "package:fl_chart/fl_chart.dart";
+import "package:share_plus/share_plus.dart";
 
 typedef EventData = Map<String, String>;
 // for making HTTP requests & decoding JSON
@@ -392,7 +394,7 @@ class _TicketPageState extends State<TicketPage> {
   List<Map<String, String>> friendEvents = [];
   @override
   void dispose() {
-    _searchFocusNode.removeListener(_onFocusChange); // <-- FIXED TYPO HERE
+    _searchFocusNode.removeListener(_onFocusChange); 
     _searchFocusNode.dispose();
     searchController.dispose();
     minPriceController.dispose();
@@ -416,6 +418,18 @@ class _TicketPageState extends State<TicketPage> {
   bool contactsAdded = false;
   List<Contact> contactList = [];
   bool isRecommended = true;
+
+Future<void> _trackInteraction(String eventId) async {
+  try {
+    final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+    await api.eventIdPopularityPost(eventId: eventId);
+    
+    print("Successfully tracked popularity increment for event $eventId ");
+
+  } catch (e) {
+    print("Error tracking interaction: $e");
+  }
+}
 
   Future<void> _loadCommentsForEvent(String eventId) async {
     setState(() {
@@ -558,8 +572,6 @@ class _TicketPageState extends State<TicketPage> {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
-
             return {
               "id": e.eventId!,
               "name": e.name,
@@ -580,6 +592,11 @@ class _TicketPageState extends State<TicketPage> {
   // Filter controllers (sprint 3, story 2)
   final TextEditingController minPriceController = TextEditingController();
   final TextEditingController maxPriceTextController = TextEditingController();
+
+  final _nameController = TextEditingController();
+
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
 
   final TextEditingController searchController = TextEditingController();
   String searchQuery = "";
@@ -805,7 +822,7 @@ class _TicketPageState extends State<TicketPage> {
                       : "Coordinates N/A",
                   "price": e.minimumPrice?.toString() ?? "",
                   "createdBy": "External Host",
-                  "isUserAttending": "false",
+                  "isUserAttending": "false"
                 };
               })
               .toList();
@@ -815,7 +832,7 @@ class _TicketPageState extends State<TicketPage> {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
+
             double? distanceMeters = radius ?? radiusMeters;
             String distanceDisplay = "N/A";
             if (distanceMeters < 1000) {
@@ -999,6 +1016,9 @@ class _TicketPageState extends State<TicketPage> {
 
     final String? eventId = event["id"];
     if (eventId != null) {
+      // TRACKING: Increment popularity for DETAIL view
+      _trackInteraction(eventId);
+
       _commentController.clear();
 
       // Initial state before comments load
@@ -1128,6 +1148,10 @@ class _TicketPageState extends State<TicketPage> {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
+                          if (eventId != null) {
+                            _trackInteraction(eventId);
+                          }
+                          
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(snackBarMessage)),
                           );
@@ -1246,7 +1270,13 @@ class _TicketPageState extends State<TicketPage> {
                           ],
                         ),
                       ),
-
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    EventQAWidget(
+                      eventId: eventId!,
+                      isHost: isUserCreator,
+                    ),        
                     // ---------- COMMENTS SECTION ----------
                     const SizedBox(height: 24),
                     const Divider(),
@@ -1420,7 +1450,7 @@ class _TicketPageState extends State<TicketPage> {
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1466,6 +1496,7 @@ class _TicketPageState extends State<TicketPage> {
               ),
               const SizedBox(height: 8),
               Text(event["description"] ?? "No details."),
+              Row( children: [
               if (event["price"] != null && event["price"]!.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -1475,7 +1506,36 @@ class _TicketPageState extends State<TicketPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
+                Spacer(),
+                Builder(
+                  builder: (ctx) {
+                    return IconButton(
+                      icon: const Icon(Icons.share),
+                      tooltip: 'Share Draft',
+                      onPressed: () {
+                        final String eventName = _nameController.text.isNotEmpty 
+                            ? _nameController.text 
+                            : "New Event";
+                        final String date = "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}";
+                        final String time = _selectedTime.format(context);
+                        
+                        final String shareText = 
+                            "I'm planning an event: $eventName\n"
+                            "On $date at $time\n"
+                            "${event["description"]}";
+
+                        final box = ctx.findRenderObject() as RenderBox?;
+
+                        Share.share(
+                          shareText,
+                          subject: "Draft Event: $eventName",
+                          sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+                        );
+                      },
+                    );
+                  },
+                ),],
+              ]),
 
               const SizedBox(height: 8),
             ],
@@ -1881,6 +1941,27 @@ class _TicketPageState extends State<TicketPage> {
                 borderRadius: BorderRadius.circular(12),
               ),
               title: const Text('Filter Events'),
+              // RESET BUTTON ADDED FOR STORY #4
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    // Reset Logic
+                    setState(() {
+                      radiusMeters = 5000;
+                      minPriceController.clear();
+                      maxPriceTextController.clear();
+                      maxPrice = 1000;
+                      // Refetch defaults
+                      fetchEvents();
+                    });
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Filters reset')),
+                    );
+                  },
+                  child: const Text("Reset Filters"),
+                ),
+              ],
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1898,6 +1979,62 @@ class _TicketPageState extends State<TicketPage> {
                     onTap: () {
                       Navigator.pop(context);
                       _showAlphabeticalOptions(context);
+                    },
+                  ),
+                  ListTile(
+                    title: const Text('Sort by Popularity'),
+                    leading: const Icon(Icons.trending_up),
+                    onTap: () async {
+                      Navigator.pop(context); 
+                      setState(() => isLoading = true);
+
+                      try {
+                        final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
+
+                        final Map<String, int> popScores = {};
+
+                        final futures = events.map((event) async {
+                          final id = event["id"];
+                          if (id != null) {
+                            try {
+                              // Call the specific endpoint for this event
+                              final response = await api.eventIdPopularityGet(eventId: id);
+                              // Store the result (default to 0 if null)
+                              popScores[id] = response.data ?? 0;
+                            } catch (e) {
+                              print("Failed to fetch popularity for $id: $e");
+                              popScores[id] = 0;
+                            }
+                          }
+                        });
+
+                        // Wait for all API calls to complete
+                        await Future.wait(futures);
+
+                        // Sort the local list based on the fetched values
+                        setState(() {
+                          events.sort((a, b) {
+                            final idA = a["id"];
+                            final idB = b["id"];
+                            final scoreA = popScores[idA] ?? 0;
+                            final scoreB = popScores[idB] ?? 0;
+                            
+                            // Sort descending (highest popularity first)
+                            return scoreB.compareTo(scoreA);
+                          });
+                          isLoading = false;
+                        });
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Sorted by Popularity')),
+                        );
+                      } catch (e) {
+                        print("Error during popularity sort: $e");
+                        setState(() => isLoading = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Failed to sort by popularity')),
+                        );
+                      }
                     },
                   ),
                   const Divider(),
