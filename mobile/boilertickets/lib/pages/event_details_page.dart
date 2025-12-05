@@ -14,15 +14,17 @@ class CreateEventForm extends StatefulWidget {
 }
 
 class _CreateEventFormState extends State<CreateEventForm> {
-  final _formKey = GlobalKey<FormState>();
+
   final _nameController = TextEditingController();
+
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
+
+  final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
   final _ticketCountController = TextEditingController();
   final _latitudeController = TextEditingController();
   final _longitudeController = TextEditingController();
-  
-  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
   bool _isPrivate = false;
   bool _isSubmitting = false;
 
@@ -161,42 +163,7 @@ class _CreateEventFormState extends State<CreateEventForm> {
                         ),
                       ),
                       // share button thing
-                      Row(
-                        children: [
-                          Builder(
-                            builder: (ctx) {
-                              return IconButton(
-                                icon: const Icon(Icons.share),
-                                tooltip: 'Share Draft',
-                                onPressed: () {
-                                  final String eventName = _nameController.text.isNotEmpty 
-                                      ? _nameController.text 
-                                      : "New Event";
-                                  final String date = "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}";
-                                  final String time = _selectedTime.format(context);
-                                  
-                                  final String shareText = 
-                                      "I'm planning an event: $eventName\n"
-                                      "On $date at $time\n"
-                                      "${_descriptionController.text}";
-
-                                  final box = ctx.findRenderObject() as RenderBox?;
-
-                                  Share.share(
-                                    shareText,
-                                    subject: "Draft Event: $eventName",
-                                    sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
+                      
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -373,6 +340,11 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     ),
                   ),
                   const SizedBox(height: 16),
+
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ],
               ),
             ),
