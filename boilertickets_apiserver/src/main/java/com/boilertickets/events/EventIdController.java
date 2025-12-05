@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.boilertickets.events.api.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -17,9 +18,6 @@ import com.boilertickets.Util;
 import com.boilertickets.chat.ChatDBPostgres;
 import com.boilertickets.chats.api.model.SimpleChat;
 import com.boilertickets.events.api.EventIdApi;
-import com.boilertickets.events.api.model.EventCreate;
-import com.boilertickets.events.api.model.EventDTO;
-import com.boilertickets.events.api.model.EventMassMessage;
 import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
 
@@ -71,6 +69,29 @@ public class EventIdController implements EventIdApi {
         }
         Event e = opEvent.get();
         return ResponseEntity.ok((EventDTO) e);
+    }
+
+    /**
+     * GET /{eventId}/listings : Get listings for event
+     * Get listings for event
+     *
+     * @param eventId (required)
+     * @return success (status code 200)
+     */
+    @Override
+    public ResponseEntity<EventOfferings> eventIdListingsGet(UUID eventId) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user");
+            return ResponseEntity.status(501).build();
+        }
+
+        Optional<Event> opEvent = eventDB.getEventByID(eventId);
+        if (opEvent.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Event e = opEvent.get();
+        return eventDB.getEventListings(e.getEventID()).map(ResponseEntity::ok).orElse(ResponseEntity.status(501).build());
     }
 
     @Override

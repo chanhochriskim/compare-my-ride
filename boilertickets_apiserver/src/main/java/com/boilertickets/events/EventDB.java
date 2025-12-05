@@ -5,11 +5,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.boilertickets.events.api.model.EventDTO;
+import com.boilertickets.events.api.model.*;
 import org.springframework.stereotype.Repository;
 
-import com.boilertickets.events.api.model.EventSearchDTO;
-import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
 @Repository
@@ -90,4 +88,6 @@ public abstract class EventDB {
     public abstract boolean cancelEvent(UUID ownerId, UUID eventId);
 
     public abstract Optional<List<EventDTO>> getEventsUserIsHosting(UUID userId);
+
+    public abstract Optional<EventOfferings> getEventListings(UUID eventId);
 }

@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.boilertickets.events.api.*;
+import com.boilertickets.events.api.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -17,15 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
 
-import com.boilertickets.events.api.model.AttendingPostRequest;
-import com.boilertickets.events.api.model.EventCreate;
-import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
 import com.boilertickets.Util;
-import com.boilertickets.events.api.model.EventSearchDTO;
-import com.boilertickets.events.api.model.EventSearchSaveDTO;
-import com.boilertickets.events.api.model.SearchesGet200Response;
 
 import jakarta.validation.Valid;
 

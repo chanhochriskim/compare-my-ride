@@ -66,6 +66,7 @@ dependencies:
    path: api/tickets_api
   flutter_contacts: ^1.1.9+2
   chat_bubbles: ^1.7.0
+  url_launcher: ^6.2.2 
 
 dev_dependencies:
   flutter_test:

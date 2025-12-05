@@ -5,7 +5,7 @@ import "package:boilertickets/pages/event_page.dart";
 import "package:boilertickets/pages/events_page.dart";
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
-
+import 'package:url_launcher/url_launcher.dart';
 import "package:boilertickets/pages/event_details_page.dart";
 import "package:events_api/events_api.dart";
 import "package:flutter/material.dart";
@@ -815,7 +815,7 @@ class _TicketPageState extends State<TicketPage> {
     );
   }
 
-  void _showEventDetails(EventData event) {
+  void _showEventDetails(EventData event) async {
     final bool isUserAttending = event["isUserAttending"] == "true";
     final bool isUserCreator = event["isUserCreator"] == "true"; 
 
@@ -830,7 +830,13 @@ class _TicketPageState extends State<TicketPage> {
       snackBarMessage =
           "Displaying your ticket for ${event["name"] ?? 'this event'}...";
     }
-
+    var listings; 
+    try {
+      listings = await ApiHandler.instance!.EventsApiHandle.getDefaultApi().eventIdListingsGet(eventId: event["id"]!);
+    } catch (e) {
+      print("Error fetching event listings: $e");
+      listings = null;
+    }
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -870,7 +876,7 @@ class _TicketPageState extends State<TicketPage> {
                           const Icon(Icons.near_me, size: 20),
                           const SizedBox(width: 8),
                           Text(
-                            event["distance"]!,
+                            "< " + event["distance"]!,
                             style: const TextStyle(fontSize: 16),
                           ),
                         ]
@@ -904,14 +910,14 @@ class _TicketPageState extends State<TicketPage> {
                       style: const TextStyle(fontSize: 16),
                     ),
                     const SizedBox(height: 20),
-                    if (event["price"]?.isNotEmpty ?? false) ...[
+                    if (listings?.data?.minimumPrice != null) ...[
                       const Text(
                         "Ticket Price:",
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        "\$${event["price"]}",
+                        "\$${listings?.data?.minimumPrice?.toStringAsFixed(2)}",
                         style: const TextStyle(fontSize: 16),
                       ),
                       const SizedBox(height: 20),
@@ -920,9 +926,25 @@ class _TicketPageState extends State<TicketPage> {
                     const Divider(),
                     const SizedBox(height: 10),
                     Text("Hosted by: ${event["createdBy"] ?? "Anonymous"}"),
+                    Text("On: ${listings?.data?.platform ?? "Boilertickets"}"),
                     const SizedBox(height: 8),
-
-                    Text("Tickets Left: ${event["ticketsLeft"] ?? 'TBD'}"),
+                    // Text("${listings?.data ?? ""}"), // debug print
+                    Text("Tickets Left: ${listings?.data?.offeringCount ?? 'TBD'}"),
+                    const SizedBox(height: 16),
+                    Text("Offerings on ${listings?.data?.platform ?? "Boilertickets"}:"),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (var offering in listings?.data?.listings ?? [])
+                            Padding(
+                              padding: const EdgeInsets.all( 12.0),
+                              child:  Text(" " + offering.toString() + " "),
+                            )
+                          // Add more Text widgets as needed
+                        ],
+                      ),
+                    ),
 
                     const SizedBox(height: 30),
 
@@ -933,6 +955,7 @@ class _TicketPageState extends State<TicketPage> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(snackBarMessage)),
                           );
+                          launchUrl(Uri.parse(listings?.data?.link ?? "invalid"));
                           Navigator.pop(context);
                         },
                         icon: Icon(actionButtonIcon),
