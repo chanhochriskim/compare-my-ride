@@ -90,4 +90,12 @@ public abstract class EventDB {
     public abstract boolean cancelEvent(UUID ownerId, UUID eventId);
 
     public abstract Optional<List<EventDTO>> getEventsUserIsHosting(UUID userId);
+
+    public abstract List<Double> getEventPriceHistory(String eventName);
+
+    public abstract void incrementEventPopularity(UUID eventId);
+
+    public abstract Optional<Integer> getEventPopularity(UUID eventId);
 }
+
+    

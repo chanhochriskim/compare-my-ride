@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
 
+
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
@@ -58,6 +59,7 @@ dependencies:
     path: api/contacts_api
   recommendations_api:
     path: api/recommendations_api
+  share_plus: ^12.0.0    # this is for share fuctionality
   history_api:
     path: api/history_api
   social_api:

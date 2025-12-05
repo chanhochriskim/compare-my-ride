@@ -40,6 +40,11 @@ Future<void> main() async {
   // android emulator: 10.0.2.2 if not, localhost:8080
   late String apiUrl;
   // Check your device's ip
+  // if (Platform.isAndroid) {
+  //   apiUrl = "http://10.0.2.2:8080";;
+  // } else {
+  //   apiUrl = "http://10.0.2.2:8080";
+  // }
   if (Platform.isAndroid) {
     apiUrl = "http://192.168.4.59:8080";
   } else {

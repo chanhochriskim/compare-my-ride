@@ -303,7 +303,7 @@ public class AuthDBPostgres implements AuthDBConn {
             ps.setObject(1, Base64.getUrlDecoder().decode(token));
             ps.executeUpdate();
         } catch (SQLException e) {
-            logger.error("Error verifying user by token", e);
+            logger.error("Error verifying user by token", e.getMessage());
         }
     }
 
