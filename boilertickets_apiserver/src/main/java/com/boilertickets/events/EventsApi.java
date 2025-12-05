@@ -1,5 +1,13 @@
 package com.boilertickets.events;
 
+import org.springframework.beans.factory.annotation.Autowired; // tf is even this lmao ooooohhh for commentDB. 
+import org.springframework.http.HttpStatus;
+
+import com.boilertickets.comments.CommentDB;
+import com.boilertickets.model.Comment;
+import com.boilertickets.events.api.model.CommentCreate;
+import com.boilertickets.events.api.model.CommentDTO;
+
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,10 +18,14 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
-import org.springframework.web.bind.annotation.RequestParam; 
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
@@ -38,7 +50,26 @@ import jakarta.validation.Valid;
 public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsApi, InterestedApi, SearchesApi {
 
     Logger l = LoggerFactory.getLogger(EventsApi.class);
-    private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
+    private static final EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
+    @Autowired
+    private CommentDB commentDB; // spring will inject the correct implementation here (commentdbpostgres)
+
+    private CommentDTO toCommentDTO(Comment c) {
+        if (c == null) {
+            return null;
+        }
+
+        CommentDTO dto = new CommentDTO();
+        dto.setCommentId(c.getCommentId());
+        dto.setEventId(c.getEventId());
+        dto.setUserId(c.getUserId());
+        dto.setUsername(c.getUsername());
+        dto.setContent(c.getContent());
+        dto.setCreatedAt(c.getCreatedAt());
+        dto.setUpdatedAt(c.getUpdatedAt());
+        dto.setDeleted(c.isDeleted());
+        return dto;
+    }
 
     @Override
     public ResponseEntity<List<EventDTO>> friendsAttendingFriendIdGet(UUID friendId) {
@@ -62,7 +93,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
                     {
                         List<Event> events = opEvents.get();
                         List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                                .collect(Collectors.toList());
+                                                         .collect(Collectors.toList());
                         response = ResponseEntity.ok(eventDTOs);
                     }
                 }
@@ -90,7 +121,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             if (opEvents.isPresent()) {
                 List<Event> events = opEvents.get();
                 List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                        .collect(Collectors.toList());
+                                                 .collect(Collectors.toList());
                 return ResponseEntity.ok(eventDTOs);
             } else {
                 return ResponseEntity.status(501).build();
@@ -116,7 +147,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             if (opEvents.isPresent()) {
                 List<Event> events = opEvents.get();
                 List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                        .collect(Collectors.toList());
+                                                 .collect(Collectors.toList());
                 return ResponseEntity.ok(eventDTOs);
             } else {
                 return ResponseEntity.status(501).build();
@@ -141,10 +172,12 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.status(501).build();
         }
 
-        // Example intended behavior: only event owner can delete; return 204 on success
-        boolean deleted = eventDB.deleteEvent(u.getUserId(), eventId);
-        if (deleted) {
-            return ResponseEntity.status(204).build();
+        // Instead of deleting physically, mark as canceled
+        boolean canceled = eventDB.cancelEvent(u.getUserId(), eventId);
+
+        if (canceled) {
+            l.info("Event {} canceled successfully by host {}", eventId, u.getUserId());
+            return ResponseEntity.noContent().build(); // 204 matches spec
         } else {
             return ResponseEntity.status(403).build();
         }
@@ -163,7 +196,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             return ResponseEntity.notFound().build();
         }
         Event e = opEvent.get();
-        return ResponseEntity.ok((EventDTO) e);
+        return ResponseEntity.ok(e);
     }
 
     @Override
@@ -194,9 +227,120 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
     }
 
+    /**
+     * GET /{eventId}/popularity : Get popularity for event
+     *
+     * @param eventId (required)
+     * @return OK (status code 200)
+     */
+    @Override
+    public ResponseEntity<Integer> eventIdPopularityGet(UUID eventId) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(501).build();
+        }
+        Optional<Integer> popularity = eventDB.getEventPopularity(eventId);
+        return popularity.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * POST /{eventId}/popularity : Increment popularity for event
+     *
+     * @param eventId (required)
+     * @return OK (status code 200)
+     */
+    @Override
+    public ResponseEntity<Void> eventIdPopularityPost(UUID eventId) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(501).build();
+        }
+        eventDB.incrementEventPopularity(eventId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Override
+    public ResponseEntity<List<CommentDTO>> eventIdCommentsGet(UUID eventId) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in eventIdCommentsGet");
+            return ResponseEntity.status(501).build();
+        }
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in eventIdCommentsGet");
+            return ResponseEntity.status(501).build();
+        }
+
+        List<Comment> comments = commentDB.getCommentsForEvent(eventId);
+        List<CommentDTO> dtos = comments.stream()
+                                        .map(this::toCommentDTO)
+                                        .collect(Collectors.toList());
+
+        return ResponseEntity.ok(dtos);
+    }
+
+    @Override
+    public ResponseEntity<CommentDTO> eventIdCommentsPost(
+        UUID eventId,
+        @Valid CommentCreate commentCreate) {
+
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in eventIdCommentsPost");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in eventIdCommentsPost");
+            return ResponseEntity.status(501).build();
+        }
+
+        if (commentCreate == null || commentCreate.getContent() == null
+            || commentCreate.getContent().trim().isEmpty()) {
+            l.warn("Empty comment content for user {}", u.getUserId());
+            return ResponseEntity.badRequest().build();
+        }
+
+        Comment created = commentDB.addComment(eventId, u.getUserId(), commentCreate.getContent());
+        if (created == null) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        CommentDTO dto = toCommentDTO(created);
+        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
+    }
+
+    @Override
+    public ResponseEntity<Void> eventIdCommentsCommentIdDelete(
+        UUID eventId,
+        UUID commentId) {
+
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in eventIdCommentsCommentIdDelete");
+            return ResponseEntity.status(501).build();
+        }
+        User u = opUser.get();
+
+        if (commentDB == null) {
+            l.error("CommentDB not available in eventIdCommentsCommentIdDelete");
+            return ResponseEntity.status(501).build();
+        }
+
+        boolean deleted = commentDB.softDeleteComment(commentId, u.getUserId());
+        if (!deleted) {
+            // either not found or not owned by this user
+            return ResponseEntity.status(403).build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
+
     @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
-            @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
+                                                  @Valid Integer radiusMeters, @Valid OffsetDateTime startDate, @Valid OffsetDateTime endDate, @Valid Double maxPrice) {
         // search for events
         if (eventDB == null) {
             l.error("Could not build db connection");
@@ -209,17 +353,17 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
         User u = opUser.get();
         l.info("searching for events q=" + q + " lat=" + lat + " lon=" + lon + " radiusMeters=" + radiusMeters
-                + " startDate=" + startDate + " endDate=" + endDate);
+                   + " startDate=" + startDate + " endDate=" + endDate);
 
         Optional<List<Event>> opEvents = eventDB.searchEvents(q, lat, lon, radiusMeters, startDate, endDate, maxPrice);
         eventDB.insertEventSearch(u.getUserId(), new EventSearchDTO()
-                .searchQuery(q)
-                .latitude(lat)
-                .longitude(lon)
-                .searchRadiusMeters(radiusMeters)
-                .startDate(startDate)
-                .endDate(endDate)
-                .maxPrice(maxPrice));
+            .searchQuery(q)
+            .latitude(lat)
+            .longitude(lon)
+            .searchRadiusMeters(radiusMeters)
+            .startDate(startDate)
+            .endDate(endDate)
+            .maxPrice(maxPrice));
         if (opEvents.isEmpty()) {
             l.info("Returning no events");
             return ResponseEntity.notFound().build();//(List.of());
@@ -258,7 +402,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         if (created.isEmpty()) {
             return ResponseEntity.status(500).build();
         }
-        return ResponseEntity.status(201).body((EventDTO) created.get());
+        return ResponseEntity.status(201).body(created.get());
     }
 
     @Override
@@ -340,7 +484,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
 
         if (userLat == null || userLon == null) {
             l.warn("User {} has no location set, cannot provide location recommendations.", u.getUserId());
-            return ResponseEntity.ok(List.of()); 
+            return ResponseEntity.ok(List.of());
         }
 
         Integer radiusMeters = 50000; // HACK : 50km
@@ -354,7 +498,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
             List<Event> events = opEvents.get();
             // XXX: convert List<Event> to List<EventDTO> : copied from other endpoints, might be wrong.
             List<EventDTO> eventDTOs = events.stream().map(e -> (EventDTO) e)
-                    .collect(Collectors.toList());
+                                             .collect(Collectors.toList());
             return ResponseEntity.ok(eventDTOs);
         } else {
             // failed?!
@@ -413,4 +557,19 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/price-history/{eventName}")
+    public ResponseEntity<List<Double>> getEventPriceHistory(@PathVariable String eventName) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        List<Double> priceHistory = eventDB.getEventPriceHistory(eventName);
+
+        if (priceHistory.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        } else {
+            return ResponseEntity.ok(priceHistory);
+        }
+    }
 }

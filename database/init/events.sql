@@ -22,9 +22,11 @@ CREATE TABLE events (
     internal_ticket_count INTEGER DEFAULT 0,
     internal_offerings JSONB,
     external_offerings JSONB,
+    is_canceled BOOLEAN DEFAULT FALSE,
     minimum_price DOUBLE PRECISION,
     created_at TIMESTAMP DEFAULT NOW(),
-    occurred BOOLEAN DEFAULT false
+    occurred BOOLEAN DEFAULT false,
+    popularity INTEGER DEFAULT 0
 );
 
 CREATE TABLE event_searches (

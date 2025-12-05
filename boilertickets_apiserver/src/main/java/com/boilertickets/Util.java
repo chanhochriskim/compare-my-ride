@@ -54,8 +54,8 @@ public class Util {
         edto.createdAt(e.getCreatedAt());
         return edto;
     }
+    
     public static List<ExternalTicketOffering> externalTicketOfferingFromJson(String string) {
-            // TODO Auto-generated method stub
         LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingFromJson not implemented");
         return List.of();
     }

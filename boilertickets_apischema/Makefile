@@ -1,4 +1,3 @@
-#SHELL = powershell.exe
 oapi_cli_endpoint = "https://repo1.maven.org/maven2/org/openapitools/openapi-generator-cli/7.15.0/openapi-generator-cli-7.15.0.jar"
 oapi_cli_target = oapi_cli.jar
 target_files = $(wildcard schemas/*)

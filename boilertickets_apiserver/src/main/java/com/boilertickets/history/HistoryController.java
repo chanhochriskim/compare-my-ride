@@ -18,7 +18,7 @@ public class HistoryController implements FriendsApi {
 
     @Override
     public ResponseEntity<List<String>> friendsAttendedEventsGet() {
-        l.info("In GET /history/friends/attended-events");
+        l.info("In GET /friends/attended-events");
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = (User) authentication.getPrincipal();
         l.info(String.format("Getting friends attended events for userid %s", currentUser.getUserId()));
