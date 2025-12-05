@@ -55,25 +55,6 @@ components:
           $ref: '#/components/schemas/UUID'
         userId:
           $ref: '#/components/schemas/UUID'
-    UserDTO:
-      type: object
-      properties:
-        userId:
-          $ref: '#/components/schemas/UUID'
-        email:
-          type: string
-          format: email
-        firstname:
-          type: string
-          minLength: 2
-          maxLength: 256
-        lastname:
-          type: string
-          minLength: 2
-          maxLength: 256
-        username:
-          type: string
-        
 paths:
   /register:
     post:
@@ -132,9 +113,10 @@ paths:
         '200':
           description: success
           content:
-            application/json:
+            text/plain:
               schema:
-                $ref: '#/components/schemas/UserDTO'
+                type: string
+                example: "user123"
     delete:
       summary: Delete the current user's profile / account
       security:

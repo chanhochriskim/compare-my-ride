@@ -2,7 +2,6 @@ import 'package:events_api/events_api.dart';
 import "package:boilertickets/api_handler.dart";
 import "package:flutter/material.dart";
 import 'package:built_collection/built_collection.dart';
-import 'package:share_plus/share_plus.dart';
 
 class CreateEventForm extends StatefulWidget {
   final Function()? onEventCreated;
@@ -13,17 +12,15 @@ class CreateEventForm extends StatefulWidget {
 }
 
 class _CreateEventFormState extends State<CreateEventForm> {
-
-  final _nameController = TextEditingController();
-
-  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
-
   final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _ticketCountController = TextEditingController();
   final _latitudeController = TextEditingController();
   final _longitudeController = TextEditingController();
+  
+  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
   bool _isPrivate = false;
   bool _isSubmitting = false;
 
@@ -161,8 +158,10 @@ class _CreateEventFormState extends State<CreateEventForm> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      // share button thing
-                      
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 24),
@@ -339,11 +338,6 @@ class _CreateEventFormState extends State<CreateEventForm> {
                     ),
                   ),
                   const SizedBox(height: 16),
-
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
                 ],
               ),
             ),

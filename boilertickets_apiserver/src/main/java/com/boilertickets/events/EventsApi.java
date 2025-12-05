@@ -1,13 +1,5 @@
 package com.boilertickets.events;
 
-import org.springframework.beans.factory.annotation.Autowired; // tf is even this lmao ooooohhh for commentDB. 
-import org.springframework.http.HttpStatus;
-
-import com.boilertickets.comments.CommentDB;
-import com.boilertickets.model.Comment;
-import com.boilertickets.events.api.model.CommentCreate;
-import com.boilertickets.events.api.model.CommentDTO;
-
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,30 +7,22 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.boilertickets.events.api.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.GetMapping; // I (robert) added this for location recommendation
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.PathVariable;
 
-import com.boilertickets.events.api.AttendingApi;
-import com.boilertickets.events.api.DefaultApi;
-import com.boilertickets.events.api.EventIdApi;
-import com.boilertickets.events.api.FriendsApi;
-import com.boilertickets.events.api.InterestedApi;
 import com.boilertickets.events.api.model.AttendingPostRequest;
 import com.boilertickets.events.api.model.EventCreate;
 import com.boilertickets.events.api.model.EventDTO;
 import com.boilertickets.model.Event;
 import com.boilertickets.model.User;
 import com.boilertickets.Util;
-import com.boilertickets.events.api.SearchesApi;
 import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.EventSearchSaveDTO;
 import com.boilertickets.events.api.model.SearchesGet200Response;
@@ -47,29 +31,10 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/events")
-public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsApi, InterestedApi, SearchesApi {
+public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, InterestedApi, SearchesApi, HostingApi {
 
     Logger l = LoggerFactory.getLogger(EventsApi.class);
-    private static final EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
-    @Autowired
-    private CommentDB commentDB; // spring will inject the correct implementation here (commentdbpostgres)
-
-    private CommentDTO toCommentDTO(Comment c) {
-        if (c == null) {
-            return null;
-        }
-
-        CommentDTO dto = new CommentDTO();
-        dto.setCommentId(c.getCommentId());
-        dto.setEventId(c.getEventId());
-        dto.setUserId(c.getUserId());
-        dto.setUsername(c.getUsername());
-        dto.setContent(c.getContent());
-        dto.setCreatedAt(c.getCreatedAt());
-        dto.setUpdatedAt(c.getUpdatedAt());
-        dto.setDeleted(c.isDeleted());
-        return dto;
-    }
+    private static EventDB eventDB = EventDBPostgres.getInstance().orElse(null);
 
     @Override
     public ResponseEntity<List<EventDTO>> friendsAttendingFriendIdGet(UUID friendId) {
@@ -158,185 +123,6 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
     }
 
-    @Override
-    public ResponseEntity<Void> eventIdDelete(UUID eventId) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user");
-            return ResponseEntity.status(501).build();
-        }
-        User u = opUser.get();
-
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-
-        // Instead of deleting physically, mark as canceled
-        boolean canceled = eventDB.cancelEvent(u.getUserId(), eventId);
-
-        if (canceled) {
-            l.info("Event {} canceled successfully by host {}", eventId, u.getUserId());
-            return ResponseEntity.noContent().build(); // 204 matches spec
-        } else {
-            return ResponseEntity.status(403).build();
-        }
-    }
-
-    @Override
-    public ResponseEntity<EventDTO> eventIdGet(UUID eventId) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user");
-            return ResponseEntity.status(501).build();
-        }
-
-        Optional<Event> opEvent = eventDB.getEventByID(eventId);
-        if (opEvent.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Event e = opEvent.get();
-        return ResponseEntity.ok(e);
-    }
-
-    @Override
-    public ResponseEntity<Void> eventIdPatch(UUID eventId, @Valid EventCreate eventCreate) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user");
-            return ResponseEntity.status(501).build();
-        }
-        User u = opUser.get();
-
-        Event validated;
-        try {
-            validated = EventsUtil.validateEventCreate(eventCreate);
-        } catch (IllegalArgumentException ex) {
-            l.error("Invalid eventCreate: {}", ex.getMessage());
-            return ResponseEntity.badRequest().build();
-        }
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-        boolean ok = eventDB.updateEvent(u.getUserId(), eventId, validated);
-        if (ok) {
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.status(403).build();
-        }
-    }
-
-    /**
-     * GET /{eventId}/popularity : Get popularity for event
-     *
-     * @param eventId (required)
-     * @return OK (status code 200)
-     */
-    @Override
-    public ResponseEntity<Integer> eventIdPopularityGet(UUID eventId) {
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-        Optional<Integer> popularity = eventDB.getEventPopularity(eventId);
-        return popularity.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    /**
-     * POST /{eventId}/popularity : Increment popularity for event
-     *
-     * @param eventId (required)
-     * @return OK (status code 200)
-     */
-    @Override
-    public ResponseEntity<Void> eventIdPopularityPost(UUID eventId) {
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(501).build();
-        }
-        eventDB.incrementEventPopularity(eventId);
-        return ResponseEntity.noContent().build();
-    }
-
-    @Override
-    public ResponseEntity<List<CommentDTO>> eventIdCommentsGet(UUID eventId) {
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user in eventIdCommentsGet");
-            return ResponseEntity.status(501).build();
-        }
-
-        if (commentDB == null) {
-            l.error("CommentDB not available in eventIdCommentsGet");
-            return ResponseEntity.status(501).build();
-        }
-
-        List<Comment> comments = commentDB.getCommentsForEvent(eventId);
-        List<CommentDTO> dtos = comments.stream()
-                                        .map(this::toCommentDTO)
-                                        .collect(Collectors.toList());
-
-        return ResponseEntity.ok(dtos);
-    }
-
-    @Override
-    public ResponseEntity<CommentDTO> eventIdCommentsPost(
-        UUID eventId,
-        @Valid CommentCreate commentCreate) {
-
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user in eventIdCommentsPost");
-            return ResponseEntity.status(501).build();
-        }
-        User u = opUser.get();
-
-        if (commentDB == null) {
-            l.error("CommentDB not available in eventIdCommentsPost");
-            return ResponseEntity.status(501).build();
-        }
-
-        if (commentCreate == null || commentCreate.getContent() == null
-            || commentCreate.getContent().trim().isEmpty()) {
-            l.warn("Empty comment content for user {}", u.getUserId());
-            return ResponseEntity.badRequest().build();
-        }
-
-        Comment created = commentDB.addComment(eventId, u.getUserId(), commentCreate.getContent());
-        if (created == null) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-
-        CommentDTO dto = toCommentDTO(created);
-        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
-    }
-
-    @Override
-    public ResponseEntity<Void> eventIdCommentsCommentIdDelete(
-        UUID eventId,
-        UUID commentId) {
-
-        Optional<User> opUser = Util.getCurrentUser();
-        if (opUser.isEmpty()) {
-            l.error("Unauthenticated user in eventIdCommentsCommentIdDelete");
-            return ResponseEntity.status(501).build();
-        }
-        User u = opUser.get();
-
-        if (commentDB == null) {
-            l.error("CommentDB not available in eventIdCommentsCommentIdDelete");
-            return ResponseEntity.status(501).build();
-        }
-
-        boolean deleted = commentDB.softDeleteComment(commentId, u.getUserId());
-        if (!deleted) {
-            // either not found or not owned by this user
-            return ResponseEntity.status(403).build();
-        }
-
-        return ResponseEntity.noContent().build();
-    }
 
     @Override
     public ResponseEntity<List<EventDTO>> rootGet(@Valid String q, @Valid Double lat, @Valid Double lon,
@@ -402,7 +188,7 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         if (created.isEmpty()) {
             return ResponseEntity.status(500).build();
         }
-        return ResponseEntity.status(201).body(created.get());
+        return ResponseEntity.status(201).body((EventDTO) created.get());
     }
 
     @Override
@@ -442,14 +228,11 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         }
 
         UUID eventId = attendingPostRequest.getEventId();
+        l.info("User: " + u.getEmail() + " is rsvping to event " + eventId);
         boolean attending = Boolean.TRUE.equals(attendingPostRequest.getAttending());
 
-        boolean ok = eventDB.setUserAttending(u.getUserId(), eventId, attending);
-        if (ok) {
-            return ResponseEntity.noContent().build();
-        } else {
-            return ResponseEntity.status(403).build();
-        }
+        eventDB.markUserAsAttending(u.getUserId(), eventId);
+        return ResponseEntity.ok().build();
     }
 
     @Override
@@ -557,19 +340,25 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/price-history/{eventName}")
-    public ResponseEntity<List<Double>> getEventPriceHistory(@PathVariable String eventName) {
-        if (eventDB == null) {
-            l.error("Could not build db connection");
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
 
-        List<Double> priceHistory = eventDB.getEventPriceHistory(eventName);
-
-        if (priceHistory.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        } else {
-            return ResponseEntity.ok(priceHistory);
+    /**
+     * GET /hosting : Get hosted events
+     * Get events the current user is hosting
+     *
+     * @return OK (status code 200)
+     */
+    @Override
+    public ResponseEntity<List<EventDTO>> hostingGet() {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user in searchesSavedPost");
+            return ResponseEntity.status(501).build();
         }
+        User u = opUser.get();
+        return eventDB.getEventsUserIsHosting(u.getUserId())
+                      .map(ResponseEntity::ok)
+                      .orElse(ResponseEntity
+                                  .status(501)
+                                  .build());
     }
 }

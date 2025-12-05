@@ -16,7 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.boilertickets.auth.AuthApi;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.UserCreate;
 import com.boilertickets.auth.services.AuthService;
