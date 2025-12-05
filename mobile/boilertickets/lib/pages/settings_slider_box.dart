@@ -38,10 +38,12 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
       final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
       final creationResponse = await api.meCreationGet();
 
+      final createdAtString = creationResponse.data?.createdAt;
       setState(() {
         accountCreationDate = creationResponse.data?.createdAt;
         loading = false;
       });
+
 
       developer.log("Loaded account creation date: $accountCreationDate");
     } catch (e) {
