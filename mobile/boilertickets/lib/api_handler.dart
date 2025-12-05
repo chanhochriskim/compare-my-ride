@@ -1,5 +1,4 @@
-// Openapi Generator last run: : 2025-12-05T01:10:20.140025
-// Openapi Generator last run: : 2025-12-04T14:01:14.458925
+// Openapi Generator last run: : 2025-12-05T01:11:04.766051
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -52,11 +51,11 @@ class ApiHandler {
       ),
       ChatsApiHandle = ChatsApi.ChatsApi(
         dio: Dio(
-          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/chats' ),
         ),
 
         serializers: null,
-        basePathOverride: apiUrl,
+        basePathOverride: apiUrl + '/chats',
         interceptors: null,
       ),
       EventsApiHandle = EventsApi.EventsApi(
@@ -144,10 +143,10 @@ class ApiHandler {
     );
     this.ChatsApiHandle = ChatsApi.ChatsApi(
       dio: Dio(
-        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl),
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/chats'),
       ),
       serializers: null,
-      basePathOverride: apiUrl,
+      basePathOverride: apiUrl + '/chats',
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {

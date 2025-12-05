@@ -149,40 +149,15 @@ components:
         createdAt:
           type: string
           format: date-time
-    CommentDTO:
-      type: object
-      properties:
-        commentId:
-          $ref: "#/components/schemas/UUID"
-        eventId:
-          $ref: "#/components/schemas/UUID"
-        userId:
-          $ref: "#/components/schemas/UUID"
-        username:
-          type: string
-        content:
-          type: string
-        createdAt:
-          type: string
-          format: date-time
-        updatedAt:
-          type: string
-          format: date-time
-        deleted:
-          type: boolean
-          description: True if the comment has been soft-deleted (is_deleted = true in DB).
-    CommentCreate:
-      type: object
-      required: [content]
-      properties:
-        content:
-          type: string
-          description: Text of the comment
-          maxLength: 500
     EventList:
       type: array
       items:
         $ref: "#/components/schemas/EventDTO"
+    EventMassMessage:
+      type: object
+      properties:
+        message: 
+          type: string
 paths:
   /:
     post:
@@ -314,25 +289,6 @@ paths:
           description: Deleted
         "404":
           description: Search not found
-  /price-history/{eventName}:
-    get:
-      summary: Get price history for an event
-      parameters:
-        - in: path
-          name: eventName
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: number
-                  format: double
   /{eventId}:
     parameters:
       - in: path
@@ -368,91 +324,26 @@ paths:
       responses:
         "204":
           description: Deleted
-  /{eventId}/popularity:
+  /{eventId}/message:
     parameters:
       - in: path
         name: eventId
         required: true
         schema:
-          $ref: "#/components/schemas/UUID"
-    get:
-      summary: Get popularity for event
-      security:
-        - SessionAuth: []
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: integer
+          $ref: '#/components/schemas/UUID'
     post:
-      summary: Increment popularity for event
-      security:
-        - SessionAuth: []
-      responses:
-        "200":
-            description: OK
-  /{eventId}/comments:
-    parameters:
-      - in: path
-        name: eventId
-        required: true
-        schema:
-          $ref: "#/components/schemas/UUID"
-    get:
-      summary: Get comments for an event
-      security:
-        - SessionAuth: []
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/CommentDTO"
-    post:
-      summary: Add a comment to an event
-      security:
-        - SessionAuth: []
+      summary: Send message to all event atendees
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CommentCreate"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CommentDTO"
-
-  /{eventId}/comments/{commentId}:
-    parameters:
-      - in: path
-        name: eventId
-        required: true
-        schema:
-          $ref: "#/components/schemas/UUID"
-      - in: path
-        name: commentId
-        required: true
-        schema:
-          $ref: "#/components/schemas/UUID"
-    delete:
-      summary: Soft delete a comment on an event
+              $ref: "#/components/schemas/EventMassMessage"
       security:
         - SessionAuth: []
       responses:
-        "204":
-          description: Deleted
-        "404":
-          description: Comment not found
-
+        "202": 
+          description: success
   /friends:
     summary: Managing friends' events
     get:
@@ -511,8 +402,6 @@ paths:
       responses:
         "200":
           description: OK
-
-              
   /attending:
     get:
       description: "Get events the current user is attending"
@@ -546,3 +435,17 @@ paths:
       responses:
         "200":
           description: RSVP recorded
+  /hosting:
+    get:
+      description: "Get events the current user is hosting"
+      summary: Get hosted events
+      security:
+        - SessionAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventList"

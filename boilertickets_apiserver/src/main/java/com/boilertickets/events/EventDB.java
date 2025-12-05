@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.boilertickets.events.api.model.EventDTO;
 import org.springframework.stereotype.Repository;
 
 import com.boilertickets.events.api.model.EventSearchDTO;
@@ -23,6 +24,8 @@ public abstract class EventDB {
     }
 
     public abstract Optional<Boolean> usersAreFriends(UUID userId, UUID friendId);
+
+    public abstract Optional<List<UUID>> getEventAttendees(UUID eventId);
 
     public abstract Optional<List<Event>> getEventsUserisAttending(UUID friendId);
 
@@ -48,7 +51,7 @@ public abstract class EventDB {
 
     public abstract void deleteEventByID(UUID _EventID);
 
-    public abstract void insertEvent(Event event);
+    public abstract Optional<Event> insertEvent(Event event);
 
     public abstract void modifyEventDateTime(UUID _EventUUID, OffsetDateTime dateTime);
 
@@ -86,11 +89,5 @@ public abstract class EventDB {
 
     public abstract boolean cancelEvent(UUID ownerId, UUID eventId);
 
-    public abstract List<Double> getEventPriceHistory(String eventName);
-
-    public abstract void incrementEventPopularity(UUID eventId);
-
-    public abstract Optional<Integer> getEventPopularity(UUID eventId);
+    public abstract Optional<List<EventDTO>> getEventsUserIsHosting(UUID userId);
 }
-
-    

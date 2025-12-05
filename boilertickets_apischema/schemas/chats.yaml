@@ -14,49 +14,38 @@ components:
     UUID:
       type: string
       format: uuid
-    ChatCreate:
+    SimpleChat:
       type: object
-      required: [memberIds]
+      required: [memberId1, memberId2]
       properties:
-        name:
-          type: string
-        memberIds:
-          type: array
-          items:
-            $ref: '#/components/schemas/UUID'
-    Chat:
-      type: object
-      properties:
-        id:
+        chatId:
+          description: Generated once created
           $ref: '#/components/schemas/UUID'
-        name:
-          type: string
-        members:
-          type: array
-          items:
-            $ref: '#/components/schemas/UUID'
-    MessageCreate:
+        memberId1:
+          $ref: '#/components/schemas/UUID'
+        memberId2:
+          $ref: '#/components/schemas/UUID'
+    MessageDTO:
       type: object
-      required: [content]
+      required: [chatId, senderId, message]
       properties:
-        content:
-          type: string
-    Message:
-      type: object
-      properties:
-        id:
+        chatId:
           $ref: '#/components/schemas/UUID'
         senderId:
           $ref: '#/components/schemas/UUID'
-        content:
+        recieverId:
+          description: Not required for now (2p chats), implied
+          $ref: '#/components/schemas/UUID'
+        message:
           type: string
         timestamp:
+          description: Not required, generated in db
           type: string
           format: date-time
 paths:
-  /chats:
+  /:
     post:
-      summary: Create chat (2+ members)
+      summary: Create chat (2 members)
       security:
         - SessionAuth: []
       requestBody:
@@ -64,28 +53,28 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ChatCreate'
+              $ref: '#/components/schemas/SimpleChat'
+      responses:
+        '201':
+          description: Success, returning chat with filled chatid
+          content:
+            application/json:
+              schema: 
+                $ref: '#/components/schemas/SimpleChat'
+    get:
+      summary: List chats for current user
+      security:
+        - SessionAuth: []
       responses:
         '201':
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Chat'
-    get:
-      summary: List chats for current user
-      security:
-        - SessionAuth: []
-      responses:
-        '200':
-          description: Success
-          content:
-            application/json:
-              schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Chat'
-  /chats/{chatId}/messages:
+                  $ref: '#/components/schemas/SimpleChat'
+  /{chatId}/messages:
     post:
       summary: Send message
       security:
@@ -101,14 +90,15 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MessageCreate'
+              $ref: "#/components/schemas/MessageDTO"
       responses:
         '201':
-          description: Success
+          description: Success, message logged at included time
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Message'
+                type: string
+                format: date-time
     get:
       summary: Get chat history
       security:
@@ -119,16 +109,6 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/UUID'
-        - in: query
-          name: limit
-          schema:
-            type: integer
-            default: 50
-        - in: query
-          name: before
-          schema:
-            type: string
-            format: date-time
       responses:
         '200':
           description: Success
@@ -137,49 +117,4 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Message'
-  /chats/{chatId}/members:
-    post:
-      summary: Add member
-      security:
-        - SessionAuth: []
-      parameters:
-        - in: path
-          name: chatId
-          required: true
-          schema:
-            $ref: '#/components/schemas/UUID'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [userId]
-              properties:
-                userId:
-                  $ref: '#/components/schemas/UUID'
-      responses:
-        '201':
-          description: Member added
-    delete:
-      summary: Remove member / remove self
-      security:
-        - SessionAuth: []
-      parameters:
-        - in: path
-          name: chatId
-          required: true
-          schema:
-            $ref: '#/components/schemas/UUID'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                userId:
-                  $ref: '#/components/schemas/UUID'
-      responses:
-        '204':
-          description: Removed
+                  $ref: '#/components/schemas/MessageDTO'

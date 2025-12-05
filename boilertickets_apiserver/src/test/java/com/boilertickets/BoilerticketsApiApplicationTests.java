@@ -1,24 +1,19 @@
 package com.boilertickets;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import java.time.OffsetDateTime;
-import java.time.temporal.TemporalAmount;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import static org.hamcrest.Matchers.greaterThan;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,25 +25,13 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import com.boilertickets.auth.api.model.AuthRequest;
-import com.boilertickets.auth.api.model.UserCreate;
-import com.boilertickets.auth.services.AuthDBPostgres;
-import com.boilertickets.auth.services.AuthService;
 import com.boilertickets.contacts.api.model.UserContactsRequest;
 import com.boilertickets.events.EventDB;
 import com.boilertickets.events.EventDBPostgres;
 import com.boilertickets.events.api.model.EventDTO;
-import com.boilertickets.events.api.model.EventSearchDTO;
-import com.boilertickets.events.api.model.EventSearchSaveDTO;
 import com.boilertickets.events.api.model.Location;
-import com.boilertickets.events.api.model.SearchesGet200Response;
 import com.boilertickets.model.Event;
-import com.boilertickets.model.Comment;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 // @ActiveProfiles(value = "test")
@@ -133,98 +116,6 @@ class BoilerticketsApiApplicationTests {
         logger.info(result.getContentAsString());
     }
 
-        @Test
-    void CommentsApiTest() throws Exception {
-        ObjectMapper objectMapper = new ObjectMapper()
-                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
-
-        // 1) Login to get a session token (same pattern as your other tests)
-        AuthRequest authRequest = new AuthRequest("chrisEvans@gmail.com", "Googlele");
-        String jsonAuthRequest = objectMapper.writeValueAsString(authRequest);
-
-        ResultActions loginResult = this.mockMvc
-                .perform(post("/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(jsonAuthRequest))
-                .andExpect(status().isOk());
-
-        String loginResponse = loginResult.andReturn().getResponse().getContentAsString();
-        String loginToken = objectMapper.readTree(loginResponse).get("message").asText();
-        logger.info("Login token (truncated): " + (loginToken.length() > 10 ? loginToken.substring(0, 10) + "..." : loginToken));
-
-        // 2) Use an event that exists in your dummy data
-        String eventId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
-
-        // 3) POST a new comment for that event as the current authenticated user
-        String newCommentJson = "{ \"content\": \"Comment from CommentsApiTest\" }";
-
-        MvcResult postResult = this.mockMvc.perform(
-                    post("/events/" + eventId + "/comments")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(newCommentJson)
-                            .header("X-Session-Token", "Bearer " + loginToken)
-                )
-                .andExpect(status().isCreated())
-                .andReturn();
-
-        String postBody = postResult.getResponse().getContentAsString();
-        logger.info("POST /events/{eventId}/comments response: " + postBody);
-
-        // Extract the new commentId from the response
-        UUID createdCommentId = UUID.fromString(
-                objectMapper.readTree(postBody).get("commentId").asText()
-        );
-
-        // 4) GET comments for that event and ensure our comment shows up
-        MvcResult getResult = this.mockMvc.perform(
-                    get("/events/" + eventId + "/comments")
-                            .header("X-Session-Token", "Bearer " + loginToken)
-                )
-                .andExpect(status().isOk())
-                .andReturn();
-
-        String getBody = getResult.getResponse().getContentAsString();
-        logger.info("GET /events/{eventId}/comments response: " + getBody);
-
-        List<Comment> comments = objectMapper.readValue(
-                getBody,
-                new com.fasterxml.jackson.core.type.TypeReference<List<Comment>>() {}
-        );
-
-        boolean found = comments.stream()
-                .anyMatch(c -> createdCommentId.equals(c.getCommentId()));
-        assertTrue(found, "Created comment should be present in GET response");
-
-        // 5) DELETE (soft delete) that comment as the current user
-        this.mockMvc.perform(
-                    delete("/events/" + eventId + "/comments/" + createdCommentId)
-                            .header("X-Session-Token", "Bearer " + loginToken)
-                            .contentType(MediaType.APPLICATION_JSON)
-                )
-                .andExpect(status().isNoContent());
-
-        // 6) GET again and confirm the comment is gone (soft-deleted)
-        MvcResult getAfterDeleteResult = this.mockMvc.perform(
-                    get("/events/" + eventId + "/comments")
-                            .header("X-Session-Token", "Bearer " + loginToken)
-                )
-                .andExpect(status().isOk())
-                .andReturn();
-
-        String getAfterDeleteBody = getAfterDeleteResult.getResponse().getContentAsString();
-        logger.info("GET after delete: " + getAfterDeleteBody);
-
-        List<Comment> commentsAfterDelete = objectMapper.readValue(
-                getAfterDeleteBody,
-                new com.fasterxml.jackson.core.type.TypeReference<List<Comment>>() {}
-        );
-
-        boolean stillPresent = commentsAfterDelete.stream()
-                .anyMatch(c -> createdCommentId.equals(c.getCommentId()));
-        assertTrue(!stillPresent, "Deleted comment should NOT be present after soft delete");
-    }
-
-
     @Test
     void ContactsTest() throws Exception {
         ObjectMapper objectMapper = new ObjectMapper()
@@ -265,6 +156,4 @@ class BoilerticketsApiApplicationTests {
         assertEquals("Thomas", userBInfo.get("firstName"));
         assertEquals("McCabe", userBInfo.get("lastName"));
     }
-
-    
 }

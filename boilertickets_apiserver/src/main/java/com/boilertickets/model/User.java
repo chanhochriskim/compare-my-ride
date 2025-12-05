@@ -4,10 +4,9 @@ import java.sql.ResultSet;
 import java.util.Collection;
 import java.util.List;
 
+import com.boilertickets.social.api.model.UserProfile;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-
-import com.boilertickets.auth.api.model.UserDTO;
 
 public class User implements UserDetails {
 
@@ -21,6 +20,11 @@ public class User implements UserDetails {
 
     public void setUserId(java.util.UUID value) {
         this._UserId = value;
+    }
+
+    public User userId(java.util.UUID value) {
+        this._UserId = value;
+        return this;
     }
 
     private String _UserName;
@@ -41,6 +45,11 @@ public class User implements UserDetails {
         this._UserName = value;
     }
 
+    public User username(String value) {
+        this._UserName = value;
+        return this;
+    }
+
     private String _FirstName;
 
     public String getFirstName() {
@@ -49,6 +58,11 @@ public class User implements UserDetails {
 
     public void setFirstName(String value) {
         this._FirstName = value;
+    }
+
+    public User firstName(String value) {
+        this._FirstName = value;
+        return this;
     }
 
     private String _LastName;
@@ -61,6 +75,11 @@ public class User implements UserDetails {
         this._LastName = value;
     }
 
+    public User lastName(String value) {
+        this._LastName = value;
+        return this;
+    }
+
     private String _Email;
 
     public String getEmail() {
@@ -69,6 +88,11 @@ public class User implements UserDetails {
 
     public void setEmail(String value) {
         this._Email = value;
+    }
+
+    public User email(String value) {
+        this._Email = value;
+        return this;
     }
 
     private String _PhoneNumber;
@@ -81,6 +105,11 @@ public class User implements UserDetails {
         this._PhoneNumber = value;
     }
 
+    public User phoneNumber(String value) {
+        this._PhoneNumber = value;
+        return this;
+    }
+
     private byte[] _PasswordHash;
 
     public byte[] getPasswordHash() {
@@ -89,6 +118,11 @@ public class User implements UserDetails {
 
     public void setPasswordHash(byte[] value) {
         this._PasswordHash = value;
+    }
+
+    public User passwordHash(byte[] value) {
+        this._PasswordHash = value;
+        return this;
     }
 
     @Override
@@ -106,8 +140,7 @@ public class User implements UserDetails {
         this._PasswordSalt = value;
     }
 
-    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_,
-            String PhoneNumber_, byte[] PasswordHash_, byte[] PasswordSalt_) {
+    public User(java.util.UUID UserId_, String UserName_, String FirstName_, String LastName_, String Email_, String PhoneNumber_, byte[] PasswordHash_, byte[] PasswordSalt_) {
         this._UserId = UserId_;
         this._UserName = UserName_;
         this._FirstName = FirstName_;
@@ -129,30 +162,22 @@ public class User implements UserDetails {
         this._PasswordSalt = results.getBytes("password_salt");
     }
 
-    public static UserDTO toDTO(User u) {
-        if (u == null) {
-            return null;
-        }
-        try {
-            return new UserDTO()
-                    .userId(u.getUserId())
-                    .email(u.getEmail())
-                    .firstname(u.getFirstName())
-                    .lastname(u.getLastName())
-                    .username(u.getUsername());
-        } catch (NullPointerException e) {
-            return null;
-        }
-    }
-
     public User() {
         // empty constructor
+    }
+
+    public UserProfile toUserProfile() {
+        return new UserProfile()
+            .id(this._UserId)
+            .username(this._UserName)
+            .firstName(this._FirstName)
+            .lastName(this._LastName)
+            .email(this._Email);
     }
 
     /**
      * Returns a user's granted authorities
      * TODO: Ignoring as RBAC is not MVP
-     * 
      */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
