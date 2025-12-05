@@ -13,8 +13,7 @@ class SettingsSliderBox extends StatefulWidget {
 }
 
 class _SettingsSliderBoxState extends State<SettingsSliderBox> {
-  String? loggedInEmail;
-  String? loggedInUsername;
+  DateTime? accountCreationDate;
   bool loading = true;
 
   // Local toggle copies for instant UI updates
@@ -37,25 +36,18 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
     });
     try {
       final api = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
-      final response = await api.meGet();
+      final creationResponse = await api.meCreationGet();
 
       setState(() {
-        loggedInEmail = response.data?.email;
-        loggedInUsername = response.data?.username ?? response.data?.email;
-
-        // Update Variables for UI consistency
-        if (response.data?.firstname != null) Variables.firstName = response.data!.firstname!;
-        if (response.data?.lastname != null) Variables.lastName = response.data!.lastname!;
-        if (response.data?.email != null) Variables.email = response.data!.email!;
+        accountCreationDate = creationResponse.data?.createdAt;
         loading = false;
       });
 
-      developer.log("Loaded logged-in email: $loggedInEmail, username: $loggedInUsername");
+      developer.log("Loaded account creation date: $accountCreationDate");
     } catch (e) {
-      developer.log("Error fetching logged-in user: $e");
+      developer.log("Error fetching account creation date: $e");
       setState(() {
-        loggedInEmail = null;
-        loggedInUsername = null;
+        accountCreationDate = null;
         loading = false;
       });
     }
@@ -174,6 +166,12 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
   }
 
   Widget buildTrophyCase() {
+    bool hasOneYear = false;
+    if (accountCreationDate != null) {
+      final oneYearAgo = DateTime.now().subtract(const Duration(days: 365));
+      hasOneYear = accountCreationDate!.isBefore(oneYearAgo);
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -227,8 +225,7 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
                 Icons.waving_hand,
                 Colors.blue,
               ),
-              // Only grant "1 Year Member" if email matches
-              if (loggedInEmail == "chrisEvans@gmail.com")
+              if (hasOneYear)
                 buildBadgeCard(
                   "1 Year\nMember",
                   Icons.cake,
@@ -346,7 +343,6 @@ class _SettingsSliderBoxState extends State<SettingsSliderBox> {
 
           const SizedBox(height: 12),
           if (loading) const Text("Loading user info..."),
-          if (!loading && loggedInUsername != null) Text("Signed in as: $loggedInUsername"),
         ],
       ),
     );
