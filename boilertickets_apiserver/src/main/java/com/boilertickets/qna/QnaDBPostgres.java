@@ -12,7 +12,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import com.boilertickets.qna.api.model.Qna;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,9 +22,10 @@ import java.util.UUID;
 @Repository
 public class QnaDBPostgres implements QnaDB {
 
-    private static final String URL = "jdbc:postgresql://localhost:5432/boilertickets";
-    private static final String USER = "postgres";
-    private static final String PASSWORD = "password";
+    private static String url = "jdbc:postgresql://localhost:5432";
+    private static String database = System.getenv("PGDATABASE");
+    private static String password = System.getenv("PGPASSWORD");
+    private static String user = System.getenv("PGUSER");
 
     // Default no-argument constructor for Spring to create an instance
     public QnaDBPostgres() {
@@ -35,12 +38,20 @@ public class QnaDBPostgres implements QnaDB {
         UUID userId = (UUID) rs.getObject("user_id");
         String username = rs.getString("username"); // From join with users table
         String content = rs.getString("content");
-        LocalDateTime createdAt = rs.getTimestamp("created_at").toLocalDateTime();
-        LocalDateTime updatedAt = rs.getTimestamp("updated_at").toLocalDateTime();
+        OffsetDateTime createdAt = rs.getObject("created_at", OffsetDateTime.class);
+        OffsetDateTime updatedAt = rs.getObject("updated_at", OffsetDateTime.class);
         Boolean isDeleted = rs.getBoolean("is_deleted");
 
-        Qna qna = new Qna(qnaId, eventId, userId, username, content, null, createdAt, updatedAt, isDeleted);
-        return qna;
+        //            (qnaId, eventId, userId, username, content, null, createdAt, updatedAt, isDeleted);
+        return new Qna()
+            .qnaId(qnaId)
+            .eventId(eventId)
+            .userId(userId)
+            .username(username)
+            .content(content)
+            .createdAt(createdAt)
+            .updatedAt(updatedAt)
+            .isDeleted(isDeleted);
     }
 
     private Qna mapRowToQnaWithAnswer(ResultSet rs) throws SQLException {
@@ -49,13 +60,22 @@ public class QnaDBPostgres implements QnaDB {
         UUID userId = (UUID) rs.getObject("user_id");
         String username = rs.getString("username"); // From join with users table
         String content = rs.getString("content");
-        LocalDateTime createdAt = rs.getTimestamp("created_at").toLocalDateTime();
-        LocalDateTime updatedAt = rs.getTimestamp("updated_at").toLocalDateTime();
+        OffsetDateTime createdAt = rs.getObject("created_at", OffsetDateTime.class);
+        OffsetDateTime updatedAt = rs.getObject("updated_at", OffsetDateTime.class);
         Boolean isDeleted = rs.getBoolean("is_deleted");
 
         String answerContent = rs.getString("answer_content"); // Alias from query
 
-        Qna qna = new Qna(qnaId, eventId, userId, username, content, answerContent, createdAt, updatedAt, isDeleted);
+        Qna qna = new Qna()
+                .qnaId(qnaId)
+                .eventId(eventId)
+                .userId(userId)
+                .username(username)
+                .content(content)
+                .createdAt(createdAt)
+                .updatedAt(updatedAt)
+                .isDeleted(isDeleted);
+//            new Qna(qnaId, eventId, userId, username, content, answerContent, createdAt, updatedAt, isDeleted);
         return qna;
     }
 
@@ -80,7 +100,7 @@ public class QnaDBPostgres implements QnaDB {
                 WHERE q.event_id = ? AND q.parent_id IS NULL AND q.is_deleted = FALSE
                 ORDER BY q.created_at;
                 """;
-        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+        try (Connection conn = DriverManager.getConnection(url + database, user, password); // Use DriverManager
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, eventId);
             try (ResultSet rs = stmt.executeQuery()) {
@@ -114,7 +134,7 @@ public class QnaDBPostgres implements QnaDB {
                 LEFT JOIN event_qna a ON q.qna_id = a.parent_id
                 WHERE q.qna_id = ? AND q.parent_id IS NULL AND q.is_deleted = FALSE;
                 """;
-        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+        try (Connection conn = DriverManager.getConnection(url + database, user, password); // Use DriverManager
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setObject(1, questionId);
             try (ResultSet rs = stmt.executeQuery()) {
@@ -139,7 +159,7 @@ public class QnaDBPostgres implements QnaDB {
         LocalDateTime createdAt = null;
         LocalDateTime updatedAt = null;
 
-        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+        try (Connection conn = DriverManager.getConnection(url + database, user, password); // Use DriverManager
              PreparedStatement stmt = conn.prepareStatement(insertSql)) {
             stmt.setObject(1, eventId);
             stmt.setObject(2, userId);
@@ -182,7 +202,7 @@ public class QnaDBPostgres implements QnaDB {
         LocalDateTime createdAt = null;
         LocalDateTime updatedAt = null;
 
-        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD); // Use DriverManager
+        try (Connection conn = DriverManager.getConnection(url + database, user, password); // Use DriverManager
              PreparedStatement stmt = conn.prepareStatement(insertAnswerSql)) {
             stmt.setObject(1, existingQuestion.get().getEventId()); // Get eventId from the question
             stmt.setObject(2, userId);

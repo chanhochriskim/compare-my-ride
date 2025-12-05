@@ -2,7 +2,7 @@ package com.boilertickets.qna;
 
 import java.util.List;
 import java.util.UUID;
-
+import com.boilertickets.qna.api.model.Qna;
 public interface QnaDB {
     /**
      * Retrieves all top-level questions and their associated answers for a given event.

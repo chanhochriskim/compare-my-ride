@@ -46,6 +46,8 @@ dependencies:
   openapi_generator_annotations: ^6.1.0
   openapi_generator: ^6.1.0
   build_runner: ^2.4.13
+  qna_api:
+    path: api/qna_api
   auth_api:
    path: api/auth_api
   chats_api:

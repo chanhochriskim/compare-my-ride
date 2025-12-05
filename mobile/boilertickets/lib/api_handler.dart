@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-11-21T20:03:46.562150
+// Openapi Generator last run: : 2025-12-04T19:40:27.328994
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -8,6 +8,7 @@ import 'package:social_api/social_api.dart' as SocialApi;
 import 'package:tickets_api/tickets_api.dart' as TicketsApi;
 import 'package:contacts_api/contacts_api.dart' as ContactsApi;
 import 'package:recommendations_api/recommendations_api.dart' as RecommendationsApi;
+import 'package:qna_api/qna_api.dart' as QnaApi;
 import 'package:openapi_generator_annotations/openapi_generator_annotations.dart';
 import 'package:dio/dio.dart';
 
@@ -23,6 +24,8 @@ class ApiHandler {
   TicketsApi.TicketsApi TicketsApiHandle;
   ContactsApi.ContactsApi ContactsApiHandle;
   RecommendationsApi.RecommendationsApi RecommendationsApiHandle;
+  QnaApi.QnaApi QnaApiHandle;
+
   final String apiUrl;
 
   static ApiHandler? instance;
@@ -107,7 +110,16 @@ class ApiHandler {
         serializers: null,
         basePathOverride: apiUrl + '/events',
         interceptors: null,
-      );
+      ),
+      QnaApiHandle = QnaApi.QnaApi(
+        dio: Dio(
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/qna'),
+        ),
+        serializers: null,
+        basePathOverride: apiUrl + '/qna',
+        interceptors: null,
+      )
+      ;
 
   void setBearerAuth(String token) {
     authToken = token;
@@ -250,6 +262,21 @@ class ApiHandler {
         ),
       ],
     );
+    this.QnaApiHandle = QnaApi.QnaApi(
+      dio: Dio(
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/qna'),
+      ),
+      serializers: null,
+      basePathOverride: apiUrl + '/qna',
+      interceptors: [
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            options.headers['X-Session-Token'] = 'Bearer $token';
+            return handler.next(options);
+          },
+        ),
+      ],
+    );
   }
 }
 
@@ -349,3 +376,14 @@ class RecommendationsCodeGen {}
   outputDirectory: 'api/tickets_api',
 )
 class TicketsCodeGen {}
+@Openapi(
+  additionalProperties: DioProperties(pubName: 'qna_api'),
+  inputSpec: InputSpec(
+    path: '../../boilertickets_apischema/schemas/qna.yaml'
+  ), 
+  generatorName: Generator.dio,
+  runSourceGenOnOutput: true,
+  outputDirectory: 'api/qna_api',
+)
+
+class QnaCodeGen {}

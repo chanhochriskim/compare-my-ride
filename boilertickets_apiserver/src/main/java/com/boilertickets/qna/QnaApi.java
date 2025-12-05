@@ -1,16 +1,22 @@
 package com.boilertickets.qna;
 
+import com.boilertickets.qna.api.model.QnaCreate;
+import com.boilertickets.qna.api.model.Qna;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import com.boilertickets.qna.api.EventIdApi;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Two classes cannot hold overlapping mappings, you can have child classes inherit the parents' path,
+ * but this is just easier
+ */
 @RestController
-@RequestMapping("/events/{eventId}/qna")
-public class QnaApi {
+@RequestMapping("/qna/")
+public class QnaApi implements EventIdApi{
 
     private final QnaDB qnaDB;
 
@@ -19,74 +25,71 @@ public class QnaApi {
         this.qnaDB = qnaDB;
     }
 
+
     /**
-     * Get all questions and answers for an event.
-     * Corresponds to GET /events/{eventId}/qna
-     * @param eventId The ID of the event.
-     * @return A list of Qna objects.
+     * GET /{eventId}/qna : Get all questions and answers for an event
+     *
+     * @param eventId (required)
+     * @return A list of questions and answers (status code 200)
      */
-    @GetMapping
-    public ResponseEntity<List<Qna>> getAllQnaForEvent(@PathVariable("eventId") UUID eventId) {
+    @Override
+    public ResponseEntity<List<Qna>> eventIdQnaGet(UUID eventId) {
         List<Qna> qnaList = qnaDB.getAllQnaForEvent(eventId);
         if (qnaList.isEmpty()) {
             return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         }
-        return new ResponseEntity<>(qnaList, HttpStatus.OK);
+        return ResponseEntity.ok(qnaList);
     }
 
     /**
-     * Get a specific question or answer by questionId.
-     * Corresponds to GET /events/{eventId}/qna/{questionId}
-     * @param eventId Not directly used but required by path.
-     * @param questionId The ID of the question.
-     * @return The Qna object for the specific question.
+     * POST /{eventId}/qna : Post a new question for an event
+     *
+     * @param eventId   (required)
+     * @param qnaCreate (required)
+     * @return Question created successfully (status code 201)
      */
-    @GetMapping("/{questionId}")
-    public ResponseEntity<Qna> getQuestionById(@PathVariable("eventId") UUID eventId, @PathVariable("questionId") UUID questionId) {
+    @Override
+    public ResponseEntity<com.boilertickets.qna.api.model.Qna> eventIdQnaPost(UUID eventId, QnaCreate qnaCreate) {
+        UUID currentUserId = UUID.fromString("00000000-0000-0000-0000-000000000001"); // Placeholder user ID
+
+        Qna newQuestion = qnaDB.addQuestion(eventId, currentUserId, qnaCreate.getContent());
+        if (newQuestion == null) {
+            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+        return new ResponseEntity<>(newQuestion, HttpStatus.CREATED);    }
+
+    /**
+     * GET /{eventId}/qna/{questionId} : Get a specific question or answer
+     *
+     * @param eventId    (required)
+     * @param questionId (required)
+     * @return A specific question or answer (status code 200)
+     * or Question or answer not found (status code 404)
+     */
+    @Override
+    public ResponseEntity<com.boilertickets.qna.api.model.Qna> eventIdQnaQuestionIdGet(UUID eventId, UUID questionId) {
         Qna qna = qnaDB.getQuestionById(questionId);
         if (qna == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
-        return new ResponseEntity<>(qna, HttpStatus.OK);
-    }
+        return new ResponseEntity<>(qna, HttpStatus.OK);    }
 
     /**
-     * Post a new question for an event.
-     * Corresponds to POST /events/{eventId}/qna
-     * @param eventId The ID of the event.
-     * @param qnaCreateRequest The request body containing the content of the question.
-     * @return The newly created Qna object.
+     * POST /{eventId}/qna/{questionId} : Post an answer to a specific question
+     *
+     * @param eventId    (required)
+     * @param questionId (required)
+     * @param qnaCreate  (required)
+     * @return Answer created successfully (status code 201)
      */
-    @PostMapping
-    public ResponseEntity<Qna> addQuestion(@PathVariable("eventId") UUID eventId, @RequestBody QnaCreateRequest qnaCreateRequest) {
-        // TODO: Replace with actual authenticated user ID
+    @Override
+    public ResponseEntity<com.boilertickets.qna.api.model.Qna> eventIdQnaQuestionIdPost(UUID eventId, UUID questionId, QnaCreate qnaCreate) {
+// TODO: Replace with actual authenticated user ID
         UUID currentUserId = UUID.fromString("00000000-0000-0000-0000-000000000001"); // Placeholder user ID
 
-        Qna newQuestion = qnaDB.addQuestion(eventId, currentUserId, qnaCreateRequest.getContent());
+        Qna newQuestion = qnaDB.addQuestion(eventId, currentUserId, qnaCreate.getContent());
         if (newQuestion == null) {
             return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        return new ResponseEntity<>(newQuestion, HttpStatus.CREATED);
-    }
-
-    /**
-     * Post an answer to a specific question.
-     * Corresponds to POST /events/{eventId}/qna/{questionId}
-     * @param eventId Not directly used but required by path.
-     * @param questionId The ID of the question to answer.
-     * @param qnaCreateRequest The request body containing the content of the answer.
-     * @return The updated Qna object with the new answer.
-     */
-    @PostMapping("/{questionId}")
-    public ResponseEntity<Qna> addAnswer(@PathVariable("eventId") UUID eventId, @PathVariable("questionId") UUID questionId, @RequestBody QnaCreateRequest qnaCreateRequest) {
-        // TODO: Replace with actual authenticated user ID
-        UUID currentUserId = UUID.fromString("00000000-0000-0000-0000-000000000001"); // Placeholder user ID
-
-        Qna updatedQna = qnaDB.addAnswer(questionId, currentUserId, qnaCreateRequest.getContent());
-        if (updatedQna == null) {
-            // This could mean question not found, or question already has an answer
-            return new ResponseEntity<>(HttpStatus.BAD_REQUEST);
-        }
-        return new ResponseEntity<>(updatedQna, HttpStatus.CREATED);
-    }
+        return new ResponseEntity<>(newQuestion, HttpStatus.CREATED);    }
 }

@@ -3,7 +3,7 @@ info:
   title: Q&A API
   version: 1.0.0
 paths:
-  /events/{eventId}/qna:
+  /{eventId}/qna:
     get:
       summary: Get all questions and answers for an event
       parameters:
@@ -44,7 +44,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Qna'
-  /events/{eventId}/qna/{questionId}:
+  /{eventId}/qna/{questionId}:
     get:
       summary: Get a specific question or answer
       parameters:
