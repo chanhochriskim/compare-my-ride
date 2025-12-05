@@ -64,6 +64,8 @@ dependencies:
     path: api/social_api
   tickets_api:
     path: api/tickets_api
+  badges_api:
+    path: api/badges_api
   flutter_contacts: ^1.1.9+2
 
 dev_dependencies:
