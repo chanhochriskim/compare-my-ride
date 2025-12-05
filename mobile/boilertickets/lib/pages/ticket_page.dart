@@ -19,7 +19,6 @@ import "package:social_api/social_api.dart";
 import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
-import "package:share_plus/share_plus.dart";
 
 typedef EventData = Map<String, String>;
 // for making HTTP requests & decoding JSON
@@ -59,33 +58,29 @@ class _EditEventScreenState extends State<EditEventScreen> {
       });
     });
     _nameController = TextEditingController(text: widget.event["name"]);
-    _descriptionController = TextEditingController(
-      text: widget.event["description"],
-    );
+    _descriptionController = TextEditingController(text: widget.event["description"]);
 
     final locationParts = (widget.event["location"] ?? "0.0, 0.0").split(", ");
     _latitudeController = TextEditingController(text: locationParts[0]);
-    _longitudeController = TextEditingController(
-      text: locationParts.length > 1 ? locationParts[1] : "0.0",
+    _longitudeController = TextEditingController(text: locationParts.length > 1 ? locationParts[1] : "0.0");
+
+  final fullDateTimeString = widget.event["fullDateTimeIso"];
+  DateTime initialDateTime;
+
+  if (fullDateTimeString != null) {
+    initialDateTime = DateTime.parse(fullDateTimeString);
+  } else {
+    final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
+    initialDateTime = DateTime(
+      int.parse(dateParts[2]),
+      int.parse(dateParts[0]),
+      int.parse(dateParts[1]),
+      18, 
     );
-
-    final fullDateTimeString = widget.event["fullDateTimeIso"];
-    DateTime initialDateTime;
-
-    if (fullDateTimeString != null) {
-      initialDateTime = DateTime.parse(fullDateTimeString);
-    } else {
-      final dateParts = (widget.event["date"] ?? "1/1/2025").split("/");
-      initialDateTime = DateTime(
-        int.parse(dateParts[2]),
-        int.parse(dateParts[0]),
-        int.parse(dateParts[1]),
-        18,
-      );
     }
-    _selectedDate = initialDateTime;
-    _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
-  }
+  _selectedDate = initialDateTime;
+  _selectedTime = TimeOfDay.fromDateTime(initialDateTime);
+}
 
   @override
   void dispose() {
@@ -187,7 +182,9 @@ class _EditEventScreenState extends State<EditEventScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Edit ${widget.event["name"]}')),
+      appBar: AppBar(
+        title: Text('Edit ${widget.event["name"]}'),
+      ),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -256,7 +253,9 @@ class _EditEventScreenState extends State<EditEventScreen> {
                             border: OutlineInputBorder(),
                             prefixIcon: Icon(Icons.access_time),
                           ),
-                          child: Text(_selectedTime.format(context)),
+                          child: Text(
+                            _selectedTime.format(context),
+                          ),
                         ),
                       ),
                     ),
@@ -274,9 +273,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.location_on),
                         ),
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
+                        keyboardType: TextInputType.numberWithOptions(decimal: true),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Required';
@@ -297,9 +294,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
                           border: OutlineInputBorder(),
                           prefixIcon: Icon(Icons.location_on),
                         ),
-                        keyboardType: TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
+                        keyboardType: TextInputType.numberWithOptions(decimal: true),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'Required';
@@ -346,6 +341,7 @@ class _EditEventScreenState extends State<EditEventScreen> {
   }
 }
 
+
 class TicketPage extends StatefulWidget {
   const TicketPage({super.key});
 
@@ -354,19 +350,9 @@ class TicketPage extends StatefulWidget {
 }
 
 class _TicketPageState extends State<TicketPage> {
-  // ----- Comments state -----
-  final TextEditingController _commentController = TextEditingController();
-  List<CommentDTO> _currentComments = [];
-  String? _currentCommentsEventId;
-  bool _isLoadingComments = false;
-  bool _isSubmittingComment = false;
-  String? loggedInUsername;
-
   @override
   void initState() {
     super.initState();
-    _loadLoggedInUser();
-
     fetchEvents();
     _fetchSearchHistory();
     fetchContacts(context);
@@ -376,36 +362,17 @@ class _TicketPageState extends State<TicketPage> {
     });
   }
 
-  Future<void> _loadLoggedInUser() async {
-    try {
-      final api = ApiHandler.instance!.SocialApiHandle.getDefaultApi();
-      final response = await api.meGet();
-
-      setState(() {
-        loggedInUsername = response.data?.username ?? "Anonymous";
-      });
-
-      print("Loaded logged-in username: $loggedInUsername");
-    } catch (e) {
-      print("Error fetching logged-in username: $e");
-      setState(() {
-        loggedInUsername = "Anonymous";
-      });
-    }
-  }
-
   // dummy events data (pulling from events.py API)
   List<Map<String, String>> events = [];
   List<Map<String, String>> recommendedEvents = [];
   List<Map<String, String>> friendEvents = [];
   @override
   void dispose() {
-    _searchFocusNode.removeListener(_onFocusChange); 
+    _searchFocusNode.removeListener(_onFocusChange); // <-- FIXED TYPO HERE
     _searchFocusNode.dispose();
     searchController.dispose();
     minPriceController.dispose();
     maxPriceTextController.dispose();
-    _commentController.dispose();
     super.dispose();
   }
 
@@ -424,112 +391,6 @@ class _TicketPageState extends State<TicketPage> {
   bool contactsAdded = false;
   List<Contact> contactList = [];
   bool isRecommended = true;
-
-Future<void> _trackInteraction(String eventId) async {
-  try {
-    final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-    await api.eventIdPopularityPost(eventId: eventId);
-    
-    print("Successfully tracked popularity increment for event $eventId ");
-
-  } catch (e) {
-    print("Error tracking interaction: $e");
-  }
-}
-
-  Future<void> _loadCommentsForEvent(String eventId) async {
-    setState(() {
-      _isLoadingComments = true;
-      _currentCommentsEventId = eventId;
-      _currentComments = [];
-    });
-
-    try {
-      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-      final response = await api.eventIdCommentsGet(eventId: eventId);
-
-      final BuiltList<CommentDTO>? built = response.data;
-
-      print("RAW backend: ${response.data ?? 'NULL'}");
-      if (response.data != null) {
-        print("Type = ${response.data.runtimeType}");
-      }
-
-      if (built != null) {
-        setState(() {
-          _currentComments = built.toList();
-          _isLoadingComments = false;
-        });
-      } else {
-        print(
-          "Deserializer returned NULL. Raw data probably not a JSON array.",
-        );
-        setState(() {
-          _currentComments = [];
-          _isLoadingComments = false;
-        });
-      }
-    } catch (e, st) {
-      print("Error loading comments for $eventId: $e");
-      print(st);
-      setState(() {
-        _isLoadingComments = false;
-        _currentComments = [];
-      });
-    }
-  }
-
-  Future<void> _submitCommentForEvent(String eventId) async {
-    final rawText = _commentController.text.trim();
-    if (rawText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a comment first.')),
-      );
-      return;
-    }
-
-    setState(() {
-      _isSubmittingComment = true;
-    });
-
-    try {
-      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-
-      final commentCreate = CommentCreate((b) => b..content = rawText);
-
-      final response = await api.eventIdCommentsPost(
-        eventId: eventId,
-        commentCreate: commentCreate,
-      );
-      final created = response.data;
-      if (created != null) {
-        // Patch in the logged-in username
-        final patched = created.rebuild((b) => b..username = loggedInUsername);
-
-        setState(() {
-          _currentComments.insert(0, patched);
-          if (modalSetState != null) {
-            modalSetState!(() {
-              modalComments.insert(0, patched);
-            });
-          }
-        });
-      }
-
-      _commentController.clear();
-    } catch (e) {
-      print("Error submitting comment for event $eventId: $e");
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Failed to post comment.')));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubmittingComment = false;
-        });
-      }
-    }
-  }
 
   Future<void> fetchRecommendedEvents() async {
     try {
@@ -578,6 +439,8 @@ Future<void> _trackInteraction(String eventId) async {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
+            // convert distanceMeters → readable text
+
             return {
               "id": e.eventId!,
               "name": e.name,
@@ -598,11 +461,6 @@ Future<void> _trackInteraction(String eventId) async {
   // Filter controllers (sprint 3, story 2)
   final TextEditingController minPriceController = TextEditingController();
   final TextEditingController maxPriceTextController = TextEditingController();
-
-  final _nameController = TextEditingController();
-
-  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
-  TimeOfDay _selectedTime = const TimeOfDay(hour: 18, minute: 0);
 
   final TextEditingController searchController = TextEditingController();
   String searchQuery = "";
@@ -742,18 +600,18 @@ Future<void> _trackInteraction(String eventId) async {
       setState(() => isLoading = true);
       final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
 
-      await api.eventIdDelete(eventId: eventId);
+      await api.eventIdDelete(eventId: eventId); 
 
-      await fetchEvents();
+      await fetchEvents(); 
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Event canceled successfully!')),
       );
     } catch (e) {
       print("Error canceling event: $e");
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Failed to cancel event')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to cancel event')),
+      );
       setState(() => isLoading = false);
     }
   }
@@ -762,8 +620,10 @@ Future<void> _trackInteraction(String eventId) async {
     Navigator.pop(context);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) =>
-            EditEventScreen(event: event, onEventUpdated: fetchEvents),
+        builder: (context) => EditEventScreen(
+          event: event,
+          onEventUpdated: fetchEvents,
+        ),
       ),
     );
   }
@@ -797,41 +657,40 @@ Future<void> _trackInteraction(String eventId) async {
         return;
       } else {
         setState(() {
+
           events = response.data!
               .where((e) => !(e.isCanceled ?? false))
               .map<EventData>((e) {
-                final dateTime = e.dateTime.toLocal();
-                final formattedDateTime =
-                    "${dateTime.month}/${dateTime.day}/${dateTime.year}";
+            final dateTime = e.dateTime.toLocal();
+            final formattedDateTime =
+                "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-                // convert distanceMeters → readable text
-                double? distanceMeters = radius ?? radiusMeters;
-                String distanceDisplay = "N/A";
-                if (distanceMeters < 1000) {
-                  distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
-                } else {
-                  distanceDisplay =
-                      "${(distanceMeters / 1000).toStringAsFixed(2)} km";
-                }
+            // convert distanceMeters → readable text
+            double? distanceMeters = radius ?? radiusMeters;
+            String distanceDisplay = "N/A";
+            if (distanceMeters < 1000) {
+              distanceDisplay = "${distanceMeters.toStringAsFixed(0)} m";
+            } else {
+              distanceDisplay =
+                  "${(distanceMeters / 1000).toStringAsFixed(2)} km";
+            }
 
-                return {
-                  "id": e.eventId!,
-                  "name": e.name,
-                  "date": formattedDateTime,
-                  "description": e.description,
-                  "ticketsLeft": e.internalTicketCount.toString(),
-                  "distance": distanceDisplay,
-                  "location":
-                      (e.location.latitude != null &&
-                          e.location.longitude != null)
-                      ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
-                      : "Coordinates N/A",
-                  "price": e.minimumPrice?.toString() ?? "",
-                  "createdBy": "External Host",
-                  "isUserAttending": "false"
-                };
-              })
-              .toList();
+            return {
+              "id": e.eventId!,
+              "name": e.name,
+              "date": formattedDateTime,
+              "description": e.description,
+              "ticketsLeft": e.internalTicketCount.toString(),
+              "distance": distanceDisplay,
+              "location":
+                  (e.location.latitude != null && e.location.longitude != null)
+                  ? "${e.location.latitude!.toStringAsFixed(4)}, ${e.location.longitude!.toStringAsFixed(4)}"
+                  : "Coordinates N/A",
+              "price": e.minimumPrice?.toString() ?? "",
+              "createdBy": "External Host",
+              "isUserAttending": "false",
+            };
+          }).toList();
 
           friendEvents = friendsResponse.data!.map<Map<String, String>>((e) {
             final dateTime = e.dateTime.toLocal();
@@ -862,12 +721,12 @@ Future<void> _trackInteraction(String eventId) async {
               "price": e.minimumPrice?.toString() ?? "",
               "createdBy": "External Host",
               "isUserAttending": "false",
-              "isUserCreator": "true",
-              "isCanceled": (e.isCanceled ?? false).toString(),
+              "isUserCreator": "true", 
+              "isCanceled": (e.isCanceled ?? false).toString(), 
               "fullDateTimeIso": e.dateTime.toLocal().toIso8601String(),
             };
           }).toList();
-
+          
           isLoading = false;
         });
       }
@@ -922,7 +781,7 @@ Future<void> _trackInteraction(String eventId) async {
       ),
     );
   }
-
+  
   void _confirmDelete(BuildContext context, EventData event) {
     showDialog(
       context: context,
@@ -956,93 +815,11 @@ Future<void> _trackInteraction(String eventId) async {
     );
   }
 
-  void _confirmDeleteComment(String eventId, String commentId) {
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text("Delete Comment?"),
-          content: const Text("This action cannot be undone."),
-          actions: [
-            TextButton(
-              child: const Text("Cancel"),
-              onPressed: () => Navigator.pop(ctx),
-            ),
-            TextButton(
-              child: const Text("Delete", style: TextStyle(color: Colors.red)),
-              onPressed: () {
-                Navigator.pop(ctx);
-                _deleteComment(eventId, commentId);
-              },
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Future<void> _deleteComment(String eventId, String commentId) async {
-    try {
-      final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-
-      await api.eventIdCommentsCommentIdDelete(
-        eventId: eventId,
-        commentId: commentId,
-      );
-
-      // Remove from main page comments
-      setState(() {
-        _currentComments.removeWhere((c) => c.commentId == commentId);
-      });
-
-      // Remove from modal comments
-      if (modalSetState != null) {
-        modalSetState!(() {
-          modalComments.removeWhere((c) => c.commentId == commentId);
-        });
-      }
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Comment deleted.")));
-    } catch (e) {
-      print("Error deleting comment: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Failed to delete comment.")),
-      );
-    }
-  }
-
-  StateSetter? modalSetState;
-  List<CommentDTO> modalComments = [];
-  bool modalLoading = true;
-  void _showEventDetails(EventData event) async {
+  void _showEventDetails(EventData event) {
     final bool isUserAttending = event["isUserAttending"] == "true";
-    final bool isUserCreator = event["isUserCreator"] == "true";
-
-    final String? eventId = event["id"];
-    if (eventId != null) {
-      // TRACKING: Increment popularity for DETAIL view
-      _trackInteraction(eventId);
-
-      _commentController.clear();
-
-      // Initial state before comments load
-      modalComments = [];
-      modalLoading = true;
-
-      _loadCommentsForEvent(eventId).then((_) {
-        if (modalSetState != null) {
-          modalSetState!(() {
-            modalComments = List.from(_currentComments);
-            modalLoading = false;
-          });
-        }
-      });
-    }
+    final bool isUserCreator = event["isUserCreator"] == "true"; 
 
     String actionButtonText = "Get Tickets";
-
     IconData actionButtonIcon = Icons.shopping_cart;
     String snackBarMessage =
         "Redirecting to ticket portal for ${event["name"] ?? 'this event'}...";
@@ -1053,8 +830,7 @@ Future<void> _trackInteraction(String eventId) async {
       snackBarMessage =
           "Displaying your ticket for ${event["name"] ?? 'this event'}...";
     }
-    final authApi = ApiHandler.instance!.AuthApiHandle.getDefaultApi();
-    final user = await authApi.meGet();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1086,7 +862,7 @@ Future<void> _trackInteraction(String eventId) async {
                         const Icon(Icons.calendar_today, size: 20),
                         const SizedBox(width: 8),
                         Text(
-                          event["date"] ?? "Date Unknown",
+                          event["date"] ?? "Date Unknown", 
                           style: const TextStyle(fontSize: 16),
                         ),
                         const SizedBox(width: 20),
@@ -1097,16 +873,16 @@ Future<void> _trackInteraction(String eventId) async {
                             event["distance"]!,
                             style: const TextStyle(fontSize: 16),
                           ),
-                        ],
+                        ]
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 8), 
 
                     Row(
                       children: [
                         const Icon(Icons.location_on, size: 20),
                         const SizedBox(width: 8),
-                        Flexible(
+                        Flexible( 
                           child: Text(
                             event["location"] ?? "Location Not Set",
                             style: const TextStyle(fontSize: 16),
@@ -1154,10 +930,6 @@ Future<void> _trackInteraction(String eventId) async {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          if (eventId != null) {
-                            _trackInteraction(eventId);
-                          }
-                          
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(snackBarMessage)),
                           );
@@ -1196,7 +968,7 @@ Future<void> _trackInteraction(String eventId) async {
                           ),
                         ),
                       ),
-
+                    
                     if (isUserCreator)
                       Padding(
                         padding: const EdgeInsets.only(top: 20.0),
@@ -1211,24 +983,14 @@ Future<void> _trackInteraction(String eventId) async {
                                     onPressed: () {
                                       _editEvent(event);
                                     },
-                                    icon: const Icon(
-                                      Icons.edit,
-                                      color: Colors.blue,
-                                    ),
+                                    icon: const Icon(Icons.edit, color: Colors.blue),
                                     label: const Text(
                                       "Edit",
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: Colors.blue,
-                                      ),
+                                      style: TextStyle(fontSize: 18, color: Colors.blue),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 15,
-                                      ),
-                                      side: const BorderSide(
-                                        color: Colors.blue,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
+                                      side: const BorderSide(color: Colors.blue),
                                     ),
                                   ),
                                 ),
@@ -1239,21 +1001,13 @@ Future<void> _trackInteraction(String eventId) async {
                                       Navigator.pop(context);
                                       _confirmDelete(context, event);
                                     },
-                                    icon: const Icon(
-                                      Icons.close,
-                                      color: Colors.red,
-                                    ),
+                                    icon: const Icon(Icons.close, color: Colors.red),
                                     label: const Text(
                                       "Cancel",
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        color: Colors.red,
-                                      ),
+                                      style: TextStyle(fontSize: 18, color: Colors.red),
                                     ),
                                     style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 15,
-                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
                                       side: const BorderSide(color: Colors.red),
                                     ),
                                   ),
@@ -1264,158 +1018,6 @@ Future<void> _trackInteraction(String eventId) async {
                         ),
                       ),
 
-                    // ---------- COMMENTS SECTION ----------
-                    const SizedBox(height: 24),
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    const Text(
-                      "Comments",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    StatefulBuilder(
-                      builder: (context, setState) {
-                        modalSetState =
-                            setState; // SAVE so loader can update modal
-
-                        if (modalLoading) {
-                          return const Center(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16.0),
-                              child: CircularProgressIndicator(),
-                            ),
-                          );
-                        }
-
-                        if (modalComments.isEmpty) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 8.0),
-                            child: Text(
-                              "No comments yet. Be the first to comment!",
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          );
-                        }
-
-                        return ListView.builder(
-                          shrinkWrap: true,
-                          physics: NeverScrollableScrollPhysics(),
-                          itemCount: modalComments.length,
-                          itemBuilder: (context, index) {
-                            final c = modalComments[index];
-                            final bool isMine =
-                                c.userId ==
-                                user
-                                    .data
-                                    ?.userId; // chrisEvans delete comment part
-
-                            return ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.person, size: 20),
-
-                              title: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      c.username ?? "Anonymous",
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-
-                                  if (isMine)
-                                    PopupMenuButton<String>(
-                                      padding: EdgeInsets.zero,
-                                      onSelected: (value) {
-                                        if (value == 'delete') {
-                                          _confirmDeleteComment(
-                                            eventId!,
-                                            c.commentId!,
-                                          );
-                                        }
-                                      },
-                                      itemBuilder: (context) => [
-                                        const PopupMenuItem(
-                                          value: 'delete',
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                Icons.delete,
-                                                color: Colors.red,
-                                              ),
-                                              SizedBox(width: 8),
-                                              Text("Delete"),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                ],
-                              ),
-
-                              subtitle: Text(
-                                c.content ?? "",
-                                style: const TextStyle(fontSize: 14),
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-
-                    const SizedBox(height: 12),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _commentController,
-                            minLines: 1,
-                            maxLines: 3,
-                            decoration: const InputDecoration(
-                              hintText: "Write a comment...",
-                              border: OutlineInputBorder(),
-                            ),
-                            onSubmitted: (_) {
-                              final id = eventId;
-                              if (id != null && !_isSubmittingComment) {
-                                _submitCommentForEvent(id);
-                              }
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          icon: _isSubmittingComment
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.send),
-                          onPressed: _isSubmittingComment
-                              ? null
-                              : () {
-                                  final id = eventId;
-                                  if (id != null) {
-                                    _submitCommentForEvent(id);
-                                  }
-                                },
-                        ),
-                      ],
-                    ),
 
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
@@ -1437,7 +1039,7 @@ Future<void> _trackInteraction(String eventId) async {
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 8),
         child: Padding(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1483,7 +1085,6 @@ Future<void> _trackInteraction(String eventId) async {
               ),
               const SizedBox(height: 8),
               Text(event["description"] ?? "No details."),
-              Row( children: [
               if (event["price"] != null && event["price"]!.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -1493,36 +1094,7 @@ Future<void> _trackInteraction(String eventId) async {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Spacer(),
-                Builder(
-                  builder: (ctx) {
-                    return IconButton(
-                      icon: const Icon(Icons.share),
-                      tooltip: 'Share Draft',
-                      onPressed: () {
-                        final String eventName = _nameController.text.isNotEmpty 
-                            ? _nameController.text 
-                            : "New Event";
-                        final String date = "${_selectedDate.month}/${_selectedDate.day}/${_selectedDate.year}";
-                        final String time = _selectedTime.format(context);
-                        
-                        final String shareText = 
-                            "I'm planning an event: $eventName\n"
-                            "On $date at $time\n"
-                            "${event["description"]}";
-
-                        final box = ctx.findRenderObject() as RenderBox?;
-
-                        Share.share(
-                          shareText,
-                          subject: "Draft Event: $eventName",
-                          sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
-                        );
-                      },
-                    );
-                  },
-                ),],
-              ]),
+              ],
 
               const SizedBox(height: 8),
             ],
@@ -1544,7 +1116,6 @@ Future<void> _trackInteraction(String eventId) async {
       ),
     );
   }
-
   Future<void> fetchContacts(BuildContext context) async {
     if (!await FlutterContacts.requestPermission()) {
       ScaffoldMessenger.of(
@@ -1942,27 +1513,6 @@ Future<void> _trackInteraction(String eventId) async {
                 borderRadius: BorderRadius.circular(12),
               ),
               title: const Text('Filter Events'),
-              // RESET BUTTON ADDED FOR STORY #4
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    // Reset Logic
-                    setState(() {
-                      radiusMeters = 5000;
-                      minPriceController.clear();
-                      maxPriceTextController.clear();
-                      maxPrice = 1000;
-                      // Refetch defaults
-                      fetchEvents();
-                    });
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Filters reset')),
-                    );
-                  },
-                  child: const Text("Reset Filters"),
-                ),
-              ],
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1980,62 +1530,6 @@ Future<void> _trackInteraction(String eventId) async {
                     onTap: () {
                       Navigator.pop(context);
                       _showAlphabeticalOptions(context);
-                    },
-                  ),
-                  ListTile(
-                    title: const Text('Sort by Popularity'),
-                    leading: const Icon(Icons.trending_up),
-                    onTap: () async {
-                      Navigator.pop(context); 
-                      setState(() => isLoading = true);
-
-                      try {
-                        final api = ApiHandler.instance!.EventsApiHandle.getDefaultApi();
-
-                        final Map<String, int> popScores = {};
-
-                        final futures = events.map((event) async {
-                          final id = event["id"];
-                          if (id != null) {
-                            try {
-                              // Call the specific endpoint for this event
-                              final response = await api.eventIdPopularityGet(eventId: id);
-                              // Store the result (default to 0 if null)
-                              popScores[id] = response.data ?? 0;
-                            } catch (e) {
-                              print("Failed to fetch popularity for $id: $e");
-                              popScores[id] = 0;
-                            }
-                          }
-                        });
-
-                        // Wait for all API calls to complete
-                        await Future.wait(futures);
-
-                        // Sort the local list based on the fetched values
-                        setState(() {
-                          events.sort((a, b) {
-                            final idA = a["id"];
-                            final idB = b["id"];
-                            final scoreA = popScores[idA] ?? 0;
-                            final scoreB = popScores[idB] ?? 0;
-                            
-                            // Sort descending (highest popularity first)
-                            return scoreB.compareTo(scoreA);
-                          });
-                          isLoading = false;
-                        });
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Sorted by Popularity')),
-                        );
-                      } catch (e) {
-                        print("Error during popularity sort: $e");
-                        setState(() => isLoading = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Failed to sort by popularity')),
-                        );
-                      }
                     },
                   ),
                   const Divider(),

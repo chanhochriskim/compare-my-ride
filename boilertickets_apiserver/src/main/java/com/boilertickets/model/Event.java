@@ -17,8 +17,6 @@ import java.time.*;
 
 public class Event extends EventDTO {
 
-    private Integer popularity;
-
     public Event(EventDTO e) {
         super.eventId(e.getEventId())
              .name(e.getName())
@@ -52,10 +50,10 @@ public class Event extends EventDTO {
     }
 
     public Event(UUID eventId, String name, String description, OffsetDateTime dateTime, Location location, UUID hostId,
-            UUID organizerId, Boolean isPrivate,
-            Integer internalTicketCount,
-            List<InternalTicketOffering> internalOfferings,
-            List<ExternalTicketOffering> externalOfferings, Double minimumPrice, OffsetDateTime createdAt, Integer popularity) {
+                 UUID organizerId, Boolean isPrivate,
+                 Integer internalTicketCount,
+                 List<InternalTicketOffering> internalOfferings,
+                 List<ExternalTicketOffering> externalOfferings, Double minimumPrice, OffsetDateTime createdAt) {
         super.setEventId(eventId);
         super.name(name);
         super.setDescription(description);
@@ -69,30 +67,28 @@ public class Event extends EventDTO {
         super.setExternalOfferings(externalOfferings);
         super.minimumPrice(minimumPrice);
         super.createdAt(createdAt);
-        this.popularity = popularity;
     }
 
     public Event(ResultSet rs) throws SQLException {
         this(
-                (UUID) rs.getObject("event_id"),
-                rs.getString("event_name"),
-                rs.getString("description"),
-                rs.getObject("event_date", OffsetDateTime.class),
-                new Location().latitude(rs.getDouble("latitude")).longitude(rs.getDouble("longitude")),
-                (UUID) rs.getObject("host_id"),
-                (UUID) rs.getObject("organizer_id"),
-                rs.getBoolean("isPrivate"),
-                rs.getInt("internal_ticket_count"),
-                new ArrayList<InternalTicketOffering>(
-                        Util.internalTicketOfferingFromJson(rs.getString("internal_offerings"))), // TODO: implement
-                                                                                                  // json
-                                                                                                  // deserialization
-                new ArrayList<ExternalTicketOffering>(
-                        Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))), // TODO: implement
-                                                                                                  // json
-                rs.getDouble("minimum_price"),
-                rs.getObject("created_at", OffsetDateTime.class),
-                rs.getInt("popularity"));
+            (UUID) rs.getObject("event_id"),
+            rs.getString("event_name"),
+            rs.getString("description"),
+            rs.getObject("event_date", OffsetDateTime.class),
+            new Location().latitude(rs.getDouble("latitude")).longitude(rs.getDouble("longitude")),
+            (UUID) rs.getObject("host_id"),
+            (UUID) rs.getObject("organizer_id"),
+            rs.getBoolean("isPrivate"),
+            rs.getInt("internal_ticket_count"),
+            new ArrayList<InternalTicketOffering>(
+                Util.internalTicketOfferingFromJson(rs.getString("internal_offerings"))), // TODO: implement
+            // json
+            // deserialization
+            new ArrayList<ExternalTicketOffering>(
+                Util.externalTicketOfferingFromJson(rs.getString("external_offerings"))), // TODO: implement
+            // json
+            rs.getDouble("minimum_price"),
+            rs.getObject("created_at", OffsetDateTime.class));
     }
 
     public String getName() {
@@ -149,13 +145,5 @@ public class Event extends EventDTO {
 
     public UUID getHostID() {
         return super.getHostId();
-    }
-
-    public Integer getPopularity() {
-        return popularity;
-    }
-
-    public void setPopularity(Integer popularity) {
-        this.popularity = popularity;
     }
 }

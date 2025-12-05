@@ -15,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.boilertickets.auth.api.MeApi;
-import com.boilertickets.Util;
 import com.boilertickets.auth.api.LoginApi;
 import com.boilertickets.auth.api.MeApi;
 import com.boilertickets.auth.api.RegisterApi;
@@ -24,7 +22,6 @@ import com.boilertickets.auth.api.RegisterWithGoogleApi;
 import com.boilertickets.auth.api.model.AuthRequest;
 import com.boilertickets.auth.api.model.AuthResponse;
 import com.boilertickets.auth.api.model.UserCreate;
-import com.boilertickets.auth.api.model.UserDTO;
 import com.boilertickets.auth.services.AuthService;
 import com.boilertickets.auth.services.JwtService;
 import com.boilertickets.model.User;
@@ -41,20 +38,20 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
 
     public AuthApi(
             AuthService authService,
-            JwtService jwtService) {
+            JwtService jwtService
+    ) {
         this.l = LoggerFactory.getLogger(AuthApi.class);
         this.authService = authService;
         this.jwtService = jwtService;
     }
 
     @Override
-    public ResponseEntity<UserDTO> meGet() {
-        Optional<UserDTO> opCurrentUser = Util.getCurrentUser().map(User::toDTO);;
-        if (opCurrentUser.isPresent()) {
-            l.info("/auth/me triggered for user " + opCurrentUser.get().getEmail());
+    public ResponseEntity<String> meGet() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = (User) authentication.getPrincipal();
+        l.info("/auth/me triggered for user " + currentUser.getEmail());
 
-        }
-        return ResponseEntity.of(opCurrentUser);
+        return ResponseEntity.ok(currentUser.getFirstName() + " " + currentUser.getLastName());
     }
 
     @Override
@@ -101,6 +98,8 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         return ResponseEntity.ok(new AuthResponse().message(jwtToken));
     }
 
+    
+
     @GetMapping("/verify")
     public ResponseEntity<String> verifyEmail(@RequestParam(name = "token", required = true) String token) {
         authService.verifyEmail(token);
@@ -128,12 +127,12 @@ public class AuthApi implements LoginApi, RegisterApi, RegisterWithGoogleApi, Me
         return ResponseEntity.ok().build();
     }
 
-    @Override
-    public ResponseEntity<Void> meDelete() {
+	@Override
+	public ResponseEntity<Void> meDelete() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = (User) authentication.getPrincipal();
         l.info("DELETE /auth/me triggered for user " + currentUser.getEmail());
         authService.deleteUser(currentUser.getUserId());
         return ResponseEntity.ok().build();
-    }
+	}
 }
