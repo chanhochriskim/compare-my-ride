@@ -1,5 +1,7 @@
 package com.boilertickets.events;
 
+import java.math.BigDecimal;
+import java.net.URI;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -13,13 +15,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import com.boilertickets.events.api.model.EventDTO;
+import com.boilertickets.events.api.model.*;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.postgresql.util.PGobject;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Repository;
 
-import com.boilertickets.events.api.model.EventSearchDTO;
-import com.boilertickets.events.api.model.Location;
 import com.boilertickets.model.Event;
 
 @Repository
@@ -37,13 +40,15 @@ public class EventDBPostgres extends EventDB {
     private static final String modify_event_description = "UPDATE events SET description = ? WHERE event_id = ?";
     private static final String modify_event_ticket_count = "UPDATE events SET internal_ticket_count = ? WHERE event_id = ?";
 
-    private static final String get_events_hosted_by_user = "select * from events where host_id = ? or organizer_id = ?";
+    private static final String get_events_hosted_by_user = "select * from events where host_id = ? or organizer_id = ? limit 100";
     private static final String get_event_atendees_by_id = "select user_id from will_attend_events where event_id = (?::UUID)";
     private static final String get_event_from_id = "SELECT * FROM events WHERE event_id = ?";
     private static final String delete_event_by_id = "DELETE * FROM events Where event_id = ?";
     private static final String insert_event = "INSERT INTO events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?::jsonb, ?::jsonb, ?) returning event_id";
+    private static final String get_event_listings =
+        "select event_name, count(*) as offerings, json_build_object('url', event_urls, 'price', array_agg(minimum_price)), min(minimum_price) as minimum_price from events where event_date >= NOW() and event_urls = (select event_urls from events where event_id = ?) GROUP BY event_name, event_urls;\n";
 
-    private static final String searchStart = "SELECT * FROM events WHERE isPrivate = false AND is_canceled = false";
+    private static final String searchStart = "SELECT * FROM events WHERE isPrivate = false AND is_canceled = false and event_date >= now()";
     private static final String filterByMaxPrice = "minimum_price <= ?";
     private static final String filterByDateGT = "event_date >= ?";
     private static final String filterByDateLT = "event_date <= ?";
@@ -51,6 +56,7 @@ public class EventDBPostgres extends EventDB {
     private static final String filterByText = "(LOWER(event_name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))";
     private static final String and = " AND ";
     private static final String orderByPopularity = " ORDER BY popularity DESC";
+    private static final String searchTerminator = " limit 100";
 
     private static final String insert_search = "INSERT INTO event_searches (user_id, search_query, latitude, longitude, search_radius_meters, start_date, end_date, saved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
     private static final String get_recent_unsaved_searches = "SELECT * FROM event_searches WHERE user_id = ? and saved = false ORDER BY created_at DESC LIMIT 3";
@@ -261,9 +267,11 @@ public class EventDBPostgres extends EventDB {
         // Add sorting
         if ("popularity".equalsIgnoreCase(sortBy)) {
             l.info("Sorting by popularity");
-            sqlStatement += orderByPopularity;
+            sqlStatement += " " + orderByPopularity;
         }
         
+
+        sqlStatement += " " + searchTerminator;
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sqlStatement)) {
             int paramIndex = 1;
             if (q != null && !q.isEmpty()) {
@@ -794,7 +802,7 @@ public class EventDBPostgres extends EventDB {
                             .location(new Location()
                                           .latitude(results.getDouble("latitude"))
                                           .longitude(results.getDouble("longitude")))
-                            .createdAt(results.getObject("created_at",OffsetDateTime.class))
+                            .createdAt(results.getObject("created_at", OffsetDateTime.class))
                        );
             }
         } catch (SQLException e) {
@@ -804,4 +812,43 @@ public class EventDBPostgres extends EventDB {
         return Optional.of(ret);
     }
 
+    public Optional<EventOfferings> getEventListings(UUID eventId) {
+        List<ExternalTicketOffering> ret = new ArrayList<>();
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(get_event_listings)) {
+            int i = 1;
+            pstmt.setObject(i++, eventId);
+            ResultSet resultSet = pstmt.executeQuery();
+            if (resultSet.next()) {
+                Integer offeringCount = resultSet.getInt("offerings");
+                Double minimumPrice = resultSet.getDouble("minimum_price");
+                JsonNode json = new ObjectMapper().readTree(resultSet.getString("json_build_object"));
+//                    for (JsonNode node : json) {
+//                        l.info("query result:\n" + node.toPrettyString());
+//                        l.info("url:\n" + node.get("url"));
+//                        URI url = URI.create(node.get("url").get(0).asText());
+//                        Double price = node.get("price").asDouble();
+//                        ret.add(new ExternalTicketOffering()
+//                                    .vendor(url.getHost())
+//                                    .url(url)
+//                                    .price(price));
+//                    }
+                                        l.info("query result:\n" + json.toPrettyString());
+                URI uri = URI.create(json.get("url").get(0).asText());
+                ObjectMapper om = new ObjectMapper();
+                return Optional.of(new EventOfferings()
+                                       .offeringCount(offeringCount)
+                                       .minimumPrice(minimumPrice)
+                                       .platform(uri.getHost())
+                                       .link(uri.toString())
+                                       .listings(om.treeToValue(json.get("price"), new TypeReference<List<Double>>() {
+                                       })));
+            } else {
+                throw new SQLException("no listings found");
+            }
+        } catch (Exception e) {
+            l.error("Unable to get event listings for event {}: {}", eventId, e.getMessage());
+            return Optional.empty();
+        }
+    }
 }

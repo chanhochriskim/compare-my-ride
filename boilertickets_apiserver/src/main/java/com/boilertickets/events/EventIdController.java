@@ -208,6 +208,29 @@ public class EventIdController implements EventIdApi {
         return ResponseEntity.ok((EventDTO) e);
     }
 
+    /**
+     * GET /{eventId}/listings : Get listings for event
+     * Get listings for event
+     *
+     * @param eventId (required)
+     * @return success (status code 200)
+     */
+    @Override
+    public ResponseEntity<EventOfferings> eventIdListingsGet(UUID eventId) {
+        Optional<User> opUser = Util.getCurrentUser();
+        if (opUser.isEmpty()) {
+            l.error("Unauthenticated user");
+            return ResponseEntity.status(501).build();
+        }
+
+        Optional<Event> opEvent = eventDB.getEventByID(eventId);
+        if (opEvent.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        Event e = opEvent.get();
+        return eventDB.getEventListings(e.getEventID()).map(ResponseEntity::ok).orElse(ResponseEntity.status(501).build());
+    }
+
     @Override
     public ResponseEntity<Void> eventIdPatch(UUID eventId, @Valid EventCreate eventCreate) {
         Optional<User> opUser = Util.getCurrentUser();

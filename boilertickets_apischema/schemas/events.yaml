@@ -47,6 +47,7 @@ components:
           format: uri
         price:
           type: number
+          format: double
     EventCreate:
       type: object
       required: [name, dateTime, private]
@@ -188,6 +189,28 @@ components:
       properties:
         message: 
           type: string
+    listings:
+      type: array
+      items:
+        $ref: '#/components/schemas/ExternalTicketOffering'
+    EventOfferings:
+      type: object
+      properties:
+        minimum_price:
+          type: number
+          format: double
+        offering_count:
+          type: integer
+        platform:
+          type: string
+        link:
+          type: string
+        listings:
+          type: array
+          items:
+            type: number
+            format: double
+
 paths:
   /:
     post:
@@ -477,6 +500,25 @@ paths:
       responses:
         "202": 
           description: success
+  /{eventId}/listings:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      summary: Get listings for event
+      description: Get listings for event
+      security:
+        - SessionAuth: []
+      responses:
+        "200": 
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventOfferings'
   /friends:
     summary: Managing friends' events
     get:

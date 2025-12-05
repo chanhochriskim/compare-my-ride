@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import com.boilertickets.events.api.*;
+import com.boilertickets.events.api.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -44,6 +45,10 @@ import com.boilertickets.events.api.SearchesApi;
 import com.boilertickets.events.api.model.EventSearchDTO;
 import com.boilertickets.events.api.model.EventSearchSaveDTO;
 import com.boilertickets.events.api.model.SearchesGet200Response;
+
+import com.boilertickets.model.Event;
+import com.boilertickets.model.User;
+import com.boilertickets.Util;
 
 import jakarta.validation.Valid;
 
