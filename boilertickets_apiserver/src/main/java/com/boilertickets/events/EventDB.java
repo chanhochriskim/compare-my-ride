@@ -85,4 +85,12 @@ public abstract class EventDB {
     public abstract void insertEventSearch(UUID userId, EventSearchDTO eventSearchDTO);
 
     public abstract boolean cancelEvent(UUID ownerId, UUID eventId);
+
+    public abstract List<Double> getEventPriceHistory(String eventName);
+
+    public abstract void incrementEventPopularity(UUID eventId);
+
+    public abstract Optional<Integer> getEventPopularity(UUID eventId);
 }
+
+    

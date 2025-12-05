@@ -314,6 +314,25 @@ paths:
           description: Deleted
         "404":
           description: Search not found
+  /price-history/{eventName}:
+    get:
+      summary: Get price history for an event
+      parameters:
+        - in: path
+          name: eventName
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: number
+                  format: double
   /{eventId}:
     parameters:
       - in: path
@@ -349,6 +368,31 @@ paths:
       responses:
         "204":
           description: Deleted
+  /{eventId}/popularity:
+    parameters:
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+    get:
+      summary: Get popularity for event
+      security:
+        - SessionAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: integer
+    post:
+      summary: Increment popularity for event
+      security:
+        - SessionAuth: []
+      responses:
+        "200":
+            description: OK
   /{eventId}/comments:
     parameters:
       - in: path
