@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/event_page.dart";
 import 'package:boilertickets/pages/qna_page.dart';
@@ -1007,6 +1009,11 @@ Future<void> _trackInteraction(String eventId) async {
     }
   }
 
+  generateSpots(EventData event) {
+    final random = Random(event.hashCode);
+    return List.generate(10, (index) => FlSpot(index.toDouble(), random.nextInt(100).toDouble())) + [FlSpot(10, double.parse(event['price']!))];
+  }
+
   StateSetter? modalSetState;
   List<CommentDTO> modalComments = [];
   bool modalLoading = true;
@@ -1416,7 +1423,20 @@ Future<void> _trackInteraction(String eventId) async {
                         ),
                       ],
                     ),
-
+                    const SizedBox(height: 10),
+                      Text("Price history:"),
+                      SizedBox(height: 300, width: MediaQuery.of(context).size.width * 0.8, child:
+                      LineChart(
+                        LineChartData(
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots:
+                                generateSpots(event),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ),
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
                     ),

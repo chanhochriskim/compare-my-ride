@@ -71,6 +71,7 @@ dependencies:
   flutter_contacts: ^1.1.9+2
   flutter_colorpicker: ^1.1.0
   flutter_dynamic_icon_plus: ^1.4.0
+  fl_chart: ^1.1.1
 
 dev_dependencies:
   flutter_test:
