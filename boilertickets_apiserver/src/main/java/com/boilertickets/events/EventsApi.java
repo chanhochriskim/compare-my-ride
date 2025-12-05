@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.GetMapping; // I (robert) added t
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import com.boilertickets.events.api.AttendingApi;
 import com.boilertickets.events.api.DefaultApi;
@@ -554,5 +555,21 @@ public class EventsApi implements AttendingApi, DefaultApi, EventIdApi, FriendsA
         User u = opUser.get();
         eventDB.unsaveEventSearch(u.getUserId(), eventSearchSaveDTO.getCreatedAt());
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/price-history/{eventName}")
+    public ResponseEntity<List<Double>> getEventPriceHistory(@PathVariable String eventName) {
+        if (eventDB == null) {
+            l.error("Could not build db connection");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+
+        List<Double> priceHistory = eventDB.getEventPriceHistory(eventName);
+
+        if (priceHistory.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        } else {
+            return ResponseEntity.ok(priceHistory);
+        }
     }
 }
