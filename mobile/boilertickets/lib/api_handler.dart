@@ -1,4 +1,4 @@
-// Openapi Generator last run: : 2025-12-04T19:40:27.328994
+// Openapi Generator last run: : 2025-12-05T01:10:20.140025
 import 'package:auth_api/auth_api.dart' as AuthApi;
 import 'package:chats_api/chats_api.dart' as ChatsApi;
 import 'package:events_api/events_api.dart' as EventsApi;
@@ -113,10 +113,10 @@ class ApiHandler {
       ),
       QnaApiHandle = QnaApi.QnaApi(
         dio: Dio(
-          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/qna'),
+          BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl ),
         ),
         serializers: null,
-        basePathOverride: apiUrl + '/qna',
+        basePathOverride: apiUrl ,
         interceptors: null,
       )
       ;
@@ -264,10 +264,10 @@ class ApiHandler {
     );
     this.QnaApiHandle = QnaApi.QnaApi(
       dio: Dio(
-        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl + '/qna'),
+        BaseOptions(connectTimeout: Duration(minutes: 1), baseUrl: apiUrl ),
       ),
       serializers: null,
-      basePathOverride: apiUrl + '/qna',
+      basePathOverride: apiUrl ,
       interceptors: [
         InterceptorsWrapper(
           onRequest: (options, handler) {
