@@ -1,5 +1,6 @@
 import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/event_page.dart";
+import 'package:boilertickets/pages/qna_page.dart';
 import "package:boilertickets/pages/friend_settings_widget.dart";
 import "package:boilertickets/pages/settings_slider_box.dart";
 
@@ -830,7 +831,7 @@ Future<void> _trackInteraction(String eventId) async {
             final formattedDate =
                 "${dateTime.month}/${dateTime.day}/${dateTime.year}";
 
-            // convert distanceMeters → readable text
+
             double? distanceMeters = radius ?? radiusMeters;
             String distanceDisplay = "N/A";
             if (distanceMeters < 1000) {
@@ -1255,7 +1256,13 @@ Future<void> _trackInteraction(String eventId) async {
                           ],
                         ),
                       ),
-
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    EventQAWidget(
+                      eventId: eventId!,
+                      isHost: isUserCreator,
+                    ),        
                     // ---------- COMMENTS SECTION ----------
                     const SizedBox(height: 24),
                     const Divider(),
