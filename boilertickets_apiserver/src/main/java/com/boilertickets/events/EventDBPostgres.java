@@ -64,7 +64,7 @@ public class EventDBPostgres extends EventDB {
     private static final String update_save_unsaved_search = "UPDATE event_searches SET saved = true WHERE user_id = ? AND created_at = ('%s'::timestamp)";
     private static final String update_unsave_saved_search = "UPDATE event_searches SET saved = false WHERE user_id = ? AND created_at = ('%s'::timestamp)";
     private static final String get_events_friends_attending = "SELECT DISTINCT e.* FROM events e INNER JOIN will_attend_events wae ON e.event_id = wae.event_id INNER JOIN friendships f ON wae.user_id = f.friend_id WHERE f.user_id = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
-    private static final String get_events_friends_interested = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.event_type = false OR (e.event_type = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
+    private static final String get_events_friends_interested = "SELECT DISTINCT e.* FROM events e INNER JOIN interested_in_event iie ON e.event_id = iie.event_id INNER JOIN friendships f ON iie.user_id = f.friend_id WHERE f.user_id = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e.event_id IN (SELECT event_id FROM interested_in_event WHERE user_id = ?)))";
     private static final String get_events_usr_attending = "SELECT e.* FROM Events e JOIN will_attend_events wae ON e._EventID = wae._EventID WHERE wae._UserID = ? AND (e.isPrivate = false OR (e.isPrivate = true AND e._EventID IN (SELECT _EventID FROM interested_in_event WHERE _UserID = ?)))";
     private static final String get_event_date = "SELECT event_date FROM events WHERE event_id = ?";
     private static final String insert_interest = "INSERT INTO interested_in_event (user_id, event_id, expires_at) VALUES (?, ?, ?)";
@@ -108,7 +108,7 @@ public class EventDBPostgres extends EventDB {
                 return Optional.<Event>of(new Event(results));
             }
         } catch (SQLException e) {
-            l.error("Error getting event by id", e.getMessage());
+            l.error("Error getting event by id {}", e.getMessage());
         }
         return Optional.empty();
     }

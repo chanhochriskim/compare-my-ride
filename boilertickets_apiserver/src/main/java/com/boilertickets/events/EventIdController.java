@@ -192,6 +192,12 @@ public class EventIdController implements EventIdApi {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * GET /{eventId} : Get event
+     *
+     * @param eventId  (required)
+     * @return Success (status code 200)
+     */
     @Override
     public ResponseEntity<EventDTO> eventIdGet(UUID eventId) {
         Optional<User> opUser = Util.getCurrentUser();

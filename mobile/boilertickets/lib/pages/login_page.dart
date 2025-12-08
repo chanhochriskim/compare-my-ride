@@ -76,7 +76,7 @@ Future<void> login(BuildContext context, String email, String password) async {
     Variables.lastName = loginProfile.data?.lastName ?? "Doe";
     Variables.email = loginProfile.data?.email ?? "johnDoe@gmail.com";
     Variables.userId = loginProfile.data?.id ?? "";
-    Navigator.push(
+    Navigator.pushReplacement(
       context,
       MaterialPageRoute(builder: (context) => const TicketPage()),
     );

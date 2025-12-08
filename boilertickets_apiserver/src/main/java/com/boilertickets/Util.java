@@ -56,23 +56,23 @@ public class Util {
     }
     
     public static List<ExternalTicketOffering> externalTicketOfferingFromJson(String string) {
-        LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingFromJson not implemented");
+//        LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingFromJson not implemented");
         return List.of();
     }
 
     public static List<InternalTicketOffering> internalTicketOfferingFromJson(String string) {
         // TODO Auto-generated method stub
-        LoggerFactory.getLogger(Util.class).warn("internalTicketOfferingFromJson not implemented");
+//        LoggerFactory.getLogger(Util.class).warn("internalTicketOfferingFromJson not implemented");
         return List.of();
     }
 
     public static String internalTicketOfferingToJson(List<InternalTicketOffering> ticketOfferings) {
-        LoggerFactory.getLogger(Util.class).warn("internalTicketOfferingToJson not implemented");
+//        LoggerFactory.getLogger(Util.class).warn("internalTicketOfferingToJson not implemented");
         return "{}";
     }
 
     public static String externalTicketOfferingToJson(List<ExternalTicketOffering> ticketOfferings) {
-        LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingToJson not implemented");
+//        LoggerFactory.getLogger(Util.class).warn("externalTicketOfferingToJson not implemented");
         return "{}";
     }
 }

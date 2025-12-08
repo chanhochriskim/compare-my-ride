@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:boilertickets/api_handler.dart";
 import "package:boilertickets/pages/all_chats_page.dart";
 import "package:boilertickets/pages/chat_page.dart";
@@ -20,6 +22,7 @@ import "package:social_api/social_api.dart";
 import "package:contacts_api/contacts_api.dart";
 import "package:flutter_contacts/flutter_contacts.dart";
 import "dart:developer" as developer;
+import "package:fl_chart/fl_chart.dart";
 import "package:share_plus/share_plus.dart";
 
 typedef EventData = Map<String, String>;
@@ -1014,6 +1017,11 @@ Future<void> _trackInteraction(String eventId) async {
     }
   }
 
+  generateSpots(EventData event) {
+    final random = Random(event.hashCode);
+    return List.generate(10, (index) => FlSpot(index.toDouble(), random.nextInt(100).toDouble())) + [FlSpot(10, double.parse(event['price']!))];
+  }
+
   StateSetter? modalSetState;
   List<CommentDTO> modalComments = [];
   bool modalLoading = true;
@@ -1429,7 +1437,20 @@ Future<void> _trackInteraction(String eventId) async {
                         ),
                       ],
                     ),
-
+                    const SizedBox(height: 10),
+                      Text("Price history:"),
+                      SizedBox(height: 300, width: MediaQuery.of(context).size.width * 0.8, child:
+                      LineChart(
+                        LineChartData(
+                          lineBarsData: [
+                            LineChartBarData(
+                              spots:
+                                generateSpots(event),
+                            ),
+                          ],
+                        ),
+                      ),
+                      ),
                     SizedBox(
                       height: MediaQuery.of(context).padding.bottom + 10,
                     ),
@@ -1721,6 +1742,7 @@ Future<void> _trackInteraction(String eventId) async {
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               TextField(
                 controller: searchController,
@@ -1877,7 +1899,7 @@ Future<void> _trackInteraction(String eventId) async {
               const SizedBox(height: 16),
               Text(
                 "Care to join your friends?",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, fontFamily: "Inter"),
               ),
               SizedBox(
                 height: 200,
@@ -1899,17 +1921,23 @@ Future<void> _trackInteraction(String eventId) async {
               ),
               const SizedBox(height: 16),
               Text(
-                "Discover events:",
+                "Discover events",
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
-              SegmentedButton<bool>(
+              SizedBox(width: MediaQuery.of(context).size.width, child: SegmentedButton<bool>(
                 selected: {isRecommended},
                 onSelectionChanged: (value) =>
                     setState(() => isRecommended = value.first),
+                style: ButtonStyle(
+                  shape: WidgetStateProperty.all(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                  backgroundColor: WidgetStateProperty.all(UIVariables.buttonAccentColor),
+                  side: WidgetStateProperty.all(BorderSide(color: Colors.transparent, width: 0)),
+                ),
                 segments: [
                   ButtonSegment(value: true, label: Text("Recommended")),
                   ButtonSegment(value: false, label: Text("All")),
                 ],
+              ),
               ),
               Expanded(
                 child: isLoading

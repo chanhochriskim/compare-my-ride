@@ -180,7 +180,7 @@ public class EventsApi implements AttendingApi, DefaultApi, FriendsApi, Interest
         List<EventDTO> dtos = new ArrayList<>();
         for (Event e : opEvents.get()) {
             dtos.add(Util.toEventDTO(e));
-            l.info("DTO: {}", dtos.get(dtos.size() - 1));
+//            l.info("DTO: {}", dtos.get(dtos.size() - 1));
         }
         return ResponseEntity.ok(dtos);
     }
