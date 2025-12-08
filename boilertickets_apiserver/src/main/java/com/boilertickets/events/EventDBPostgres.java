@@ -44,7 +44,7 @@ public class EventDBPostgres extends EventDB {
     private static final String delete_event_by_id = "DELETE * FROM events Where event_id = ?";
     private static final String insert_event = "INSERT INTO events (event_name, description, event_date, latitude, longitude, host_id, organizer_id, isPrivate, internal_ticket_count, internal_offerings, external_offerings, minimum_price) VALUES (?, ?, ?, ?, ?, ?::UUID, ?::UUID, ?, ?, ?::jsonb, ?::jsonb, ?) returning event_id";
     private static final String get_event_listings =
-        "select event_name, count(*) as offerings, json_build_object('url', event_urls, 'price', array_agg(minimum_price)), min(minimum_price) as minimum_price from events where event_date >= NOW() and event_urls = (select event_urls from events where event_id = ?) GROUP BY event_name, event_urls;\n";
+        "select event_name, count(*) as offerings, json_build_object('url', event_urls, 'price', array_agg(minimum_price)), min(minimum_price) as minimum_price from events where event_date >= NOW() and event_urls = (select event_urls from events where event_id = ?) GROUP BY event_name, event_urls;";
 
     private static final String searchStart = "SELECT * FROM events WHERE isPrivate = false AND is_canceled = false and event_date >= now()";
     private static final String filterByMaxPrice = "minimum_price <= ?";
