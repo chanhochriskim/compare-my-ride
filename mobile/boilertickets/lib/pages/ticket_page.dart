@@ -453,9 +453,9 @@ Future<void> _trackInteraction(String eventId) async {
       final BuiltList<CommentDTO>? built = response.data;
 
       print("RAW backend: ${response.data ?? 'NULL'}");
-      if (response.data != null) {
-        print("Type = ${response.data.runtimeType}");
-      }
+      // if (response.data != null) {
+      //   print("Type = ${response.data.runtimeType}");
+      // }
 
       if (built != null) {
         setState(() {
@@ -1034,7 +1034,7 @@ Future<void> _trackInteraction(String eventId) async {
       // TRACKING: Increment popularity for DETAIL view
       _trackInteraction(eventId);
 
-      _commentController.clear();
+      // _commentController.clear();
 
       // Initial state before comments load
       modalComments = [];
