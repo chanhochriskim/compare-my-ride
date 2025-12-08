@@ -116,6 +116,7 @@ public class EventIdController implements EventIdApi {
     @Override
     public ResponseEntity<List<CommentDTO>> eventIdCommentsGet(UUID eventId) {
         Optional<User> opUser = Util.getCurrentUser();
+        l.info("Getting comments for event {}", eventId);
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user in eventIdCommentsGet");
             return ResponseEntity.status(501).build();
@@ -138,7 +139,7 @@ public class EventIdController implements EventIdApi {
     public ResponseEntity<CommentDTO> eventIdCommentsPost(
         UUID eventId,
         @Valid CommentCreate commentCreate) {
-
+        l.info("posting comment for event {}", eventId);
         Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user in eventIdCommentsPost");
@@ -170,7 +171,7 @@ public class EventIdController implements EventIdApi {
     public ResponseEntity<Void> eventIdCommentsCommentIdDelete(
         UUID eventId,
         UUID commentId) {
-
+        l.info("deleting comment for event {}", eventId);
         Optional<User> opUser = Util.getCurrentUser();
         if (opUser.isEmpty()) {
             l.error("Unauthenticated user in eventIdCommentsCommentIdDelete");
@@ -195,7 +196,7 @@ public class EventIdController implements EventIdApi {
     /**
      * GET /{eventId} : Get event
      *
-     * @param eventId  (required)
+     * @param eventId (required)
      * @return Success (status code 200)
      */
     @Override
@@ -289,11 +290,11 @@ public class EventIdController implements EventIdApi {
         List<SimpleChat> existingChats = new ArrayList<>();
         ChatDBPostgres.insertChats(u.getUserId(), atendeeIds);
 
-        for(UUID attendeeId: atendeeIds) {
+        for (UUID attendeeId : atendeeIds) {
             ChatDBPostgres.getChatByUsers(u.getUserId(), attendeeId).map(existingChats::add);
         }
         Optional<List<OffsetDateTime>> messageTimes = ChatDBPostgres.insertMessageToMultipleChats(u.getUserId(),
-                existingChats, eventMassMessage.getMessage());
+                                                                                                  existingChats, eventMassMessage.getMessage());
         if (messageTimes.isPresent()) {
             return ResponseEntity.accepted().build();
         } else {
