@@ -41,15 +41,11 @@ Future<void> main() async {
   String apiUrl = "";
   // Check your device's ip
   // if (Platform.isAndroid) {
-  //   apiUrl = "http://10.0.2.2:8080";;
+  //   apiUrl = "http://192.168.4.59:8080";
   // } else {
-  //   apiUrl = "http://10.0.2.2:8080";
+  //   apiUrl = "http://localhost:8080";
   // }
-  if (Platform.isAndroid) {
-    apiUrl = "http://192.168.4.59:8080";
-  } else {
-    apiUrl = "http://localhost:8080";
-  }
+  apiUrl = "http://100.27.223.241:8080";
   ApiHandler.instance = ApiHandler(apiUrl);
   runApp(const MyApp());
   AwesomeNotifications().initialize(null, [
