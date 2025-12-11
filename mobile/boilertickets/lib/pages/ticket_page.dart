@@ -370,6 +370,7 @@ class _TicketPageState extends State<TicketPage> {
     _loadLoggedInUser();
 
     fetchEvents();
+    fetchRecommendedEvents();
     _fetchSearchHistory();
     fetchContacts(context);
     // Defer loadContacts to avoid calling during build phase
@@ -536,10 +537,12 @@ Future<void> _trackInteraction(String eventId) async {
   Future<void> fetchRecommendedEvents() async {
     try {
       final api = ApiHandler.instance!.RecommendationsApiHandle.getDefaultApi();
+      
       final response = await api.recommendationsLocationGet(
         userLat: userLon,
         userLon: userLat,
       );
+      print("recommendations");
       print(response.data?.toString());
       print(response.statusCode);
       setState(() {
